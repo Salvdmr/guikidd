@@ -5,6 +5,7 @@ import { guardar, leerGuardado } from '@/lib/almacen';
 import { diasDeFrecuencia, esDeHoy, renovarMisiones } from '@/lib/recurrencia';
 import { claveDia } from '@/lib/tiempo';
 import { pausar, restanteMs, seguir, sumar, TiempoLibre } from '@/lib/tiempoLibre';
+import type { Actividad } from '@/lib/actividades';
 
 /**
  * Estado compartido de la familia: niños, misiones y quién está usando el modo niño.
@@ -28,6 +29,8 @@ type Estado = {
   ninoActivoId: string;
   /** Tiempo libre corriendo o en pausa, por niño (ver tiempoLibre.ts). */
   tiempos: Record<string, TiempoLibre>;
+  /** Actividades añadidas desde la web con "Añadir a la app" (la más nueva primero). */
+  actividadesWeb: Actividad[];
   /** true mientras se usan los datos de ejemplo del prototipo (no una familia creada en el registro). */
   esEjemplo: boolean;
 };
@@ -72,7 +75,9 @@ type Accion =
   | { tipo: 'seguirTiempo'; ninoId: string }
   | { tipo: 'marcarAvisoTiempo'; ninoId: string }
   /** devolver: "Terminé antes" guarda en el banco los minutos que no usó. */
-  | { tipo: 'terminarTiempo'; ninoId: string; devolver: boolean };
+  | { tipo: 'terminarTiempo'; ninoId: string; devolver: boolean }
+  /** Lo que la web tiene añadido a la app (lista completa, ya validada). */
+  | { tipo: 'recibirActividadesWeb'; actividades: Actividad[] };
 
 /** Datos de ejemplo del prototipo: con ellos parte la app si no hay nada guardado. */
 function estadoDeEjemplo(): Estado {
@@ -87,6 +92,7 @@ function estadoDeEjemplo(): Estado {
     eventos: [...historialDeEjemplo(ahora), ...enviadasHoy],
     ninoActivoId: 'mateo',
     tiempos: {},
+    actividadesWeb: [],
     esEjemplo: true,
   };
 }
@@ -145,7 +151,7 @@ function estadoInicial(): Estado {
   const estado = leerGuardado(esEstadoValido) ?? estadoDeEjemplo();
   // Al abrir, las misiones se ponen al día (renovar las diarias, marcar pendientes).
   // "tiempos" llegó después: lo guardado antes no lo trae y parte vacío.
-  return { ...estado, tiempos: estado.tiempos ?? {}, misiones: renovarMisiones(estado.misiones, new Date()) };
+  return { ...estado, tiempos: estado.tiempos ?? {}, actividadesWeb: estado.actividadesWeb ?? [], misiones: renovarMisiones(estado.misiones, new Date()) };
 }
 
 /** Tres pasos generales para una misión nueva: el tutor los puede cambiar en "Nueva misión". */
@@ -211,6 +217,7 @@ function reducir(estado: Estado, accion: Accion): Estado {
         eventos: [],
         ninoActivoId: nino.id,
         tiempos: {},
+        actividadesWeb: [],
         esEjemplo: false,
       };
     }
@@ -424,6 +431,13 @@ function reducir(estado: Estado, accion: Accion): Estado {
         // Las estadísticas cuentan solo el tiempo que de verdad usó: se descuenta de sus últimos canjes.
         eventos: descontarCanjes(estado.eventos, nino.id, devueltos),
       };
+    }
+
+    case 'recibirActividadesWeb': {
+      // La web manda su lista completa: las nuevas van primero y se guardan hasta 30.
+      const ids = new Set(accion.actividades.map((a) => a.id));
+      const resto = estado.actividadesWeb.filter((a) => !ids.has(a.id));
+      return { ...estado, actividadesWeb: [...accion.actividades, ...resto].slice(0, 30) };
     }
 
     case 'asignarMision': {

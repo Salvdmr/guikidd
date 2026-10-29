@@ -6,7 +6,7 @@ import { IconoCategoria } from '@/components/ui/IconoCategoria';
 import { EncabezadoTutor, EtiquetaTutor, IndicadorModoTutor } from '@/components/tutor/Comunes';
 import {PLANTILLAS, Plantilla } from '@/lib/datos';
 import { useAviso } from '@/components/ui/Aviso';
-import { abrirBancoWeb, webDisponible } from '@/lib/enlaceWeb';
+import { webDisponible } from '@/lib/enlaceWeb';
 import { colorCategoria, palette, radius, sombra, space, textTutor } from '@/theme/tokens';
 
 /**
@@ -17,10 +17,13 @@ import { colorCategoria, palette, radius, sombra, space, textTutor } from '@/the
 export default function Biblioteca() {
   const router = useRouter();
   const aviso = useAviso();
-  // Banco de actividades de la web: al elegir una allá, vuelve a "Nueva misión" con ella cargada.
-  const abrirWeb = async () => {
-    const abierta = await abrirBancoWeb();
-    if (!abierta) aviso('🌐', 'La web de Guikidd todavía no está conectada. Pronto podrás traer más ideas desde ahí.');
+  // Banco de la web dentro de la app: al añadir algo allá, "Listo" abre Nueva misión con ello cargado.
+  const abrirWeb = () => {
+    if (!webDisponible()) {
+      aviso('🌐', 'La web de Guikidd todavía no está conectada. Pronto podrás traer más ideas desde ahí.');
+      return;
+    }
+    router.push({ pathname: '/web-actividades', params: { origen: 'biblioteca' } });
   };
   const { width, fontScale } = useWindowDimensions();
   const columnas = fontScale > 1.25 || width < 340 ? 1 : 2;

@@ -1,98 +1,47 @@
 # Enlace entre la web y la app de Guikidd
 
-La web funciona como banco de actividades. El tutor la abre desde la app, elige una actividad y la trae a la pantalla "Nueva misión", donde la revisa y se la asigna a un niño.
+La web funciona como banco de actividades. El tutor la abre desde la app, toca **"Añadir a la app"** en una actividad y esta aparece en la pantalla "Nueva misión", donde la revisa y se la asigna a un niño.
 
 El código de la app que maneja esto está en `src/lib/enlaceWeb.ts`.
 
-## 1. Ida: la app abre la web
+## 1. Cómo funciona hoy (botón "Añadir a la app")
 
-La app abre esta dirección en el Safari integrado del iPhone:
+1. En "Nueva misión" (o en la Biblioteca) el tutor toca **"Más ideas en la web"**.
+2. La app abre `https://guikidd-web.vercel.app/actividades.html?desde=app&edad=9&gustos=...` **dentro de la app** (WebView, pantalla `src/app/web-actividades.tsx`), como una hoja que sube desde abajo.
+3. Antes de cargar, la app deja en el `localStorage` de la web un perfil (`guikidd-perfil`) con el nombre del tutor y de los hijos, **solo si la web no tenía uno**. Así la web no pide "Crea tu perfil familiar".
+4. Cuando el tutor toca "Añadir a la app", la web guarda la actividad en `guikidd-estado.misiones` y dispara el evento `guikidd:cambio`. Un script que la app inyecta escucha ese evento, lee la actividad con `Guikidd.misiones()` y se la manda a la app con `window.ReactNativeWebView.postMessage`.
+5. Al tocar "Listo", la última actividad añadida queda **cargada** en "Nueva misión", y todas las añadidas aparecen primero en "Ideas para…" con la etiqueta "De la web".
+
+**No hace falta ningún cambio en la web** mientras se mantengan estos nombres:
+
+| Lo que usa la app | Dónde está en la web |
+|---|---|
+| `window.Guikidd.misiones()` → `[{ id, fecha, item }]` | `app.js` |
+| Evento `guikidd:cambio` con `detail = { coleccion: 'misiones', id, activo }` | `app.js` (`escribir`) |
+| Campos de la actividad: `id`, `titulo`, `descripcion`, `enfoque`, `duracion`, `edad: [min, max]`, `pasos: [{ titulo }]` | `datos.js` |
+| Clave del perfil `guikidd-perfil` con `{ tutor, hijos: [{ nombre, edad }] }` | `app.js` |
+
+Si se cambia alguno de esos nombres, hay que avisar para ajustar `src/lib/enlaceWeb.ts`.
+
+**Cómo se traduce cada actividad:**
+
+- `enfoque` → tipo de misión: movimiento → Física, creatividad → Creativa, emociones → Social, naturaleza y lenguaje → Cognitiva.
+- `descripcion` → primera oración, máximo 60 caracteres.
+- `pasos[].titulo` → pasos de la misión (máximo 6); la app agrega al final "Avísale a tu tutor con un toque".
+- `duracion` → duración y minutos de pantalla que gana (entre 5 y 90).
+
+La app valida todo lo que llega: solo acepta mensajes de `https://guikidd-web.vercel.app`, recorta los textos y descarta actividades sin título. Los enlaces que salen de la web se abren en Safari, fuera de la app.
+
+## 2. Alternativa: volver por enlace (opcional)
+
+La app también acepta que la web la abra con un enlace, por ejemplo si algún día se usa la web fuera de la app:
 
 ```
-https://guikidd-web.vercel.app/actividades.html?desde=app&edad=9&gustos=Deportes,Ciencia&volver=<url-de-vuelta>
+guikidd://nueva-mision?titulo=...&descripcion=...&categoria=Física&icono=🏃&duracion=20&minutos=20&pasos=Paso%201|Paso%202
 ```
 
-| Parámetro | Ejemplo | Para qué sirve |
-|---|---|---|
-| `desde` | `app` | Indica que la abrió la app; la web debe mostrar el botón "Usar en Guikidd". |
-| `edad` | `9` | Edad del niño (opcional), para filtrar actividades. |
-| `gustos` | `Deportes,Ciencia` | Gustos del niño separados por coma (opcional), para ordenar recomendaciones. |
-| `volver` | `guikidd://nueva-mision` | Dirección a la que la web debe volver. Viene codificada; en desarrollo con Expo Go empieza con `exp://`. Usar tal cual llega. |
+Se aplican los mismos límites que arriba. `categoria` debe ser `Cognitiva`, `Física`, `Hogar`, `Creativa` o `Social`.
 
-Gustos posibles: Deportes, Lectura, Música, Dibujo y arte, Videojuegos, Naturaleza, Animales, Ciencia, Cocinar, Bailar, Construir, Manualidades.
+## 3. Cambiar la dirección
 
-## 2. Vuelta: la web devuelve la actividad
-
-Cuando el tutor toca "Usar en Guikidd", la web navega a la dirección `volver`, agregando la actividad como parámetros:
-
-```
-<volver>?titulo=Leer%20un%20cap%C3%ADtulo&descripcion=Un%20cap%C3%ADtulo%20de%20su%20libro&categoria=Cognitiva&icono=%F0%9F%93%96&duracion=20&minutos=20&pasos=Elige%20tu%20libro%7CLee%20un%20cap%C3%ADtulo%7CCu%C3%A9ntale%20a%20tu%20tutor
-```
-
-| Parámetro | Obligatorio | Formato | Límite |
-|---|---|---|---|
-| `titulo` | Sí | Texto | 3 a 40 caracteres |
-| `descripcion` | No | Texto | 60 caracteres |
-| `categoria` | No | `Cognitiva`, `Física`, `Hogar`, `Creativa` o `Social` | Si no coincide, queda `Cognitiva` |
-| `icono` | No | Un emoji | — |
-| `duracion` | No | Minutos que dura la actividad | 5 a 90, se redondea a múltiplos de 5 |
-| `minutos` | No | Minutos de pantalla que gana | 5 a 90, se redondea a múltiplos de 5 |
-| `pasos` | No | Pasos separados por `\|` | Máximo 6, de 60 caracteres cada uno |
-
-Notas:
-
-- Todos los valores deben ir codificados (`encodeURIComponent`).
-- La app agrega sola el último paso, "Avísale a tu tutor con un toque"; no hace falta mandarlo.
-- La app valida y recorta todo lo que llega. Si falta `titulo`, el enlace se ignora.
-- Si `volver` ya trae `?`, agregar los parámetros con `&`.
-
-Ejemplo en JavaScript para el botón "Usar en Guikidd":
-
-```js
-const volver = new URLSearchParams(location.search).get('volver');
-const datos = new URLSearchParams({
-  titulo: actividad.titulo,
-  descripcion: actividad.descripcion,
-  categoria: actividad.categoria,
-  icono: actividad.icono,
-  duracion: String(actividad.duracion),
-  minutos: String(actividad.minutos),
-  pasos: actividad.pasos.join('|'),
-});
-location.href = `${volver}${volver.includes('?') ? '&' : '?'}${datos}`;
-```
-
-## 3. Estado actual (29 de octubre de 2026)
-
-- La app ya abre `https://guikidd-web.vercel.app/actividades.html` desde "Nueva misión" y desde la Biblioteca. La dirección sin `.html` (`/actividades`) da 404.
-- **Falta en la web (para tu compañero):**
-  1. **No pedir el perfil cuando viene de la app.** Hoy `app.js` manda a `ingreso.html` si no hay perfil guardado, y el navegador que abre la app parte sin perfil, así que el tutor ve "Crea tu perfil familiar" antes de las actividades. Sugerencia: si la dirección trae `desde=app`, no redirigir (y guardar `volver` en `sessionStorage` para no perderlo al navegar).
-  2. **Botón "Usar en Guikidd"** en `actividad.html` (o en cada tarjeta), visible solo si hay `volver`. Ejemplo con los campos de `datos.js`:
-
-```js
-// En actividad.html, con la actividad `a` ya cargada (window.GUIKIDD_DATOS)
-var volver = new URLSearchParams(location.search).get('volver') || sessionStorage.getItem('guikidd-volver');
-if (volver) {
-  // enfoque de la web → categoría de la app
-  var CATEGORIA = { movimiento: 'Física', creatividad: 'Creativa', emociones: 'Social', naturaleza: 'Cognitiva', lenguaje: 'Cognitiva' };
-  var ICONO = { movimiento: '🏃', creatividad: '🎨', emociones: '💛', naturaleza: '🌿', lenguaje: '📚' };
-  var datos = new URLSearchParams({
-    titulo: a.titulo,
-    descripcion: a.descripcion.split('.')[0],      // la app recorta a 60 caracteres
-    categoria: CATEGORIA[a.enfoque] || 'Cognitiva',
-    icono: ICONO[a.enfoque] || '⭐',
-    duracion: String(a.duracion),
-    minutos: String(a.duracion),                    // minutos de pantalla que gana
-    pasos: a.pasos.map(function (p) { return p.titulo; }).join('|')
-  });
-  boton.addEventListener('click', function () {
-    location.href = volver + (volver.indexOf('?') >= 0 ? '&' : '?') + datos.toString();
-  });
-}
-```
-
-  3. (Opcional) Usar `edad` para dejar elegido el filtro: 6–8 → `6-8`, 9–10 → `9-10`, 11–12 → `11-12`.
-
-## 4. Cambiar la dirección
-
-La dirección vive en `URL_WEB_GUIKIDD` dentro de `src/lib/enlaceWeb.ts`, sin `/` al final. Si queda vacía, la app muestra "Muy pronto" en vez de abrirla.
+La dirección vive en `URL_WEB_GUIKIDD` dentro de `src/lib/enlaceWeb.ts`, sin `/` al final. La página del banco es `actividades.html`; la dirección sin `.html` da 404 en Vercel.

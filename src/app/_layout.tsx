@@ -54,7 +54,10 @@ export default function RootLayout() {
                   contentStyle: { backgroundColor: colors.fondo },
                   animation: 'slide_from_right',
                 }}
-              />
+              >
+                {/* El banco de actividades de la web sube desde abajo, como una hoja aparte. */}
+                <Stack.Screen name="web-actividades" options={{ presentation: 'modal' }} />
+              </Stack>
             </SelectorNinoProvider>
           </NotificacionModoProvider>
         </AvisoProvider>

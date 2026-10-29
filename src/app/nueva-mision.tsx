@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { TextInputInstance } from 'react-native';
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Screen } from '@/components/ui/Screen';
 import { Icono } from '@/components/ui/Icono';
 import { Ventana } from '@/components/ui/Ventana';
@@ -23,7 +23,7 @@ import {
 import { Borrador, PASO_AVISAR, pasosSugeridos, useFamilia } from '@/lib/familia';
 import { useSesionTutor } from '@/lib/sesionTutor';
 import { Actividad, recomendadasPara } from '@/lib/actividades';
-import { abrirBancoWeb, actividadDesdeWeb, cerrarBancoWeb, webDisponible } from '@/lib/enlaceWeb';
+import { actividadDesdeWeb, tomarPendiente, webDisponible } from '@/lib/enlaceWeb';
 import { Categoria, Frecuencia, PLANTILLAS } from '@/lib/datos';
 import { colorCategoria, colors, palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens';
 
@@ -105,7 +105,7 @@ export default function NuevaMision() {
   const router = useRouter();
   const params = useLocalSearchParams<{ plantilla?: string; nino?: string; titulo?: string; pasos?: string }>();
   const aviso = useAviso();
-  const { ninos, ninoActivoId, enviar } = useFamilia();
+  const { ninos, ninoActivoId, actividadesWeb, enviar } = useFamilia();
   const { desbloqueado } = useSesionTutor();
 
   const plantilla = params.plantilla !== undefined && PLANTILLAS[Number(params.plantilla)] ? Number(params.plantilla) : null;
@@ -145,12 +145,23 @@ export default function NuevaMision() {
   useEffect(() => {
     const desdeWeb = actividadDesdeWeb(params);
     if (!desdeWeb) return;
-    cerrarBancoWeb();
     aplicarActividad(desdeWeb);
     aviso('🌐', `Trajimos "${desdeWeb.titulo}" desde la web. Revísala y asígnala.`);
     // Solo cuando llega una actividad nueva por el enlace.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.titulo, params.pasos]);
+
+  // Al volver del banco de la web: la última actividad añadida con "Añadir a la app" queda cargada.
+  useFocusEffect(
+    useCallback(() => {
+      const nueva = tomarPendiente();
+      if (!nueva) return;
+      aplicarActividad(nueva);
+      anunciar(`Cargaste ${nueva.titulo}, desde la web. Puedes ajustarla antes de asignarla.`);
+      // aplicarActividad solo usa setters estables.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []),
+  );
   useEffect(() => {
     if (pasoNuevo === null) return;
     camposPaso.current[pasoNuevo]?.focus();
@@ -190,9 +201,13 @@ export default function NuevaMision() {
     aplicarActividad(a);
     anunciar(`Cargaste ${a.titulo}. Puedes ajustarla antes de asignarla.`);
   };
-  const abrirWeb = async () => {
-    const abierta = await abrirBancoWeb(nino);
-    if (!abierta) aviso('🌐', 'La web de Guikidd todavía no está conectada. Pronto podrás traer más ideas desde ahí.');
+  // Banco de la web dentro de la app: lo que se añada allá aparece aquí, primero en Ideas.
+  const abrirWeb = () => {
+    if (!webDisponible()) {
+      aviso('🌐', 'La web de Guikidd todavía no está conectada. Pronto podrás traer más ideas desde ahí.');
+      return;
+    }
+    router.push({ pathname: '/web-actividades', params: { nino: b.asignadaA } });
   };
 
   const cambiar = (cambio: Partial<Borrador>) => {
@@ -302,6 +317,16 @@ export default function NuevaMision() {
           contentContainerStyle={styles.ideasFila}
           style={styles.ideasScroll}
         >
+          {/* Primero lo añadido desde la web, luego las recomendadas */}
+          {actividadesWeb.slice(0, 5).map((a) => (
+            <TarjetaIdea
+              key={a.id}
+              actividad={a}
+              deLaWeb
+              elegida={elegida === a.id}
+              onPress={() => elegirIdea(a)}
+            />
+          ))}
           {ideas.map((a) => (
             <TarjetaIdea
               key={a.id}
@@ -605,12 +630,15 @@ export default function NuevaMision() {
 function TarjetaIdea({
   actividad: a,
   gusto,
+  deLaWeb,
   elegida,
   onPress,
 }: {
   actividad: Actividad;
   /** Gusto del niño con el que combina (si hay). */
   gusto?: string;
+  /** Añadida desde la web con "Añadir a la app". */
+  deLaWeb?: boolean;
   elegida: boolean;
   onPress: () => void;
 }) {
@@ -626,7 +654,7 @@ function TarjetaIdea({
       ]}
       accessibilityRole="button"
       accessibilityState={{ selected: elegida }}
-      accessibilityLabel={`${a.titulo}. ${a.descripcion}. Dura ${a.duracion} minutos y gana ${a.minutos} minutos.${
+      accessibilityLabel={`${deLaWeb ? 'Desde la web. ' : ''}${a.titulo}. ${a.descripcion}. Dura ${a.duracion} minutos y gana ${a.minutos} minutos.${
         gusto ? ` Le gusta ${gusto}.` : ''
       }`}
       accessibilityHint="Carga esta actividad en el formulario"
@@ -651,6 +679,12 @@ function TarjetaIdea({
         <Text style={[textTutor.mini, { color: palette.verdeOscuro }]}>
           Le gusta: {gusto}
         </Text>
+      )}
+      {deLaWeb && (
+        <View style={styles.deLaWeb}>
+          <Icono nombre="nuevo" color={palette.verdeOscuro} tamano={11} />
+          <Text style={[textTutor.mini, { color: palette.verdeOscuro }]}>De la web</Text>
+        </View>
       )}
       <View style={styles.premios}>
         <EtiquetaTutor texto={`Dura ${a.duracion} min`} fondo={palette.campo} color={palette.tintaSuave} />
@@ -704,6 +738,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: space.xs,
+  },
+  deLaWeb: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    backgroundColor: palette.blancoVelado,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.sm,
+    paddingVertical: 2,
   },
   ideaMarca: {
     backgroundColor: palette.verdeOscuro,
