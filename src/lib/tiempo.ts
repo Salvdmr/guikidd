@@ -34,3 +34,13 @@ export function tiempoRelativo(iso: string, ahora = new Date()): string {
   if (dias < 7) return `Hace ${dias} días`;
   return fecha.toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
 }
+
+/** "Desde ayer", "Desde el lunes" o "Desde el 12 oct" para un día guardado como clave ("2026-10-28"). */
+export function desdeDia(clave: string, ahora = new Date()): string {
+  const [a, m, d] = clave.split('-').map(Number);
+  const fecha = new Date(a, m - 1, d, 12);
+  if (clave === claveDia(diasAtras(ahora, 1))) return 'Desde ayer';
+  const dias = Math.round((diasAtras(ahora, 0).getTime() - fecha.getTime()) / 86_400_000);
+  if (dias < 7) return `Desde el ${nombreDia(fecha).toLowerCase()}`;
+  return `Desde el ${fecha.toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}`;
+}

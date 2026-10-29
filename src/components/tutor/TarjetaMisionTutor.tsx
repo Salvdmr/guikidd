@@ -1,9 +1,14 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Icono } from '@/components/ui/Icono';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { Ventana } from '@/components/ui/Ventana';
+import { useAviso } from '@/components/ui/Aviso';
 import { useAccionesTutor } from '@/components/tutor/useAccionesTutor';
-import { avanceMision } from '@/lib/familia';
-import { tiempoRelativo } from '@/lib/tiempo';
+import { avanceMision, useFamilia } from '@/lib/familia';
+import { tocaEn } from '@/lib/recurrencia';
+import { desdeDia, tiempoRelativo } from '@/lib/tiempo';
 import { Mision, Nino } from '@/lib/datos';
 import { palette, radius, space, textTutor, touch } from '@/theme/tokens';
 
@@ -25,7 +30,14 @@ export function TarjetaMisionTutor({
   mostrarNino?: boolean;
 }) {
   const { aprobar, reprogramar } = useAccionesTutor();
+  const { enviar } = useFamilia();
+  const router = useRouter();
+  const aviso = useAviso();
+  const [confirmarEliminar, setConfirmarEliminar] = useState(false);
   const avance = avanceMision(m);
+  const hoyNoToca = m.estado !== 'enviada' && !m.pendienteDesde && !tocaEn(m, new Date());
+  // "Diaria · L M Mi J V", "Fin de semana" o "Una vez"
+  const frecuencia = m.frecuencia === 'Diaria' ? `Diaria · ${m.dias.join(' ')}` : m.frecuencia;
 
   return (
     <View style={styles.tarjeta}>
@@ -41,6 +53,10 @@ export function TarjetaMisionTutor({
                 {nino.avatar} {nino.nombre} · {tiempoRelativo(m.actualizadaEn)}
               </Text>
             )}
+            <View style={styles.frecuencia}>
+              <Icono nombre="calendario" color={palette.gris} tamano={11} />
+              <Text style={[textTutor.mini, { color: palette.gris }]}>{frecuencia}</Text>
+            </View>
           </View>
         </View>
         <Text style={styles.minutos}>+{m.minutos} min</Text>
@@ -82,11 +98,24 @@ export function TarjetaMisionTutor({
           <Text style={[textTutor.etiqueta, { color: palette.esmeraldaOscuro }]}>✓ Aprobada</Text>
           <Text style={[textTutor.etiqueta, { color: palette.esmeraldaOscuro }]}>+{m.xp} XP entregados</Text>
         </View>
+      ) : hoyNoToca ? (
+        // Repetible que hoy no corresponde (el niño no la ve hoy)
+        <View style={styles.nota}>
+          <Text style={[textTutor.etiqueta, { color: palette.tintaSuave }]}>Hoy no toca</Text>
+        </View>
       ) : (
         <View style={{ gap: space.xs }}>
+          {m.pendienteDesde && (
+            <View style={[styles.nota, { backgroundColor: palette.coralClaro }]}>
+              <Icono nombre="acuerdo" color={palette.coralOscuro} tamano={12} />
+              <Text style={[textTutor.etiqueta, { color: palette.coralOscuro }]}>
+                Pendiente · {desdeDia(m.pendienteDesde).toLowerCase()}
+              </Text>
+            </View>
+          )}
           <View style={styles.filaEntre}>
             <Text style={[textTutor.mini, { color: palette.gris, flexShrink: 1 }]}>
-              {m.estado === 'en_curso' ? 'En progreso' : 'Por empezar'} · {m.validacion}
+              {m.estado === 'en_curso' ? 'En progreso' : 'Por empezar'}
             </Text>
             <Text style={[textTutor.mini, { color: palette.gris }]}>{avance.porcentaje}%</Text>
           </View>
@@ -98,11 +127,92 @@ export function TarjetaMisionTutor({
           />
         </View>
       )}
+
+      {/* Gestión: editar y eliminar, discretos (enlaces de 48 px) */}
+      <View style={styles.gestion}>
+        {m.estado !== 'aprobada' || m.frecuencia !== 'Una vez' ? (
+          <Pressable
+            onPress={() => router.navigate({ pathname: '/tutor/configurar', params: { editar: String(m.id), plantilla: '' } })}
+            style={styles.enlace}
+            accessibilityRole="button"
+            accessibilityLabel={`Editar ${m.titulo}`}
+          >
+            <Icono nombre="lapiz" color={palette.verdeOscuro} tamano={13} />
+            <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Editar</Text>
+          </Pressable>
+        ) : null}
+        <Pressable
+          onPress={() => setConfirmarEliminar(true)}
+          style={styles.enlace}
+          accessibilityRole="button"
+          accessibilityLabel={`Eliminar ${m.titulo}`}
+          accessibilityHint="Pide confirmación"
+        >
+          <Icono nombre="basura" color={palette.coralOscuro} tamano={13} />
+          <Text style={[textTutor.etiqueta, { color: palette.coralOscuro }]}>Eliminar</Text>
+        </Pressable>
+      </View>
+
+      {/* Confirmación: eliminar no se puede deshacer (WCAG 3.3.4) */}
+      <Ventana visible={confirmarEliminar} onCerrar={() => setConfirmarEliminar(false)}>
+        <View style={{ gap: space.md }}>
+          <Text style={[textTutor.h2, { color: palette.tinta }]} accessibilityRole="header">
+            ¿Eliminar "{m.titulo}"?
+          </Text>
+          <Text style={[textTutor.cuerpo, { color: palette.tintaSuave }]}>
+            {nino.nombre} ya no la verá. Lo que ya hizo se mantiene en su historial: no pierde su racha, sus
+            insignias ni sus minutos.
+          </Text>
+          <View style={styles.acciones}>
+            <Pressable
+              onPress={() => setConfirmarEliminar(false)}
+              style={({ pressed }) => [styles.accion, styles.accionSecundaria, pressed && { opacity: 0.85 }]}
+              accessibilityRole="button"
+            >
+              <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Cancelar</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setConfirmarEliminar(false);
+                enviar({ tipo: 'eliminarMision', misionId: m.id });
+                aviso('🗑️', `"${m.titulo}" se eliminó de la lista de ${nino.nombre}.`);
+              }}
+              style={({ pressed }) => [styles.accion, styles.eliminar, pressed && { opacity: 0.85 }]}
+              accessibilityRole="button"
+              accessibilityLabel={`Sí, eliminar ${m.titulo}`}
+            >
+              <Icono nombre="basura" color={palette.blanco} tamano={13} />
+              <Text style={[textTutor.etiqueta, { color: palette.blanco }]}>Eliminar</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Ventana>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  frecuencia: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: 2 },
+  nota: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: space.xs + 2,
+    backgroundColor: palette.campo,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.md,
+    paddingVertical: 4,
+  },
+  gestion: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: space.lg,
+    borderTopWidth: 1,
+    borderTopColor: palette.campo,
+    marginTop: -space.xs,
+  },
+  enlace: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, minHeight: touch.min, paddingHorizontal: space.xs },
+  eliminar: { backgroundColor: palette.coralOscuro, borderWidth: 2, borderColor: palette.coralOscuro },
   tarjeta: {
     backgroundColor: palette.blanco,
     borderRadius: radius.md,

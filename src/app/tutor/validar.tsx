@@ -9,6 +9,7 @@ import { EncabezadoTutor, IndicadorModoTutor, SegmentosTutor } from '@/component
 import { TarjetaMisionTutor } from '@/components/tutor/TarjetaMisionTutor';
 import { useFamilia } from '@/lib/familia';
 import { ganadoHoy } from '@/lib/estadisticas';
+import { desdeDia } from '@/lib/tiempo';
 
 import { palette, radius, space, textTutor, touch } from '@/theme/tokens';
 
@@ -22,11 +23,12 @@ type Filtro = 'pendientes' | 'aprobadas' | 'todas';
 export default function Validar() {
   const router = useRouter();
   const aviso = useAviso();
-  const { ninos, misiones, eventos, esEjemplo } = useFamilia();
+  const { ninos, misiones, eventos, enviar } = useFamilia();
   const [filtro, setFiltro] = useState<Filtro>('pendientes');
-  const [pendienteAyer, setPendienteAyer] = useState(true);
 
   const enviadas = misiones.filter((m) => m.estado === 'enviada');
+  // Misiones que tocaban un día anterior y quedaron sin enviar (las marca la renovación diaria).
+  const pendientes = misiones.filter((m) => !!m.pendienteDesde);
   const aprobadas = misiones.filter((m) => m.estado === 'aprobada');
   const lista = filtro === 'pendientes' ? enviadas : filtro === 'aprobadas' ? aprobadas : misiones;
 
@@ -68,46 +70,65 @@ export default function Validar() {
           lista.map((m) => <TarjetaMisionTutor key={m.id} mision={m} nino={ninos[m.ninoId]} mostrarNino />)
         )}
 
-        {/* Pendiente de ayer: reprogramar o conversar, sin castigo */}
-        {/* Solo con datos de ejemplo: en la fase 3 se calculará con lo que de verdad quedó pendiente ayer. */}
-        {esEjemplo && pendienteAyer && ninos.mateo && (
+        {/* Pendientes de días anteriores: reprogramar o conversar, sin castigo */}
+        {pendientes.length > 0 && (
           <View style={styles.coral}>
             <View style={styles.coralCabecera}>
               <View style={styles.coralIcono}>
                 <Icono nombre="acuerdo" color={palette.blanco} tamano={14} />
               </View>
               <View style={{ flexShrink: 1 }}>
-                <Text style={[textTutor.h3, { color: palette.tinta }]}>Pendiente de ayer</Text>
-                <Text style={[textTutor.mini, { color: palette.gris }]}>{ninos.mateo.avatar} Mateo · Ordenar habitación</Text>
+                <Text style={[textTutor.h3, { color: palette.tinta }]} accessibilityRole="header">
+                  {pendientes.length === 1 ? 'Quedó pendiente' : `Quedaron ${pendientes.length} pendientes`}
+                </Text>
+                <Text style={[textTutor.mini, { color: palette.gris }]}>
+                  Puedes reprogramarlas o conversarlas, sin castigos ni perder puntos.
+                </Text>
               </View>
             </View>
-            <Text style={[textTutor.cuerpo, { color: palette.tintaSuave }]}>
-              Puedes reprogramarla o conversarla con Mateo, sin castigos ni perder puntos.
-            </Text>
-            {/* Mismo par de botones que en Misiones: secundario con borde y principal relleno */}
-            <View style={styles.acciones}>
-              <Pressable
-                onPress={() => {
-                  setPendienteAyer(false);
-                  aviso('💬', 'Marcada como conversada en familia. ¡Bien hecho!');
-                }}
-                style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
-                accessibilityRole="button"
-                accessibilityLabel="Marcar como conversado con Mateo"
-              >
-                <Icono nombre="acuerdo" color={palette.coralOscuro} tamano={13} />
-                <Text style={[textTutor.etiqueta, { color: palette.coralOscuro }]}>Conversado</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => router.navigate('/tutor/biblioteca')}
-                style={({ pressed }) => [styles.boton, styles.botonRelleno, pressed && { opacity: 0.85 }]}
-                accessibilityRole="button"
-                accessibilityLabel="Reprogramar la misión Ordenar habitación de Mateo"
-              >
-                <Icono nombre="cambiar" color={palette.blanco} tamano={13} />
-                <Text style={[textTutor.etiqueta, { color: palette.blanco }]}>Reprogramar</Text>
-              </Pressable>
-            </View>
+            {pendientes.map((m) => {
+              const nino = ninos[m.ninoId];
+              if (!nino) return null;
+              return (
+                <View key={m.id} style={styles.pendiente}>
+                  <Text style={[textTutor.h3, { color: palette.tinta }]}>
+                    {m.icono} {m.titulo}
+                  </Text>
+                  <Text style={[textTutor.mini, { color: palette.gris }]}>
+                    {nino.avatar} {nino.nombre} · {desdeDia(m.pendienteDesde as string)}
+                  </Text>
+                  {/* Mismo par de botones que en Misiones: secundario con borde y principal relleno */}
+                  <View style={styles.acciones}>
+                    <Pressable
+                      onPress={() => {
+                        enviar({ tipo: 'conversarPendiente', misionId: m.id });
+                        aviso('💬', `"${m.titulo}" quedó como conversada en familia.`);
+                      }}
+                      style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Marcar ${m.titulo} de ${nino.nombre} como conversada`}
+                      accessibilityHint="Se quita la marca y la misión sigue igual"
+                    >
+                      <Icono nombre="acuerdo" color={palette.coralOscuro} tamano={13} />
+                      <Text style={[textTutor.etiqueta, { color: palette.coralOscuro }]}>Conversado</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => {
+                        enviar({ tipo: 'reprogramarPendiente', misionId: m.id });
+                        aviso('🔁', `"${m.titulo}" empieza de nuevo hoy para ${nino.nombre}.`);
+                      }}
+                      style={({ pressed }) => [styles.boton, styles.botonRelleno, pressed && { opacity: 0.85 }]}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Reprogramar ${m.titulo} de ${nino.nombre} para hoy`}
+                      accessibilityHint="Empieza de nuevo hoy con los pasos en cero"
+                    >
+                      <Icono nombre="cambiar" color={palette.blanco} tamano={13} />
+                      <Text style={[textTutor.etiqueta, { color: palette.blanco }]}>Reprogramar</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              );
+            })}
           </View>
         )}
       </View>
@@ -162,6 +183,12 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     padding: space.lg,
     gap: space.md,
+  },
+  pendiente: {
+    gap: space.xs,
+    backgroundColor: palette.blanco,
+    borderRadius: radius.md,
+    padding: space.md,
   },
   coralCabecera: { flexDirection: 'row', alignItems: 'center', gap: space.sm + 2 },
   coralIcono: {

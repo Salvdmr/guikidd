@@ -7,7 +7,7 @@ import { Ventana } from '@/components/ui/Ventana';
 import { useAviso } from '@/components/ui/Aviso';
 import { EncabezadoTutor, EtiquetaTutor, IndicadorModoTutor, SeccionTutor, SegmentosTutor } from '@/components/tutor/Comunes';
 import { Borrador, useFamilia } from '@/lib/familia';
-import {PLANTILLAS } from '@/lib/datos';
+import { Mision, PLANTILLAS } from '@/lib/datos';
 import { colors, palette, radius, space, textTutor, touch } from '@/theme/tokens';
 
 const DIAS = ['L', 'M', 'Mi', 'J', 'V', 'S', 'D'];
@@ -16,8 +16,22 @@ const FRECUENCIAS: Borrador['frecuencia'][] = ['Una vez', 'Diaria', 'Fin de sema
 /** XP que da una misión según su recompensa (misma regla del prototipo). */
 const xpPorRecompensa = (minutos: number) => minutos * 2 + 10;
 
-function crearBorrador(plantilla: string | undefined, ninoId: string): Borrador {
-  const p = plantilla !== undefined ? PLANTILLAS[Number(plantilla)] : undefined;
+function crearBorrador(plantilla: string | undefined, ninoId: string, mision?: Mision): Borrador {
+  // Editar: el formulario parte con los datos de la misión.
+  if (mision) {
+    return {
+      titulo: mision.titulo,
+      categoria: mision.categoria,
+      icono: mision.icono,
+      asignadaA: mision.ninoId,
+      duracion: mision.duracion,
+      recompensa: mision.minutos,
+      xp: mision.xp,
+      frecuencia: mision.frecuencia,
+      dias: mision.frecuencia === 'Diaria' && mision.dias.length > 0 ? mision.dias : ['L', 'M', 'Mi', 'J', 'V'],
+    };
+  }
+  const p = plantilla ? PLANTILLAS[Number(plantilla)] : undefined;
   return {
     titulo: p?.titulo ?? '',
     categoria: p?.categoria ?? 'Cognitiva',
@@ -40,16 +54,19 @@ function crearBorrador(plantilla: string | undefined, ninoId: string): Borrador 
 export default function Configurar() {
   const router = useRouter();
   const aviso = useAviso();
-  const { plantilla } = useLocalSearchParams<{ plantilla?: string }>();
-  const { ninos, ninoActivoId, enviar } = useFamilia();
-  const [b, setB] = useState<Borrador>(() => crearBorrador(plantilla, ninoActivoId));
+  // "plantilla" viene de la Biblioteca; "editar" (id de misión) viene del botón Editar de una tarjeta.
+  const { plantilla, editar } = useLocalSearchParams<{ plantilla?: string; editar?: string }>();
+  const { ninos, ninoActivoId, misiones, enviar } = useFamilia();
+  const misionEditada = editar ? misiones.find((m) => String(m.id) === editar) : undefined;
+  const editando = !!misionEditada;
+  const [b, setB] = useState<Borrador>(() => crearBorrador(plantilla, ninoActivoId, misionEditada));
   const [asignada, setAsignada] = useState<Borrador | null>(null);
 
-  // Cada vez que se llega desde la Biblioteca, el formulario parte de la plantilla elegida.
+  // Cada vez que se llega a esta pantalla, el formulario parte de la plantilla o de la misión a editar.
   useFocusEffect(
     useCallback(() => {
-      setB(crearBorrador(plantilla, ninoActivoId));
-    }, [plantilla, ninoActivoId]),
+      setB(crearBorrador(plantilla, ninoActivoId, misionEditada));
+    }, [plantilla, editar, ninoActivoId]), // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   const cambiar = (cambio: Partial<Borrador>) => setB((prev) => ({ ...prev, ...cambio }));
@@ -62,7 +79,17 @@ export default function Configurar() {
 
   const asignar = () => {
     if (b.titulo.trim().length < 3) {
-      aviso('✏️', 'Escribe un nombre para la misión antes de asignarla.');
+      aviso('✏️', 'Escribe un nombre para la misión antes de guardarla.');
+      return;
+    }
+    if (b.frecuencia === 'Diaria' && b.dias.length === 0) {
+      aviso('📅', 'Elige al menos un día de la semana.');
+      return;
+    }
+    if (misionEditada) {
+      enviar({ tipo: 'editarMision', misionId: misionEditada.id, borrador: b });
+      aviso('✅', `Guardaste los cambios de "${b.titulo.trim()}".`);
+      router.navigate('/tutor');
       return;
     }
     enviar({ tipo: 'asignarMision', borrador: b });
@@ -74,9 +101,13 @@ export default function Configurar() {
       <IndicadorModoTutor />
 
       <EncabezadoTutor
-        titulo="Asignar misión"
-        bajada="Ajústala y elige a quién se la das."
-        volver={{ texto: 'Biblioteca', onPress: () => router.navigate('/tutor/biblioteca') }}
+        titulo={editando ? 'Editar misión' : 'Asignar misión'}
+        bajada={editando ? 'Los cambios valen desde ahora.' : 'Ajústala y elige a quién se la das.'}
+        volver={
+          editando
+            ? { texto: 'Misiones', onPress: () => router.navigate('/tutor') }
+            : { texto: 'Biblioteca', onPress: () => router.navigate('/tutor/biblioteca') }
+        }
       />
 
       {/* 1. Nombre (la pregunta de la sección es la etiqueta visible del campo) */}
@@ -161,6 +192,14 @@ export default function Configurar() {
           valor={b.frecuencia}
           onCambiar={(frecuencia) => cambiar({ frecuencia })}
         />
+        {/* La frecuencia manda: solo "Diaria" deja elegir días */}
+        {b.frecuencia === 'Una vez' && (
+          <Text style={[textTutor.cuerpo, { color: palette.tintaSuave }]}>Aparece hasta que la cumpla.</Text>
+        )}
+        {b.frecuencia === 'Fin de semana' && (
+          <Text style={[textTutor.cuerpo, { color: palette.tintaSuave }]}>Toca el sábado y el domingo.</Text>
+        )}
+        {b.frecuencia === 'Diaria' && (
         <View style={styles.dias}>
           {DIAS.map((d) => {
             const activo = b.dias.includes(d);
@@ -181,16 +220,19 @@ export default function Configurar() {
             );
           })}
         </View>
+        )}
       </SeccionTutor>
 
       <Pressable
         onPress={asignar}
         style={({ pressed }) => [styles.asignar, pressed && { opacity: 0.85 }]}
         accessibilityRole="button"
-        accessibilityLabel={`Asignar la misión a ${nino.nombre}`}
+        accessibilityLabel={editando ? 'Guardar los cambios' : `Asignar la misión a ${nino.nombre}`}
       >
         <Icono nombre="check" color={palette.blanco} tamano={16} />
-        <Text style={[textTutor.boton, { color: palette.blanco }]}>Asignar a {nino.nombre}</Text>
+        <Text style={[textTutor.boton, { color: palette.blanco }]}>
+          {editando ? 'Guardar cambios' : `Asignar a ${nino.nombre}`}
+        </Text>
       </Pressable>
 
       {/* Pantalla 12 — Misión asignada */}

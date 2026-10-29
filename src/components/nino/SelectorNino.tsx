@@ -33,7 +33,7 @@ export function SelectorNinoProvider({ children }: { children: ReactNode }) {
 
 function SelectorNino({ visible, onCerrar }: { visible: boolean; onCerrar: () => void }) {
   const router = useRouter();
-  const { tutor, ninos, ninoActivoId, misionesDe, enviar } = useFamilia();
+  const { tutor, ninos, ninoActivoId, misionesDeHoy, enviar } = useFamilia();
 
   const lista = useMemo(() => Object.values(ninos), [ninos]);
 
@@ -71,7 +71,7 @@ function SelectorNino({ visible, onCerrar }: { visible: boolean; onCerrar: () =>
       <View style={styles.lista}>
         {lista.map((n) => {
           const elegido = n.id === ninoActivoId;
-          const misiones = misionesDe(n.id);
+          const misiones = misionesDeHoy(n.id);
           const enCurso = misiones.filter((m) => m.estado === 'en_curso').length;
           const esperando = misiones.filter((m) => m.estado === 'enviada').length;
           const nivel = calcularNivel(n.xp).nivel;

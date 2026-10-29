@@ -21,10 +21,11 @@ type Filtro = 'todas' | 'en_curso';
 export default function MisionesNino() {
   const router = useRouter();
   const abrirSelector = useAbrirSelectorNino();
-  const { ninoActivo: nino, misionesDe, misionActivaDe } = useFamilia();
+  const { ninoActivo: nino, misionesDeHoy, misionActivaDe } = useFamilia();
   const [filtro, setFiltro] = useState<Filtro>('todas');
 
-  const misiones = misionesDe(nino.id);
+  // Solo lo que le toca hoy (más lo enviado y lo pendiente): menos carga para el niño.
+  const misiones = misionesDeHoy(nino.id);
   const enCurso = misiones.filter((m) => m.estado === 'en_curso' || m.estado === 'enviada');
   // Tarjeta grande: la misión en curso o, si no hay, la próxima por empezar. No depende del orden.
   const destacada =

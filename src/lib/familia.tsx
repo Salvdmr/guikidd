@@ -1,6 +1,9 @@
 import { createContext, ReactNode, useContext, useEffect, useMemo, useReducer } from 'react';
-import { Categoria, Evento, historialDeEjemplo, Mision, misionesDeEjemplo, Nino, NINOS, TipoEvento } from '@/lib/datos';
+import { AppState } from 'react-native';
+import { Categoria, Evento, Frecuencia, historialDeEjemplo, Mision, misionesDeEjemplo, Nino, NINOS, TipoEvento } from '@/lib/datos';
 import { guardar, leerGuardado } from '@/lib/almacen';
+import { diasDeFrecuencia, esDeHoy, renovarMisiones } from '@/lib/recurrencia';
+import { claveDia } from '@/lib/tiempo';
 
 /**
  * Estado compartido de la familia: niños, misiones y quién está usando el modo niño.
@@ -37,7 +40,7 @@ export type Borrador = {
   /** Minutos de pantalla que gana. */
   recompensa: number;
   xp: number;
-  frecuencia: 'Una vez' | 'Diaria' | 'Fin de semana';
+  frecuencia: Frecuencia;
   dias: string[];
 };
 
@@ -52,7 +55,12 @@ type Accion =
   | { tipo: 'asignarMision'; borrador: Borrador }
   | { tipo: 'restablecer' }
   | { tipo: 'crearFamilia'; tutorNombre: string; nino: NinoNuevo }
-  | { tipo: 'agregarNino'; nino: NinoNuevo };
+  | { tipo: 'agregarNino'; nino: NinoNuevo }
+  | { tipo: 'renovarDia' }
+  | { tipo: 'reprogramarPendiente'; misionId: number }
+  | { tipo: 'conversarPendiente'; misionId: number }
+  | { tipo: 'editarMision'; misionId: number; borrador: Borrador }
+  | { tipo: 'eliminarMision'; misionId: number };
 
 /** Datos de ejemplo del prototipo: con ellos parte la app si no hay nada guardado. */
 function estadoDeEjemplo(): Estado {
@@ -120,7 +128,25 @@ function esEstadoValido(datos: unknown): datos is Estado {
 
 /** Estado al abrir la app: lo guardado en el teléfono o, si no hay, los datos de ejemplo. */
 function estadoInicial(): Estado {
-  return leerGuardado(esEstadoValido) ?? estadoDeEjemplo();
+  const estado = leerGuardado(esEstadoValido) ?? estadoDeEjemplo();
+  // Al abrir, las misiones se ponen al día (renovar las diarias, marcar pendientes).
+  return { ...estado, misiones: renovarMisiones(estado.misiones, new Date()) };
+}
+
+/** Datos de una misión que salen del formulario de Configurar (al asignar o al editar). */
+function camposDeBorrador(b: Borrador) {
+  const titulo = b.titulo.trim() || 'Nueva misión';
+  return {
+    titulo,
+    subtitulo: `${b.categoria} · ${b.duracion} min`,
+    categoria: b.categoria,
+    icono: b.icono,
+    xp: b.xp,
+    minutos: b.recompensa,
+    duracion: b.duracion,
+    frecuencia: b.frecuencia,
+    dias: diasDeFrecuencia(b.frecuencia, b.dias),
+  };
 }
 
 function cambiarMision(misiones: Mision[], id: number, cambio: (m: Mision) => Mision) {
@@ -145,6 +171,61 @@ function reducir(estado: Estado, accion: Accion): Estado {
         esEjemplo: false,
       };
     }
+
+    case 'renovarDia': {
+      const misiones = renovarMisiones(estado.misiones, new Date());
+      return misiones === estado.misiones ? estado : { ...estado, misiones };
+    }
+
+    case 'reprogramarPendiente': {
+      // Pendiente de ayer → empieza de nuevo hoy, con los pasos en cero. Sin castigo.
+      const mision = estado.misiones.find((m) => m.id === accion.misionId);
+      if (!mision) return estado;
+      return {
+        ...estado,
+        misiones: cambiarMision(estado.misiones, mision.id, (m) => ({
+          ...m,
+          estado: 'disponible',
+          pasos: m.pasos.map((p) => ({ ...p, hecho: false })),
+          dia: claveDia(new Date()),
+          pendienteDesde: undefined,
+          actualizadaEn: ahoraIso(),
+        })),
+        eventos: [...estado.eventos, eventoDe('reprogramada', mision)],
+      };
+    }
+
+    case 'conversarPendiente':
+      // Lo conversaron en familia: se quita la marca y la misión sigue tal como estaba.
+      return {
+        ...estado,
+        misiones: cambiarMision(estado.misiones, accion.misionId, (m) => ({ ...m, pendienteDesde: undefined })),
+      };
+
+    case 'editarMision': {
+      const b = accion.borrador;
+      if (!estado.ninos[b.asignadaA]) return estado;
+      return {
+        ...estado,
+        misiones: cambiarMision(estado.misiones, accion.misionId, (m) => {
+          const cambiaDeNino = m.ninoId !== b.asignadaA;
+          return {
+            ...m,
+            ...camposDeBorrador(b),
+            ninoId: b.asignadaA,
+            // Si pasa a otro niño, empieza de cero para él.
+            ...(cambiaDeNino
+              ? { estado: 'disponible' as const, pasos: m.pasos.map((p) => ({ ...p, hecho: false })), pendienteDesde: undefined }
+              : {}),
+            actualizadaEn: ahoraIso(),
+          };
+        }),
+      };
+    }
+
+    case 'eliminarMision':
+      // Sale de las listas, pero su historial queda en la bitácora (racha, insignias y gráfico no bajan).
+      return { ...estado, misiones: estado.misiones.filter((m) => m.id !== accion.misionId) };
 
     case 'agregarNino': {
       const nino = crearNino(accion.nino);
@@ -233,6 +314,7 @@ function reducir(estado: Estado, accion: Accion): Estado {
         misiones: cambiarMision(estado.misiones, accion.misionId, (m) => ({
           ...m,
           estado: 'disponible',
+          pendienteDesde: undefined,
           actualizadaEn: ahoraIso(),
         })),
         eventos: [...estado.eventos, eventoDe('reprogramada', mision)],
@@ -269,17 +351,12 @@ function reducir(estado: Estado, accion: Accion): Estado {
       const nueva: Mision = {
         id: Date.now(),
         ninoId: nino.id,
-        titulo: b.titulo.trim() || 'Nueva misión',
-        subtitulo: `${b.categoria} • Meta de ${b.duracion} min (${b.frecuencia})`,
-        categoria: b.categoria,
-        icono: b.icono,
-        xp: b.xp,
-        minutos: b.recompensa,
+        ...camposDeBorrador(b),
         estado: 'disponible',
+        dia: claveDia(new Date()),
         validacion: 'Tutor (1 toque)',
         audio: `¡Hola ${nino.nombre}! Tienes una nueva misión: ${b.titulo} durante ${b.duracion} minutos para ganar ${b.recompensa} minutos de tiempo libre.`,
         dato: 'Completa cada paso a tu ritmo y avísale a tu tutor al terminar.',
-        duracion: b.duracion,
         actualizadaEn: ahoraIso(),
         pasos: [
           { id: 's1', texto: `Prepararse para "${b.titulo}"`, hecho: false },
@@ -295,6 +372,8 @@ function reducir(estado: Estado, accion: Accion): Estado {
 type ValorFamilia = Estado & {
   ninoActivo: Nino;
   misionesDe: (ninoId: string) => Mision[];
+  /** Lo que el niño ve hoy: lo que le toca, lo enviado y lo pendiente. */
+  misionesDeHoy: (ninoId: string) => Mision[];
   /** Misión que el niño está haciendo ahora (o la primera de su lista). */
   misionActivaDe: (ninoId: string) => Mision | undefined;
   enviar: (a: Accion) => void;
@@ -311,14 +390,23 @@ export function FamiliaProvider({ children }: { children: ReactNode }) {
     guardar(estado);
   }, [estado]);
 
+  // Al volver a la app (por ejemplo, al día siguiente), las misiones se ponen al día.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (e) => {
+      if (e === 'active') enviar({ tipo: 'renovarDia' });
+    });
+    return () => sub.remove();
+  }, []);
+
   const valor = useMemo<ValorFamilia>(() => {
     const misionesDe = (ninoId: string) => estado.misiones.filter((m) => m.ninoId === ninoId);
     return {
       ...estado,
       ninoActivo: estado.ninos[estado.ninoActivoId] ?? Object.values(estado.ninos)[0],
       misionesDe,
+      misionesDeHoy: (ninoId) => misionesDe(ninoId).filter((m) => esDeHoy(m, new Date())),
       misionActivaDe: (ninoId) => {
-        const lista = misionesDe(ninoId);
+        const lista = misionesDe(ninoId).filter((m) => esDeHoy(m, new Date()));
         return lista.find((m) => m.estado === 'en_curso') ?? lista[0];
       },
       enviar,

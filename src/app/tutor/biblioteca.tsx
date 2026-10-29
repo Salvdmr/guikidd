@@ -17,7 +17,7 @@ export default function Biblioteca() {
   const columnas = fontScale > 1.25 || width < 340 ? 1 : 2;
 
   const configurar = (plantilla: string) =>
-    router.navigate({ pathname: '/tutor/configurar', params: { plantilla } });
+    router.navigate({ pathname: '/tutor/configurar', params: { plantilla, editar: '' } });
 
   // Agrupa las plantillas en filas: cada fila estira sus tarjetas al mismo alto.
   const filas: { plantilla: Plantilla; indice: number }[][] = [];

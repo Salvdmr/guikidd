@@ -1,3 +1,5 @@
+import { claveDia, diasAtras } from '@/lib/tiempo';
+
 /**
  * Tipos de la familia y datos de ejemplo (los del prototipo guikidd/index.html, más una semana
  * de historial generada a partir de la fecha de hoy para que las estadísticas se vean vivas).
@@ -9,6 +11,12 @@ export type EstadoMision = 'disponible' | 'en_curso' | 'enviada' | 'aprobada';
 export type Categoria = 'Cognitiva' | 'Física' | 'Hogar' | 'Creativa' | 'Social';
 
 export type Paso = { id: string; texto: string; hecho: boolean };
+
+/** Cada cuánto se repite una misión. */
+export type Frecuencia = 'Una vez' | 'Diaria' | 'Fin de semana';
+
+/** Días de la semana, en el orden en que se muestran. */
+export const DIAS_SEMANA = ['L', 'M', 'Mi', 'J', 'V', 'S', 'D'] as const;
 
 export type Mision = {
   id: number;
@@ -31,6 +39,13 @@ export type Mision = {
   duracion: number;
   /** Fecha y hora (ISO) del último cambio: con ella se calcula "Hace 5 min". */
   actualizadaEn: string;
+  frecuencia: Frecuencia;
+  /** Días en que toca (L, M, Mi, J, V, S, D). Vacío si es "Una vez". */
+  dias: string[];
+  /** Día (clave "2026-10-29") al que corresponde el estado actual: sirve para renovarla cada día. */
+  dia: string;
+  /** Si quedó sin enviar un día anterior: desde qué día está pendiente (lo ve el tutor en Validar). */
+  pendienteDesde?: string;
 };
 
 export type TipoEvento = 'enviada' | 'aprobada' | 'canje' | 'reprogramada' | 'asignada';
@@ -103,7 +118,7 @@ export const NINOS: Record<string, Nino> = {
 };
 
 /** Misión de ejemplo: en vez de la fecha guarda cuántos minutos atrás cambió (se calcula al cargar). */
-type MisionEjemplo = Omit<Mision, 'actualizadaEn' | 'duracion'> & { minutosAtras: number };
+type MisionEjemplo = Omit<Mision, 'actualizadaEn' | 'duracion' | 'frecuencia' | 'dias' | 'dia'> & { minutosAtras: number };
 
 const MISIONES_EJEMPLO: MisionEjemplo[] = [
   {
@@ -347,13 +362,25 @@ const MISIONES_EJEMPLO: MisionEjemplo[] = [
     minutosAtras: 180,
   },
 ];
-/** Misiones de ejemplo con fechas relativas a "ahora" y duración igual a su recompensa. */
+/** Hábitos diarios del ejemplo (todos los días). El 4 quedó sin hacer ayer: aparece en "Pendiente de ayer". */
+const DIARIAS_EJEMPLO = new Set([4, 9, 12]);
+const PENDIENTE_AYER_EJEMPLO = 4;
+
+/** Misiones de ejemplo con fechas relativas a "ahora", duración igual a su recompensa y su frecuencia. */
 export function misionesDeEjemplo(ahora: Date): Mision[] {
-  return MISIONES_EJEMPLO.map(({ minutosAtras, ...m }) => ({
-    ...m,
-    duracion: m.minutos,
-    actualizadaEn: new Date(ahora.getTime() - minutosAtras * 60_000).toISOString(),
-  }));
+  const hoy = claveDia(ahora);
+  const ayer = claveDia(diasAtras(ahora, 1));
+  return MISIONES_EJEMPLO.map(({ minutosAtras, ...m }) => {
+    const diaria = DIARIAS_EJEMPLO.has(m.id);
+    return {
+      ...m,
+      duracion: m.minutos,
+      actualizadaEn: new Date(ahora.getTime() - minutosAtras * 60_000).toISOString(),
+      frecuencia: diaria ? 'Diaria' : 'Una vez',
+      dias: diaria ? [...DIAS_SEMANA] : [],
+      dia: m.id === PENDIENTE_AYER_EJEMPLO ? ayer : hoy,
+    };
+  });
 }
 
 
