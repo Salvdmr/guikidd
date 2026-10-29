@@ -8,6 +8,7 @@ import { OptionGroup } from '@/components/ui/OptionGroup';
 import { Icono } from '@/components/ui/Icono';
 import { EncabezadoTutor, SeccionTutor } from '@/components/tutor/Comunes';
 import { SelectorAvatar } from '@/components/ui/SelectorAvatar';
+import { SelectorGustos } from '@/components/ui/SelectorGustos';
 import { useFamilia } from '@/lib/familia';
 import { esPinValido, guardarPin } from '@/lib/pin';
 import { useSesionTutor } from '@/lib/sesionTutor';
@@ -34,6 +35,7 @@ export default function Registro() {
   const [hijo, setHijo] = useState('');
   const [edad, setEdad] = useState<number | null>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
+  const [gustos, setGustos] = useState<string[]>([]);
   const [contrasena, setContrasena] = useState('');
   const [pin, setPin] = useState('');
   const [pin2, setPin2] = useState('');
@@ -74,7 +76,7 @@ export default function Registro() {
     setEnviando(true);
     try {
       await guardarPin(pin);
-      enviar({ tipo: 'crearFamilia', tutorNombre: nombre, nino: { nombre: hijo, edad: edad as number, avatar: avatar as string } });
+      enviar({ tipo: 'crearFamilia', tutorNombre: nombre, nino: { nombre: hijo, edad: edad as number, avatar: avatar as string, gustos } });
       // Quien acaba de crear el PIN es el adulto: entra al Modo Tutor sin volver a escribirlo.
       desbloquear();
       anunciar(`¡Listo, ${nombre.trim()}! Tu familia quedó creada.`);
@@ -192,6 +194,7 @@ export default function Registro() {
           }}
           error={errores.avatar}
         />
+        <SelectorGustos valor={gustos} onCambiar={setGustos} />
       </SeccionTutor>
 
       {/* 3. PIN del Modo Tutor: para que solo el adulto pueda aprobar misiones y cambiar ajustes */}

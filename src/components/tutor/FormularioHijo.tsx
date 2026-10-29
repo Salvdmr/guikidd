@@ -4,12 +4,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { TextField } from '@/components/ui/TextField';
 import { OptionGroup } from '@/components/ui/OptionGroup';
 import { SelectorAvatar } from '@/components/ui/SelectorAvatar';
+import { SelectorGustos } from '@/components/ui/SelectorGustos';
 import { Icono } from '@/components/ui/Icono';
 import { useAviso } from '@/components/ui/Aviso';
 import { useFamilia } from '@/lib/familia';
 import { anunciar } from '@/lib/anunciar';
 import { useReducedMotion } from '@/lib/useReducedMotion';
-import { GUSTOS } from '@/lib/datos';
 import { palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens';
 
 const EDADES = [6, 7, 8, 9, 10, 11, 12].map((n) => ({ valor: n, etiqueta: String(n) }));
@@ -63,9 +63,6 @@ export function FormularioHijo({
 
   const limpiar = (campo: keyof Errores) =>
     errores[campo] && setErrores((prev) => ({ ...prev, [campo]: undefined }));
-
-  const alternarGusto = (g: string) =>
-    setGustos((prev) => (prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g]));
 
   const agregar = () => {
     const e: Errores = {};
@@ -149,31 +146,7 @@ export function FormularioHijo({
           error={errores.avatar}
         />
 
-        {/* Gustos: selección múltiple y opcional. El elegido lleva ✓ y relleno (no solo color). */}
-        <View style={{ gap: space.xs + 2 }}>
-          <Text style={[textTutor.etiqueta, { color: palette.tinta }]}>
-            ¿Qué le gusta? <Text style={{ color: palette.gris }}>(opcional)</Text>
-          </Text>
-          <Text style={[textTutor.mini, { color: palette.gris }]}>Te ayuda a elegir misiones que lo motiven.</Text>
-          <View style={styles.gustos} accessibilityLabel="Lo que le gusta">
-            {GUSTOS.map((g) => {
-              const elegido = gustos.includes(g);
-              return (
-                <Pressable
-                  key={g}
-                  onPress={() => alternarGusto(g)}
-                  style={({ pressed }) => [styles.gusto, elegido && styles.gustoElegido, pressed && { opacity: 0.85 }]}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: elegido }}
-                  accessibilityLabel={g}
-                >
-                  {elegido && <Icono nombre="check" color={palette.blanco} tamano={12} />}
-                  <Text style={[textTutor.etiqueta, { color: elegido ? palette.blanco : palette.tinta }]}>{g}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
+        <SelectorGustos valor={gustos} onCambiar={setGustos} />
 
         {/* Mismo par de botones de la app: Cancelar (borde) y Agregar (relleno) */}
         <View style={styles.acciones}>
@@ -226,19 +199,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  gustos: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  gusto: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.xs + 2,
-    minHeight: touch.min,
-    paddingHorizontal: space.md,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: palette.bordeControl,
-    backgroundColor: palette.blanco,
-  },
-  gustoElegido: { backgroundColor: palette.verdeOscuro, borderColor: palette.verdeOscuro },
   acciones: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   boton: {
     flexGrow: 1,
