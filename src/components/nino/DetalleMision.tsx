@@ -4,17 +4,30 @@ import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Screen } from '@/components/ui/Screen';
 import { IndicadorModoNino } from '@/components/nino/IndicadorModoNino';
-import { Icono } from '@/components/ui/Icono';
+import { Icono, NombreIcono } from '@/components/ui/Icono';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Ventana } from '@/components/ui/Ventana';
 import { Pastilla } from '@/components/nino/Pastilla';
 import { avanceMision, useFamilia } from '@/lib/familia';
 import { detenerVoz, leerEnVoz } from '@/lib/audioguia';
 import { anunciar } from '@/lib/anunciar';
-import { Mision, TUTOR } from '@/lib/datos';
+import { EstadoMision, Mision, TUTOR } from '@/lib/datos';
 import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 
-/** Pantalla 3 — Detalle de misión: audioguía, pasos, dato explorador y "Marcar como listo". */
+/** Estado de la misión: ícono + texto corto (no solo color, WCAG 1.4.1). Mismos textos que las tarjetas. */
+const ESTADOS: Record<EstadoMision, { icono: NombreIcono; texto: string; fondo: string; color: string }> = {
+  disponible: { icono: 'nuevo', texto: 'Por empezar', fondo: palette.lilaClaro, color: palette.lilaOscuro },
+  en_curso: { icono: 'play', texto: 'La estás haciendo', fondo: palette.lilaClaro, color: palette.lilaOscuro },
+  enviada: { icono: 'espera', texto: `Esperando a ${TUTOR.nombre}`, fondo: palette.ambarClaro, color: palette.ambarOscuro },
+  aprobada: { icono: 'checkCirculo', texto: '¡Cumplida!', fondo: palette.esmeraldaClaro, color: palette.esmeraldaOscuro },
+};
+
+/**
+ * Pantalla 3 — Detalle de misión: audioguía, pasos, dato explorador y "Marcar como listo".
+ * Mismo estilo que el resto del Modo Niño: sin emojis en los textos, estados con ícono + texto,
+ * premios con pastillas (XP ámbar, minutos verde) y botones borde/relleno.
+ * El niño puede DESHACER el envío mientras el tutor no lo haya revisado.
+ */
 export function DetalleMision({ mision: m }: { mision: Mision }) {
   const router = useRouter();
   const { enviar } = useFamilia();
@@ -22,6 +35,9 @@ export function DetalleMision({ mision: m }: { mision: Mision }) {
   const avance = avanceMision(m);
   const enviada = m.estado === 'enviada';
   const aprobada = m.estado === 'aprobada';
+  const bloqueada = enviada || aprobada;
+  const indiceActual = m.pasos.findIndex((p) => !p.hecho);
+  const e = ESTADOS[m.estado];
 
   // Si el niño sale de la misión, la voz se calla.
   useEffect(() => () => detenerVoz(), [m.id]);
@@ -33,157 +49,173 @@ export function DetalleMision({ mision: m }: { mision: Mision }) {
     anunciar(`¡Listo! Tu misión se envió a ${TUTOR.nombre}. Cuando la apruebe, ganas ${m.xp} XP y ${m.minutos} minutos.`);
   };
 
-  const estado = aprobada
-    ? { texto: '✅ Misión aprobada', tipo: 'esmeralda' as const }
-    : enviada
-      ? { texto: '⏳ Enviada a tutor', tipo: 'ambar' as const }
-      : { texto: '● Misión en curso', tipo: 'lila' as const };
+  const deshacer = () => {
+    enviar({ tipo: 'deshacerEnvio', misionId: m.id });
+    setEnviadaVisible(false);
+    anunciar('Envío deshecho. Puedes seguir con tu misión.');
+  };
 
   return (
     <Screen scroll conPestanas contenidoStyle={styles.contenido}>
       <IndicadorModoNino />
 
+      {/* Barra superior: volver a la izquierda y estado a la derecha */}
       <View style={styles.barra}>
         <Pressable
           onPress={() => router.navigate('/nino')}
           style={styles.volver}
           accessibilityRole="button"
           accessibilityLabel="Volver a misiones"
+          hitSlop={8}
         >
-          <Icono nombre="atras" color={palette.lilaOscuro} tamano={12} />
+          <Icono nombre="atras" color={palette.lilaOscuro} tamano={13} />
           <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>Misiones</Text>
         </Pressable>
-        <Pastilla tipo={estado.tipo} texto={estado.texto} />
+        <View style={[styles.estado, { backgroundColor: e.fondo }]} accessible accessibilityLabel={`Estado: ${e.texto}`}>
+          <Icono nombre={e.icono} color={e.color} tamano={14} />
+          <Text style={[textNino.mini, { color: e.color }]}>{e.texto}</Text>
+        </View>
       </View>
 
-      {/* Tarjeta principal con audioguía */}
+      {/* Tarjeta principal */}
       <LinearGradient colors={[palette.lilaClaro, palette.blanco]} style={styles.hero}>
-        <View style={styles.iconoGrande}>
+        <View style={styles.iconoGrande} accessible={false}>
           <Text style={{ fontSize: 40 }}>{m.icono}</Text>
-          <Pressable
-            onPress={() => leerEnVoz(m.audio)}
-            style={styles.parlante}
-            accessibilityRole="button"
-            accessibilityLabel="Escuchar audioguía"
-            hitSlop={6}
-          >
-            <Icono nombre="parlante" color={palette.blanco} tamano={14} />
-          </Pressable>
         </View>
-
-        <View style={styles.etiquetas}>
-          <Pastilla tipo="xp" texto={`⚡ +${m.xp} XP`} />
-          <Pastilla tipo="minutos" texto={`⏱️ +${m.minutos} min de pantalla`} />
-        </View>
-
         <Text style={[textNino.h1, styles.centro, { color: palette.tinta }]} accessibilityRole="header">
           {m.titulo}
         </Text>
         <Text style={[textNino.cuerpo, styles.centro, { color: palette.tintaSuave }]}>{m.subtitulo}</Text>
-
+        <View
+          style={styles.premios}
+          accessible
+          accessibilityLabel={`Ganas ${m.xp} XP y ${m.minutos} minutos de pantalla`}
+        >
+          <Pastilla tipo="xp" texto={`+${m.xp} XP`} />
+          <Pastilla tipo="minutos" texto={`+${m.minutos} min`} />
+        </View>
         <Pressable
           onPress={() => leerEnVoz(m.audio)}
-          style={styles.botonVoz}
+          style={({ pressed }) => [styles.boton, styles.botonBorde, styles.botonAncho, pressed && { opacity: 0.85 }]}
           accessibilityRole="button"
-          accessibilityLabel="Escuchar instrucciones por voz"
+          accessibilityLabel="Escuchar las instrucciones por voz"
         >
-          <Icono nombre="audifonos" color={palette.lila} tamano={15} />
-          <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>Escuchar instrucciones por voz</Text>
+          <Icono nombre="parlante" color={palette.lilaOscuro} tamano={16} />
+          <Text style={[textNino.boton, { color: palette.lilaOscuro }]}>Escuchar instrucciones</Text>
         </Pressable>
-
-        <View style={styles.cajaProgreso}>
-          <View style={styles.filaEntre}>
-            <Text style={[textNino.etiqueta, { color: palette.tintaSuave }]}>🎯 {avance.texto}</Text>
-            <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>{avance.porcentaje}% completado</Text>
-          </View>
-          <ProgressBar progreso={avance.progreso} alto={12} etiquetaAccesible="Progreso de la misión" />
-        </View>
       </LinearGradient>
 
-      {/* Pasos */}
-      <View style={{ gap: space.sm + 2 }}>
-        <View style={styles.filaEntre}>
-          <Text style={[textNino.h3, { color: palette.tinta }]} accessibilityRole="header">
-            Pasos para completar
+      {/* Pasos con el mismo código visual que la tarjeta "En curso": ✓ hecho · número actual · número pendiente */}
+      <View style={styles.seccion}>
+        <View>
+          <Text style={[textNino.h2, { color: palette.tinta }]} accessibilityRole="header">
+            Pasos
           </Text>
-          <Text style={[textNino.mini, { color: palette.gris }]}>Toca un paso para marcarlo</Text>
+          <Text style={[textNino.cuerpo, { color: palette.gris }]}>
+            {bloqueada ? 'Ya no puedes cambiar los pasos.' : 'Toca un paso cuando lo termines.'}
+          </Text>
         </View>
-        {m.pasos.map((p, i) => (
-          <Pressable
-            key={p.id}
-            onPress={() => enviar({ tipo: 'alternarPaso', misionId: m.id, pasoId: p.id })}
-            disabled={enviada || aprobada}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: p.hecho, disabled: enviada || aprobada }}
-            accessibilityLabel={`Paso ${i + 1}: ${p.texto}`}
-            style={[styles.paso, p.hecho ? styles.pasoHecho : styles.pasoPendiente]}
-          >
-            <View style={[styles.circulo, { backgroundColor: p.hecho ? palette.esmeraldaOscuro : palette.lilaClaro }]}>
-              {p.hecho ? (
-                <Icono nombre="check" color={palette.blanco} tamano={13} />
-              ) : (
-                <Text style={[textNino.cuerpoBold, { color: palette.lilaOscuro }]}>•</Text>
-              )}
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text
-                style={[
-                  textNino.cuerpoBold,
-                  { fontSize: 16, color: p.hecho ? palette.gris : palette.tinta },
-                  p.hecho && styles.tachado,
-                ]}
-              >
-                {i + 1}. {p.texto}
-              </Text>
-              <Text style={[textNino.mini, { color: p.hecho ? palette.esmeraldaOscuro : palette.lilaOscuro }]}>
-                {p.hecho ? 'Completado con éxito' : 'Toca cuando lo termines'}
-              </Text>
-            </View>
-          </Pressable>
-        ))}
+
+        <View style={styles.progreso}>
+          <View style={styles.filaEntre}>
+            <Text style={[textNino.etiqueta, { color: palette.tintaSuave }]}>{avance.texto}</Text>
+            <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>{avance.porcentaje}%</Text>
+          </View>
+          <ProgressBar progreso={avance.progreso} alto={10} etiquetaAccesible="Progreso de la misión" />
+        </View>
+
+        {m.pasos.map((p, i) => {
+          const actual = !bloqueada && i === indiceActual;
+          return (
+            <Pressable
+              key={p.id}
+              onPress={() => enviar({ tipo: 'alternarPaso', misionId: m.id, pasoId: p.id })}
+              disabled={bloqueada}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: p.hecho, disabled: bloqueada }}
+              accessibilityLabel={`Paso ${i + 1}: ${p.texto}`}
+              style={[styles.paso, p.hecho ? styles.pasoHecho : actual ? styles.pasoActual : styles.pasoPendiente]}
+            >
+              <View style={[styles.circulo, p.hecho ? styles.circuloHecho : actual ? styles.circuloActual : styles.circuloPendiente]}>
+                {p.hecho ? (
+                  <Icono nombre="check" color={palette.blanco} tamano={14} />
+                ) : (
+                  <Text style={[textNino.etiqueta, { color: actual ? palette.ambarProfundo : palette.lilaOscuro }]}>{i + 1}</Text>
+                )}
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[textNino.cuerpoBold, { color: p.hecho ? palette.tintaSuave : palette.tinta }]}>{p.texto}</Text>
+                <Text
+                  style={[
+                    textNino.mini,
+                    { color: p.hecho ? palette.esmeraldaOscuro : actual ? palette.lilaOscuro : palette.gris },
+                  ]}
+                >
+                  {p.hecho ? 'Hecho' : actual ? 'Ahora' : 'Después'}
+                </Text>
+              </View>
+            </Pressable>
+          );
+        })}
       </View>
 
       {/* Dato explorador */}
       <View style={styles.dato}>
-        <Text style={{ fontSize: 24 }}>💡</Text>
-        <Text style={[textNino.etiqueta, { flex: 1, color: palette.ambarProfundo }]}>
-          <Text style={{ fontFamily: textNino.h3.fontFamily }}>Dato explorador: </Text>
-          {m.dato}
-        </Text>
+        <View style={styles.datoIcono}>
+          <Icono nombre="nuevo" color={palette.ambarOscuro} tamano={16} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[textNino.cuerpoBold, { color: palette.ambarProfundo }]}>Dato explorador</Text>
+          <Text style={[textNino.cuerpo, { color: palette.ambarProfundo }]}>{m.dato}</Text>
+        </View>
       </View>
 
-      {/* Acción final: el botón desaparece cuando ya se envió */}
+      {/* Acción final según el estado */}
       {enviada ? (
-        <View style={[styles.aviso, { backgroundColor: palette.lilaClaro, borderColor: palette.lilaSuave }]}>
-          <Text style={[textNino.cuerpoBold, { color: palette.lilaOscuro }]}>⏳ ¡Enviado a tu tutor {TUTOR.nombre}!</Text>
-          <Text style={[textNino.etiqueta, styles.centro, { color: palette.tintaSuave }]}>
-            En cuanto {TUTOR.nombre} lo apruebe con un toque, recibirás tus +{m.minutos} min y +{m.xp} XP.
-          </Text>
+        <View style={[styles.aviso, { backgroundColor: palette.ambarFondo, borderColor: palette.ambarSuave }]}>
+          <View style={styles.avisoCabecera}>
+            <Icono nombre="espera" color={palette.ambarOscuro} tamano={18} />
+            <Text style={[textNino.h3, { color: palette.ambarProfundo }]}>Esperando a {TUTOR.nombre}</Text>
+          </View>
+          <Text style={[textNino.cuerpo, { color: palette.tintaSuave }]}>Cuando {TUTOR.nombre} la apruebe, ganas:</Text>
+          <View style={styles.premiosIzquierda}>
+            <Pastilla tipo="xp" texto={`+${m.xp} XP`} />
+            <Pastilla tipo="minutos" texto={`+${m.minutos} min`} />
+          </View>
+          {/* Deshacer: solo mientras el tutor no la haya revisado */}
           <Pressable
-            onPress={() => router.replace('/tutor/validar')}
-            style={styles.irTutor}
+            onPress={deshacer}
+            style={({ pressed }) => [styles.boton, styles.botonBorde, styles.botonAncho, pressed && { opacity: 0.85 }]}
             accessibilityRole="button"
+            accessibilityLabel="Deshacer envío"
+            accessibilityHint={`La misión vuelve a tu lista para que sigas. Solo antes de que ${TUTOR.nombre} la revise.`}
           >
-            <Text style={[textNino.etiqueta, { color: palette.blanco }]}>Ir al Modo Tutor para aprobar ahora →</Text>
+            <Icono nombre="deshacer" color={palette.lilaOscuro} tamano={16} />
+            <Text style={[textNino.boton, { color: palette.lilaOscuro }]}>Deshacer envío</Text>
           </Pressable>
         </View>
       ) : aprobada ? (
         <View style={[styles.aviso, { backgroundColor: palette.esmeraldaFondo, borderColor: palette.esmeraldaBorde }]}>
-          <Text style={[textNino.h3, { color: palette.esmeraldaOscuro }]}>🎉 ¡Misión aprobada por {TUTOR.nombre}!</Text>
-          <Text style={[textNino.etiqueta, { color: palette.esmeraldaOscuro }]}>
-            Ya sumaste +{m.minutos} min y +{m.xp} XP a tu banco.
-          </Text>
+          <View style={styles.avisoCabecera}>
+            <Icono nombre="checkCirculo" color={palette.esmeraldaOscuro} tamano={18} />
+            <Text style={[textNino.h3, { color: palette.esmeraldaOscuro }]}>¡Misión cumplida!</Text>
+          </View>
+          <Text style={[textNino.cuerpo, { color: palette.tintaSuave }]}>{TUTOR.nombre} la aprobó. Ya sumaste:</Text>
+          <View style={styles.premiosIzquierda}>
+            <Pastilla tipo="xp" texto={`+${m.xp} XP`} />
+            <Pastilla tipo="minutos" texto={`+${m.minutos} min`} />
+          </View>
         </View>
       ) : (
         <Pressable
           onPress={marcarListo}
-          style={({ pressed }) => [styles.listo, pressed && { opacity: 0.85 }]}
+          style={({ pressed }) => [styles.boton, styles.botonRelleno, styles.botonAncho, styles.botonGrande, pressed && { opacity: 0.85 }]}
           accessibilityRole="button"
           accessibilityLabel="Marcar como listo"
           accessibilityHint={`Envía la misión a ${TUTOR.nombre} para que la revise`}
         >
           <Icono nombre="checkCirculo" color={palette.blanco} tamano={18} />
-          <Text style={[textNino.boton, { color: palette.blanco }]}>Marcar como listo ✓</Text>
+          <Text style={[textNino.boton, { color: palette.blanco }]}>Marcar como listo</Text>
         </Pressable>
       )}
 
@@ -191,7 +223,7 @@ export function DetalleMision({ mision: m }: { mision: Mision }) {
         visible={enviadaVisible}
         mision={m}
         onCerrar={() => setEnviadaVisible(false)}
-        onVerRecompensa={() => {
+        onVerPremio={() => {
           setEnviadaVisible(false);
           router.push({ pathname: '/nino/celebracion', params: { id: String(m.id) } });
         }}
@@ -199,86 +231,98 @@ export function DetalleMision({ mision: m }: { mision: Mision }) {
           setEnviadaVisible(false);
           router.navigate('/nino');
         }}
+        onDeshacer={deshacer}
       />
     </Screen>
   );
 }
 
-/** Pantalla 4 — "¡Listo! Enviado a tutor". */
+/** Pantalla 4 — "¡Listo! Se la enviaste a Ana". */
 function VentanaEnviada({
   visible,
   mision: m,
   onCerrar,
-  onVerRecompensa,
+  onVerPremio,
   onVolver,
+  onDeshacer,
 }: {
   visible: boolean;
   mision: Mision;
   onCerrar: () => void;
-  onVerRecompensa: () => void;
+  onVerPremio: () => void;
   onVolver: () => void;
+  onDeshacer: () => void;
 }) {
   return (
     <Ventana visible={visible} onCerrar={onCerrar}>
-      <View style={{ alignItems: 'center' }}>
+      <View style={styles.ventana}>
         <View style={styles.checkGrande}>
           <Icono nombre="check" color={palette.blanco} tamano={28} />
         </View>
         <Text style={[textNino.h1, styles.centro, { color: palette.tinta }]} accessibilityRole="header">
-          ¡Listo! Enviado a tutor 🎉
+          ¡Listo! Se la enviaste a {TUTOR.nombre}
         </Text>
-        <Text style={[textNino.cuerpo, styles.centro, { color: palette.tintaSuave, marginTop: space.sm }]}>
-          Le avisamos a <Text style={{ color: palette.tinta, fontFamily: textNino.h3.fontFamily }}>{TUTOR.nombre}</Text>{' '}
-          para que revise tu misión de{' '}
-          <Text style={{ color: palette.lilaOscuro, fontFamily: textNino.h3.fontFamily }}>"{m.titulo}"</Text>. ¡Mientras
-          tanto, puedes relajarte o elegir otra aventura!
+        <Text style={[textNino.cuerpo, styles.centro, { color: palette.tintaSuave }]}>
+          {TUTOR.nombre} va a revisar <Text style={{ fontFamily: textNino.cuerpoBold.fontFamily }}>"{m.titulo}"</Text>.
+          Mientras tanto, puedes elegir otra aventura.
         </Text>
-      </View>
 
-      <View style={styles.recompensa}>
-        <View style={styles.filaEntre}>
-          <Text style={[textNino.mini, { color: palette.gris }]}>RECOMPENSA EN CAMINO</Text>
-          <Pastilla tipo="ambar" texto="⏳ Pendiente" />
-        </View>
-        <View style={styles.premios}>
-          <View style={styles.premio}>
-            <Text style={{ fontSize: 20 }}>⚡</Text>
-            <View>
-              <Text style={[textNino.cuerpoBold, { color: palette.ambarMedio }]}>+{m.xp} XP</Text>
-              <Text style={[textNino.mini, { color: palette.gris }]}>Nivel explorador</Text>
-            </View>
-          </View>
-          <View style={styles.premio}>
-            <Text style={{ fontSize: 20 }}>⏱️</Text>
-            <View>
-              <Text style={[textNino.cuerpoBold, { color: palette.esmeraldaOscuro }]}>+{m.minutos} min</Text>
-              <Text style={[textNino.mini, { color: palette.gris }]}>Tiempo libre</Text>
-            </View>
+        <View
+          style={styles.recompensa}
+          accessible
+          accessibilityLabel={`Cuando ${TUTOR.nombre} la apruebe, ganas ${m.xp} XP y ${m.minutos} minutos`}
+        >
+          <Text style={[textNino.cuerpo, { color: palette.tintaSuave }]}>Cuando {TUTOR.nombre} la apruebe, ganas:</Text>
+          <View style={styles.premios}>
+            <Pastilla tipo="xp" texto={`+${m.xp} XP`} />
+            <Pastilla tipo="minutos" texto={`+${m.minutos} min`} />
           </View>
         </View>
-      </View>
 
-      <Pressable onPress={onVerRecompensa} style={styles.listo} accessibilityRole="button">
-        <Text style={[textNino.boton, { color: palette.blanco }]}>⭐ Ver vista previa de recompensa</Text>
-      </Pressable>
-      <Pressable onPress={onVolver} style={styles.secundario} accessibilityRole="button">
-        <Text style={[textNino.cuerpoBold, { color: palette.gris }]}>Volver a misiones</Text>
-      </Pressable>
+        {/* Mismo par de botones que en toda la app: secundario con borde, principal relleno */}
+        <View style={styles.acciones}>
+          <Pressable
+            onPress={onVolver}
+            style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
+            accessibilityRole="button"
+          >
+            <Icono nombre="misiones" color={palette.lilaOscuro} tamano={15} />
+            <Text style={[textNino.boton, { color: palette.lilaOscuro }]}>Misiones</Text>
+          </Pressable>
+          <Pressable
+            onPress={onVerPremio}
+            style={({ pressed }) => [styles.boton, styles.botonRelleno, pressed && { opacity: 0.85 }]}
+            accessibilityRole="button"
+            accessibilityLabel="Ver mi premio"
+          >
+            <Icono nombre="trofeo" color={palette.blanco} tamano={15} />
+            <Text style={[textNino.boton, { color: palette.blanco }]}>Ver premio</Text>
+          </Pressable>
+        </View>
+
+        {/* Por si el niño se equivocó al enviar */}
+        <Pressable onPress={onDeshacer} style={styles.enlace} accessibilityRole="button" accessibilityLabel="Me equivoqué, deshacer envío">
+          <Icono nombre="deshacer" color={palette.lilaOscuro} tamano={13} />
+          <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>Me equivoqué, deshacer</Text>
+        </Pressable>
+      </View>
     </Ventana>
   );
 }
 
 const styles = StyleSheet.create({
   contenido: { gap: space.lg, paddingTop: space.md, paddingBottom: space.xl, maxWidth: 560 },
-  barra: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  volver: {
+  centro: { textAlign: 'center' },
+  filaEntre: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  barra: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  volver: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, minHeight: touch.min },
+  estado: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.xs + 2,
-    backgroundColor: palette.lilaClaro,
     paddingHorizontal: space.md,
-    minHeight: touch.min,
-    borderRadius: radius.sm,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
   },
   hero: {
     borderRadius: 30,
@@ -295,61 +339,38 @@ const styles = StyleSheet.create({
     backgroundColor: palette.blanco,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: space.sm,
+    marginBottom: space.xs,
     ...sombra,
     shadowOpacity: 0.12,
   },
-  parlante: {
-    position: 'absolute',
-    right: -8,
-    bottom: -8,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: palette.lila,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...sombra,
-    shadowOpacity: 0.2,
-  },
-  etiquetas: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap', justifyContent: 'center' },
-  centro: { textAlign: 'center' },
-  botonVoz: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    minHeight: touch.min,
-    paddingHorizontal: space.lg,
-    borderRadius: radius.pill,
-    backgroundColor: palette.blanco,
-    borderWidth: 1,
-    borderColor: palette.lilaSuave,
-    marginTop: space.xs,
-  },
-  cajaProgreso: {
-    alignSelf: 'stretch',
+  premios: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.xs + 2 },
+  premiosIzquierda: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs + 2 },
+  seccion: { gap: space.md },
+  progreso: {
     backgroundColor: palette.blanco,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: palette.campo,
+    borderColor: palette.borde,
     padding: space.md + 2,
     gap: space.sm,
-    marginTop: space.sm,
   },
-  filaEntre: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   paso: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.md + 2,
+    gap: space.md,
     padding: space.lg,
     borderRadius: radius.md,
     borderWidth: 1,
     minHeight: touch.min + 16,
   },
   pasoHecho: { backgroundColor: palette.esmeraldaFondo, borderColor: palette.esmeraldaBorde },
+  // El paso actual se distingue con borde grueso morado, además del número en amarillo.
+  pasoActual: { backgroundColor: palette.blanco, borderColor: palette.lilaOscuro, borderWidth: 2 },
   pasoPendiente: { backgroundColor: palette.blanco, borderColor: palette.borde },
-  circulo: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  tachado: { textDecorationLine: 'line-through' },
+  circulo: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
+  circuloHecho: { backgroundColor: palette.esmeraldaOscuro, borderColor: palette.esmeraldaOscuro },
+  circuloActual: { backgroundColor: palette.ambarBorde, borderColor: palette.ambarBorde },
+  circuloPendiente: { backgroundColor: palette.blanco, borderColor: palette.lilaOscuro },
   dato: {
     flexDirection: 'row',
     gap: space.md,
@@ -360,54 +381,51 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     padding: space.lg,
   },
-  aviso: { borderWidth: 2, borderRadius: radius.md, padding: space.lg, alignItems: 'center', gap: space.xs },
-  irTutor: {
-    marginTop: space.sm,
-    backgroundColor: palette.verdeOscuro,
-    borderRadius: radius.sm,
-    paddingHorizontal: space.lg,
-    minHeight: touch.min,
+  datoIcono: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: palette.ambarClaro,
+    alignItems: 'center',
     justifyContent: 'center',
   },
-  listo: {
+  aviso: { borderWidth: 2, borderRadius: radius.md, padding: space.lg, gap: space.sm },
+  avisoCabecera: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  // Botones de la app: mismo alto, borde de 2 px; miden lo que pide su texto y se apilan si no caben.
+  boton: {
+    flexGrow: 1,
+    flexBasis: 'auto',
+    minHeight: touch.min,
+    borderRadius: radius.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.sm,
-    minHeight: touch.min + 12,
-    borderRadius: radius.md,
-    backgroundColor: palette.lilaOscuro,
     paddingHorizontal: space.lg,
-    ...sombra,
-    shadowOpacity: 0.18,
+    borderWidth: 2,
+    borderColor: palette.lilaOscuro,
   },
-  secundario: { minHeight: touch.min, alignItems: 'center', justifyContent: 'center', marginTop: space.xs },
+  botonAncho: { alignSelf: 'stretch', flexGrow: 0, marginTop: space.xs },
+  botonGrande: { minHeight: touch.min + 12 },
+  botonBorde: { backgroundColor: palette.blanco },
+  botonRelleno: { backgroundColor: palette.lilaOscuro },
+  ventana: { alignItems: 'center', gap: space.md },
   checkGrande: {
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: palette.lila,
+    backgroundColor: palette.lilaOscuro,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: space.lg,
   },
   recompensa: {
-    backgroundColor: palette.lilaClaro,
-    borderWidth: 1,
-    borderColor: palette.lilaSuave,
-    borderRadius: radius.md,
-    padding: space.lg,
-    gap: space.sm,
-    marginVertical: space.lg,
-  },
-  premios: { flexDirection: 'row', gap: space.sm },
-  premio: {
-    flex: 1,
-    flexDirection: 'row',
+    alignSelf: 'stretch',
     alignItems: 'center',
     gap: space.sm,
-    backgroundColor: palette.blanco,
-    borderRadius: radius.sm,
-    padding: space.sm + 2,
+    backgroundColor: palette.lilaClaro,
+    borderRadius: radius.md,
+    padding: space.md,
   },
+  acciones: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  enlace: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, minHeight: touch.min },
 });

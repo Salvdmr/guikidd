@@ -33,6 +33,7 @@ type Accion =
   | { tipo: 'elegirNino'; ninoId: string }
   | { tipo: 'alternarPaso'; misionId: number; pasoId: string }
   | { tipo: 'enviarMision'; misionId: number }
+  | { tipo: 'deshacerEnvio'; misionId: number }
   | { tipo: 'aprobarMision'; misionId: number }
   | { tipo: 'reprogramarMision'; misionId: number }
   | { tipo: 'canjearMinutos'; ninoId: string; minutos: number }
@@ -68,6 +69,16 @@ function reducir(estado: Estado, accion: Accion): Estado {
           estado: 'enviada',
           hace: 'Recién enviada',
         })),
+      };
+
+    case 'deshacerEnvio':
+      // El niño se arrepiente antes de que el tutor la revise: vuelve a "en curso" sin perder nada.
+      // Solo funciona mientras sigue enviada (si ya fue aprobada, no se puede deshacer).
+      return {
+        ...estado,
+        misiones: cambiarMision(estado.misiones, accion.misionId, (m) =>
+          m.estado === 'enviada' ? { ...m, estado: 'en_curso', hace: 'Envío deshecho' } : m,
+        ),
       };
 
     case 'aprobarMision': {
