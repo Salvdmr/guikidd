@@ -6,13 +6,15 @@ import type { Actividad } from '@/lib/actividades';
 /**
  * Enlace con la web de Guikidd (banco de actividades). El contrato completo está en docs/enlace-web.md.
  *
- * Ida: la app abre  {URL_WEB_GUIKIDD}/actividades?desde=app&edad=9&gustos=Deportes,Ciencia&volver=<url>
+ * Ida: la app abre  {URL_WEB_GUIKIDD}/actividades.html?desde=app&edad=9&gustos=Deportes,Ciencia&volver=<url>
  * Vuelta: al elegir "Usar en Guikidd", la web abre  <volver>?titulo=...&descripcion=...&pasos=a|b|c...
  * y la app carga esa actividad en "Nueva misión".
  */
 
-/** Dirección de la web de Guikidd. Vacía mientras la web no esté publicada. */
-export const URL_WEB_GUIKIDD = '';
+/** Dirección de la web de Guikidd (sitio estático en Vercel, sin "/" al final). */
+export const URL_WEB_GUIKIDD = 'https://guikidd-web.vercel.app';
+/** Página del banco de actividades. Lleva ".html": la dirección sin extensión da 404. */
+const PAGINA_ACTIVIDADES = 'actividades.html';
 
 export const webDisponible = () => URL_WEB_GUIKIDD.length > 0;
 
@@ -28,7 +30,7 @@ export async function abrirBancoWeb(nino?: { edad: number; gustos?: string[] }) 
   if (nino?.gustos?.length) params.set('gustos', nino.gustos.join(','));
   navegadorAbierto = true;
   try {
-    await WebBrowser.openBrowserAsync(`${URL_WEB_GUIKIDD}/actividades?${params.toString()}`);
+    await WebBrowser.openBrowserAsync(`${URL_WEB_GUIKIDD}/${PAGINA_ACTIVIDADES}?${params.toString()}`);
   } finally {
     // La promesa termina cuando el tutor cierra el navegador (o lo cerramos al volver).
     navegadorAbierto = false;

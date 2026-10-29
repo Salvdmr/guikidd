@@ -9,7 +9,7 @@ El código de la app que maneja esto está en `src/lib/enlaceWeb.ts`.
 La app abre esta dirección en el Safari integrado del iPhone:
 
 ```
-{URL_WEB}/actividades?desde=app&edad=9&gustos=Deportes,Ciencia&volver=<url-de-vuelta>
+https://guikidd-web.vercel.app/actividades.html?desde=app&edad=9&gustos=Deportes,Ciencia&volver=<url-de-vuelta>
 ```
 
 | Parámetro | Ejemplo | Para qué sirve |
@@ -62,6 +62,37 @@ const datos = new URLSearchParams({
 location.href = `${volver}${volver.includes('?') ? '&' : '?'}${datos}`;
 ```
 
-## 3. Conectar la web publicada
+## 3. Estado actual (29 de octubre de 2026)
 
-Cuando la web tenga dirección, se escribe en `URL_WEB_GUIKIDD` dentro de `src/lib/enlaceWeb.ts`, por ejemplo `https://guikidd.ejemplo.cl`, sin `/` al final. Mientras esté vacía, la app muestra "Muy pronto" en vez de abrirla.
+- La app ya abre `https://guikidd-web.vercel.app/actividades.html` desde "Nueva misión" y desde la Biblioteca. La dirección sin `.html` (`/actividades`) da 404.
+- **Falta en la web (para tu compañero):**
+  1. **No pedir el perfil cuando viene de la app.** Hoy `app.js` manda a `ingreso.html` si no hay perfil guardado, y el navegador que abre la app parte sin perfil, así que el tutor ve "Crea tu perfil familiar" antes de las actividades. Sugerencia: si la dirección trae `desde=app`, no redirigir (y guardar `volver` en `sessionStorage` para no perderlo al navegar).
+  2. **Botón "Usar en Guikidd"** en `actividad.html` (o en cada tarjeta), visible solo si hay `volver`. Ejemplo con los campos de `datos.js`:
+
+```js
+// En actividad.html, con la actividad `a` ya cargada (window.GUIKIDD_DATOS)
+var volver = new URLSearchParams(location.search).get('volver') || sessionStorage.getItem('guikidd-volver');
+if (volver) {
+  // enfoque de la web → categoría de la app
+  var CATEGORIA = { movimiento: 'Física', creatividad: 'Creativa', emociones: 'Social', naturaleza: 'Cognitiva', lenguaje: 'Cognitiva' };
+  var ICONO = { movimiento: '🏃', creatividad: '🎨', emociones: '💛', naturaleza: '🌿', lenguaje: '📚' };
+  var datos = new URLSearchParams({
+    titulo: a.titulo,
+    descripcion: a.descripcion.split('.')[0],      // la app recorta a 60 caracteres
+    categoria: CATEGORIA[a.enfoque] || 'Cognitiva',
+    icono: ICONO[a.enfoque] || '⭐',
+    duracion: String(a.duracion),
+    minutos: String(a.duracion),                    // minutos de pantalla que gana
+    pasos: a.pasos.map(function (p) { return p.titulo; }).join('|')
+  });
+  boton.addEventListener('click', function () {
+    location.href = volver + (volver.indexOf('?') >= 0 ? '&' : '?') + datos.toString();
+  });
+}
+```
+
+  3. (Opcional) Usar `edad` para dejar elegido el filtro: 6–8 → `6-8`, 9–10 → `9-10`, 11–12 → `11-12`.
+
+## 4. Cambiar la dirección
+
+La dirección vive en `URL_WEB_GUIKIDD` dentro de `src/lib/enlaceWeb.ts`, sin `/` al final. Si queda vacía, la app muestra "Muy pronto" en vez de abrirla.
