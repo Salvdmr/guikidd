@@ -1,0 +1,274 @@
+import { ReactNode, useCallback } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Screen } from '@/components/ui/Screen';
+import { Logo } from '@/components/brand/Logo';
+import { reiniciarIndicadorModo } from '@/components/ui/IndicadorModo';
+import { useAbrirSelectorNino } from '@/components/nino/SelectorNino';
+import { useFamilia } from '@/lib/familia';
+import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
+
+/** Pantalla 1 — Iniciar sesión: ¿quién está usando el dispositivo hoy? */
+export default function Inicio() {
+  const router = useRouter();
+  const abrirSelector = useAbrirSelectorNino();
+  const { ninos, enviar } = useFamilia();
+
+  // Cada vez que se vuelve al Inicio, el indicador del próximo modo se anima de nuevo.
+  useFocusEffect(useCallback(() => reiniciarIndicadorModo(), []));
+
+  // El saludo lo da el indicador del Modo Niño (animado y anunciado a VoiceOver).
+  const entrarComo = (id: string) => {
+    enviar({ tipo: 'elegirNino', ninoId: id });
+    router.push('/nino');
+  };
+
+  return (
+    <Screen scroll fondo={palette.blanco} contenidoStyle={styles.contenido}>
+      <View style={styles.cabecera}>
+        <Logo tamano={44} />
+        <Text style={styles.lema}>Tiempo positivo sin candados ni estrés</Text>
+        <Text style={[textNino.h1, styles.centro, { color: palette.tinta }]} accessibilityRole="header">
+          Iniciar sesión
+        </Text>
+        <Text style={[textNino.cuerpo, styles.centro, { color: palette.gris }]}>
+          ¿Quién está usando el dispositivo hoy en casa?
+        </Text>
+      </View>
+
+      <TarjetaRol
+        icono="🚀"
+        insignia="3 Perfiles"
+        titulo="¡Soy Niño!"
+        descripcion="Explora tus aventuras diarias"
+        pie="¡A jugar y ganar tiempo libre!"
+        tema="nino"
+        onPress={abrirSelector}
+        etiquetaAccesible="Soy niño. Explora tus aventuras diarias. Elegir perfil"
+      >
+        {/* Acceso rápido a cada niño */}
+        <View style={styles.ninos}>
+          {Object.values(ninos).map((n) => (
+            <Pressable
+              key={n.id}
+              onPress={() => entrarComo(n.id)}
+              style={({ pressed }) => [styles.nino, pressed && { transform: [{ scale: 0.97 }] }]}
+              accessibilityRole="button"
+              accessibilityLabel={`Entrar como ${n.nombre}, ${n.minutos} minutos libres`}
+            >
+              <Text style={styles.avatar}>{n.avatar}</Text>
+              <Text style={[textNino.cuerpoBold, styles.centro, { color: palette.tinta }]}>{n.nombre}</Text>
+              <Text style={[textNino.mini, styles.centro, { color: palette.lilaOscuro }]}>{n.minutos}m libre</Text>
+            </Pressable>
+          ))}
+        </View>
+      </TarjetaRol>
+
+      <TarjetaRol
+        icono="🌱"
+        insignia="Familia"
+        titulo="Soy Tutor"
+        descripcion="Acompaña y guía con confianza"
+        pie="Asignar y aprobar hábitos saludables"
+        tema="tutor"
+        onPress={() => router.push('/tutor')}
+        etiquetaAccesible="Soy tutor. Acompaña y guía con confianza"
+      />
+
+      {/* Pacto familiar positivo */}
+      <View style={styles.pacto}>
+        <View style={styles.pactoIcono}>
+          <Text style={{ fontSize: 18 }}>🤝</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[textNino.etiqueta, { color: palette.tinta }]}>Pacto familiar positivo</Text>
+          <Text style={[textNino.cuerpo, { color: palette.tintaSuave }]}>
+            Sin bloqueos punitivos. Promovemos autonomía y acuerdos transparentes en casa.
+          </Text>
+        </View>
+      </View>
+
+      <Pressable
+        onPress={() => router.push('/registro')}
+        style={styles.registro}
+        accessibilityRole="button"
+        accessibilityLabel="Primera vez en Guikidd. Crear perfil familiar"
+      >
+        <Text style={[textNino.etiqueta, { color: palette.gris }]}>
+          ¿Primera vez? <Text style={{ color: palette.verdeOscuro }}>Crear perfil familiar</Text>
+        </Text>
+      </Pressable>
+
+      <Text style={styles.queEs}>¿QUÉ ES GUIKIDD?</Text>
+    </Screen>
+  );
+}
+
+/** Colores de cada tarjeta de rol. Ambas comparten la misma estructura. */
+const TEMAS = {
+  nino: {
+    degradado: palette.ninoTarjeta,
+    borde: palette.ninoTarjetaBorde,
+    icono: palette.lila,
+    texto: palette.lilaOscuro, // 5.9:1 sobre la franja blanca
+    boton: palette.lilaOscuro, // texto blanco 6.0:1
+  },
+  tutor: {
+    degradado: palette.tutorTarjeta,
+    borde: palette.tutorTarjetaBorde,
+    icono: palette.verde,
+    texto: palette.verdeOscuro, // 5.0:1 sobre la franja blanca
+    boton: palette.verdeOscuro, // texto blanco 5.3:1
+  },
+} as const;
+
+type PropsTarjeta = {
+  icono: string;
+  insignia: string;
+  titulo: string;
+  descripcion: string;
+  pie: string;
+  tema: keyof typeof TEMAS;
+  onPress: () => void;
+  etiquetaAccesible: string;
+  children?: ReactNode;
+};
+
+/**
+ * Tarjeta para elegir rol. Las dos tarjetas usan este mismo componente para que
+ * títulos, insignias, textos y el botón "Entrar" queden siempre en la misma posición.
+ */
+function TarjetaRol({ icono, insignia, titulo, descripcion, pie, tema, onPress, etiquetaAccesible, children }: PropsTarjeta) {
+  const t = TEMAS[tema];
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={etiquetaAccesible}>
+      <LinearGradient
+        colors={t.degradado}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.tarjeta, { borderColor: t.borde }]}
+      >
+        {/* Cabecera: ícono a la izquierda; insignia, título y descripción alineados a la izquierda */}
+        <View style={styles.filaTitulo}>
+          <View style={[styles.icono, { backgroundColor: t.icono }]} accessible={false}>
+            <Text style={styles.emoji}>{icono}</Text>
+          </View>
+          <View style={styles.textos}>
+            <Text style={[styles.insignia, { color: t.texto }]}>{insignia}</Text>
+            <Text style={[textNino.h2, { color: palette.tinta }]}>{titulo}</Text>
+            <Text style={[textNino.cuerpo, { color: palette.tintaSuave }]}>{descripcion}</Text>
+          </View>
+        </View>
+
+        {children}
+
+        {/* Franja inferior: texto a la izquierda (se ajusta en varias líneas) y "Entrar" a la derecha */}
+        <View style={styles.pie}>
+          <Text style={[textNino.etiqueta, styles.pieTexto, { color: t.texto }]}>{pie}</Text>
+          <View style={[styles.entrar, { backgroundColor: t.boton }]}>
+            <Text style={[textNino.etiqueta, { color: palette.blanco }]}>Entrar →</Text>
+          </View>
+        </View>
+      </LinearGradient>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  contenido: { gap: space.lg, paddingVertical: space.lg, maxWidth: 560 },
+  cabecera: { alignItems: 'center', gap: space.sm, marginBottom: space.sm },
+  lema: {
+    ...textNino.etiqueta,
+    textAlign: 'center',
+    color: palette.lilaOscuro,
+    backgroundColor: palette.lilaClaro,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.xs + 2,
+    borderRadius: radius.md,
+    overflow: 'hidden',
+    marginTop: space.sm,
+  },
+  centro: { textAlign: 'center' },
+  tarjeta: { borderRadius: radius.lg, borderWidth: 2, padding: space.lg + 4, gap: space.lg, ...sombra },
+  filaTitulo: { flexDirection: 'row', alignItems: 'center', gap: space.md + 2 },
+  icono: {
+    width: 56,
+    height: 56,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...sombra,
+    shadowOpacity: 0.15,
+  },
+  emoji: { fontSize: 26 },
+  textos: { flex: 1, alignItems: 'flex-start', gap: 2 },
+  insignia: {
+    ...textNino.mini,
+    backgroundColor: palette.blancoVelado,
+    paddingHorizontal: space.sm + 2,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    overflow: 'hidden',
+    marginBottom: space.xs,
+  },
+  ninos: { flexDirection: 'row', gap: space.sm },
+  nino: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    paddingVertical: space.sm + 2,
+    paddingHorizontal: space.xs,
+    minHeight: touch.min + 24,
+    borderRadius: radius.sm,
+    backgroundColor: palette.blancoVelado,
+    borderWidth: 1,
+    borderColor: palette.lilaSuave,
+  },
+  avatar: { fontSize: 22 },
+  pie: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    backgroundColor: palette.blancoVelado,
+    borderRadius: radius.md,
+    paddingLeft: space.lg,
+    paddingRight: space.sm,
+    paddingVertical: space.sm,
+  },
+  // flex: 1 hace que el texto use todo el espacio libre y pase a otra línea en vez de cortarse.
+  pieTexto: { flex: 1 },
+  entrar: {
+    minHeight: touch.min,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pacto: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: space.md,
+    backgroundColor: palette.ambarFondo,
+    borderWidth: 1,
+    borderColor: palette.ambarSuave,
+    borderRadius: radius.md,
+    padding: space.lg,
+  },
+  pactoIcono: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: palette.ambarSuave,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  registro: { minHeight: touch.min, alignItems: 'center', justifyContent: 'center' },
+  queEs: {
+    ...textNino.mini,
+    textAlign: 'center',
+    color: palette.gris,
+    letterSpacing: 2,
+  },
+});

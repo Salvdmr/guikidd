@@ -1,0 +1,192 @@
+import { createContext, ReactNode, useContext, useMemo, useReducer } from 'react';
+import { Categoria, MISIONES, Mision, Nino, NINOS } from '@/lib/datos';
+
+/**
+ * Estado compartido de la familia: niños, misiones y quién está usando el modo niño.
+ * Las dos caras de la app (niño y tutor) leen y cambian este mismo estado,
+ * así lo que envía el niño aparece al tutor y lo que aprueba el tutor llega al niño.
+ * Fase 3: este estado se sincronizará con Supabase.
+ */
+
+type Estado = {
+  ninos: Record<string, Nino>;
+  misiones: Mision[];
+  ninoActivoId: string;
+};
+
+/** Misión que el tutor está configurando antes de asignarla (pantalla Configurar). */
+export type Borrador = {
+  titulo: string;
+  categoria: Categoria;
+  icono: string;
+  asignadaA: string;
+  /** Minutos que dura la actividad real. */
+  duracion: number;
+  /** Minutos de pantalla que gana. */
+  recompensa: number;
+  xp: number;
+  frecuencia: 'Una vez' | 'Diaria' | 'Fin de semana';
+  dias: string[];
+};
+
+type Accion =
+  | { tipo: 'elegirNino'; ninoId: string }
+  | { tipo: 'alternarPaso'; misionId: number; pasoId: string }
+  | { tipo: 'enviarMision'; misionId: number }
+  | { tipo: 'aprobarMision'; misionId: number }
+  | { tipo: 'reprogramarMision'; misionId: number }
+  | { tipo: 'canjearMinutos'; ninoId: string; minutos: number }
+  | { tipo: 'asignarMision'; borrador: Borrador };
+
+function cambiarMision(misiones: Mision[], id: number, cambio: (m: Mision) => Mision) {
+  return misiones.map((m) => (m.id === id ? cambio(m) : m));
+}
+
+function reducir(estado: Estado, accion: Accion): Estado {
+  switch (accion.tipo) {
+    case 'elegirNino':
+      return { ...estado, ninoActivoId: accion.ninoId };
+
+    case 'alternarPaso':
+      return {
+        ...estado,
+        misiones: cambiarMision(estado.misiones, accion.misionId, (m) => {
+          // Una misión enviada o aprobada ya no se puede modificar.
+          if (m.estado === 'enviada' || m.estado === 'aprobada') return m;
+          const pasos = m.pasos.map((p) => (p.id === accion.pasoId ? { ...p, hecho: !p.hecho } : p));
+          const algunoHecho = pasos.some((p) => p.hecho);
+          return { ...m, pasos, estado: algunoHecho && m.estado === 'disponible' ? 'en_curso' : m.estado };
+        }),
+      };
+
+    case 'enviarMision':
+      return {
+        ...estado,
+        misiones: cambiarMision(estado.misiones, accion.misionId, (m) => ({
+          ...m,
+          pasos: m.pasos.map((p) => ({ ...p, hecho: true })),
+          estado: 'enviada',
+          hace: 'Recién enviada',
+        })),
+      };
+
+    case 'aprobarMision': {
+      const mision = estado.misiones.find((m) => m.id === accion.misionId);
+      if (!mision || mision.estado === 'aprobada') return estado;
+      const nino = estado.ninos[mision.ninoId];
+      return {
+        ...estado,
+        ninos: {
+          ...estado.ninos,
+          [nino.id]: { ...nino, minutos: nino.minutos + mision.minutos, xp: nino.xp + mision.xp },
+        },
+        misiones: cambiarMision(estado.misiones, mision.id, (m) => ({
+          ...m,
+          estado: 'aprobada',
+          hace: 'Aprobada recién',
+        })),
+      };
+    }
+
+    case 'reprogramarMision':
+      // Pacto no punitivo: vuelve a estar disponible y no se pierde nada.
+      return {
+        ...estado,
+        misiones: cambiarMision(estado.misiones, accion.misionId, (m) => ({
+          ...m,
+          estado: 'disponible',
+          hace: 'Reprogramada con cariño',
+        })),
+      };
+
+    case 'canjearMinutos': {
+      const nino = estado.ninos[accion.ninoId];
+      if (!nino || nino.minutos < accion.minutos) return estado;
+      return {
+        ...estado,
+        ninos: { ...estado.ninos, [nino.id]: { ...nino, minutos: nino.minutos - accion.minutos } },
+      };
+    }
+
+    case 'asignarMision': {
+      const b = accion.borrador;
+      const nino = estado.ninos[b.asignadaA];
+      if (!nino) return estado;
+      const nueva: Mision = {
+        id: Date.now(),
+        ninoId: nino.id,
+        titulo: b.titulo.trim() || 'Nueva misión',
+        subtitulo: `${b.categoria} • Meta de ${b.duracion} min (${b.frecuencia})`,
+        categoria: b.categoria,
+        icono: b.icono,
+        xp: b.xp,
+        minutos: b.recompensa,
+        estado: 'disponible',
+        validacion: 'Tutor (1 toque)',
+        audio: `¡Hola ${nino.nombre}! Tienes una nueva misión: ${b.titulo} durante ${b.duracion} minutos para ganar ${b.recompensa} minutos de tiempo libre.`,
+        dato: 'Completa cada paso a tu ritmo y avísale a tu tutor al terminar.',
+        pasos: [
+          { id: 's1', texto: `Prepararse para "${b.titulo}"`, hecho: false },
+          { id: 's2', texto: `Realizar la actividad durante ${b.duracion} min`, hecho: false },
+          { id: 's3', texto: 'Enviar a tu tutor con un toque', hecho: false },
+        ],
+        hace: 'Recién asignada',
+      };
+      return { ...estado, misiones: [nueva, ...estado.misiones] };
+    }
+  }
+}
+
+type ValorFamilia = Estado & {
+  ninoActivo: Nino;
+  misionesDe: (ninoId: string) => Mision[];
+  /** Misión que el niño está haciendo ahora (o la primera de su lista). */
+  misionActivaDe: (ninoId: string) => Mision | undefined;
+  enviar: (a: Accion) => void;
+};
+
+const FamiliaContext = createContext<ValorFamilia | null>(null);
+
+export function FamiliaProvider({ children }: { children: ReactNode }) {
+  const [estado, enviar] = useReducer(reducir, {
+    ninos: NINOS,
+    misiones: MISIONES,
+    ninoActivoId: 'mateo',
+  });
+
+  const valor = useMemo<ValorFamilia>(() => {
+    const misionesDe = (ninoId: string) => estado.misiones.filter((m) => m.ninoId === ninoId);
+    return {
+      ...estado,
+      ninoActivo: estado.ninos[estado.ninoActivoId] ?? NINOS.mateo,
+      misionesDe,
+      misionActivaDe: (ninoId) => {
+        const lista = misionesDe(ninoId);
+        return lista.find((m) => m.estado === 'en_curso') ?? lista[0];
+      },
+      enviar,
+    };
+  }, [estado]);
+
+  return <FamiliaContext.Provider value={valor}>{children}</FamiliaContext.Provider>;
+}
+
+export function useFamilia(): ValorFamilia {
+  const valor = useContext(FamiliaContext);
+  if (!valor) throw new Error('useFamilia debe usarse dentro de <FamiliaProvider>.');
+  return valor;
+}
+
+/** Avance de una misión según sus pasos marcados. */
+export function avanceMision(m: Mision) {
+  const hechos = m.pasos.filter((p) => p.hecho).length;
+  const total = m.pasos.length;
+  const progreso = total ? hechos / total : 0;
+  const texto =
+    m.estado === 'enviada' && hechos === total
+      ? 'Enviada a tu tutor'
+      : hechos === 0
+        ? 'Lista para empezar'
+        : `${hechos} de ${total} pasos`;
+  return { hechos, total, progreso, porcentaje: Math.round(progreso * 100), texto };
+}

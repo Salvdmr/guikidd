@@ -1,0 +1,152 @@
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Screen } from '@/components/ui/Screen';
+import { Icono } from '@/components/ui/Icono';
+import { EncabezadoTutor, EtiquetaTutor, IndicadorModoTutor } from '@/components/tutor/Comunes';
+import { PLANTILLAS, Plantilla, TUTOR } from '@/lib/datos';
+import { palette, radius, sombra, space, textTutor } from '@/theme/tokens';
+
+/**
+ * Pantalla 10 — Biblioteca de misiones sugeridas.
+ * Tarjetas en filas de dos, con el mismo alto por fila y el pie siempre alineado abajo.
+ * Con letra del sistema grande (o pantalla angosta) pasa a una sola columna (WCAG 1.4.10).
+ */
+export default function Biblioteca() {
+  const router = useRouter();
+  const { width, fontScale } = useWindowDimensions();
+  const columnas = fontScale > 1.25 || width < 340 ? 1 : 2;
+
+  const configurar = (plantilla: string) =>
+    router.navigate({ pathname: '/tutor/configurar', params: { plantilla } });
+
+  // Agrupa las plantillas en filas: cada fila estira sus tarjetas al mismo alto.
+  const filas: { plantilla: Plantilla; indice: number }[][] = [];
+  PLANTILLAS.forEach((plantilla, indice) => {
+    if (indice % columnas === 0) filas.push([]);
+    filas[filas.length - 1].push({ plantilla, indice });
+  });
+
+  return (
+    <Screen scroll conPestanas contenidoStyle={styles.contenido}>
+      <IndicadorModoTutor nombre={TUTOR.nombre} />
+
+      <EncabezadoTutor titulo="Biblioteca de misiones" bajada="Elige una sugerida o crea una a medida." />
+
+      <View style={styles.grilla}>
+        {filas.map((fila, f) => (
+          <View key={f} style={styles.fila}>
+            {fila.map(({ plantilla, indice }) => (
+              <TarjetaPlantilla key={plantilla.titulo} p={plantilla} onPress={() => configurar(String(indice))} />
+            ))}
+            {/* Si la última fila queda con una sola tarjeta, un hueco mantiene el mismo ancho */}
+            {fila.length < columnas && <View style={styles.hueco} />}
+          </View>
+        ))}
+      </View>
+
+      <Pressable
+        onPress={() => configurar('nueva')}
+        style={({ pressed }) => [styles.crear, pressed && { backgroundColor: palette.verdeSuave }]}
+        accessibilityRole="button"
+        accessibilityLabel="Crear misión personalizada. Define tu propio desafío, horario y recompensa."
+      >
+        <View style={styles.crearIcono}>
+          <Icono nombre="mas" color={palette.blanco} tamano={18} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[textTutor.h3, { color: palette.tinta }]}>Crear misión personalizada</Text>
+          <Text style={[textTutor.cuerpo, { color: palette.tintaSuave }]}>
+            Define tu propio desafío, horario y recompensa.
+          </Text>
+        </View>
+        <Icono nombre="adelante" color={palette.verdeOscuro} tamano={14} />
+      </Pressable>
+    </Screen>
+  );
+}
+
+/**
+ * Tarjeta de plantilla, igual en todas:
+ *  1. Ícono.
+ *  2. Categoría (texto pequeño) + título + descripción.
+ *  3. Pie abajo con las pastillas de premio: XP ámbar y minutos verde (mismos colores de toda la app).
+ */
+function TarjetaPlantilla({ p, onPress }: { p: Plantilla; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.plantilla, pressed && { borderColor: palette.verdeOscuro }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${p.titulo}. ${p.subtitulo}. Categoría ${p.categoria}. Da ${p.xp} XP y ${p.minutos} minutos.`}
+    >
+      <View style={styles.icono} accessible={false}>
+        <Text style={{ fontSize: 22 }}>{p.icono}</Text>
+      </View>
+      <View style={styles.textos}>
+        <Text style={[textTutor.mini, { color: palette.verdeOscuro }]}>{p.categoria}</Text>
+        <Text style={[textTutor.h3, { color: palette.tinta }]}>{p.titulo}</Text>
+        <Text style={[textTutor.cuerpo, { color: palette.gris }]}>{p.subtitulo}</Text>
+      </View>
+      {/* marginTop: 'auto' empuja el pie al fondo: todas las tarjetas de la fila lo alinean */}
+      <View style={styles.pie}>
+        <EtiquetaTutor texto={`+${p.xp} XP`} fondo={palette.ambarClaro} color={palette.ambarOscuro} />
+        <EtiquetaTutor texto={`+${p.minutos} min`} fondo={palette.esmeraldaClaro} color={palette.esmeraldaOscuro} />
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  contenido: { gap: space.lg, paddingTop: space.md, paddingBottom: space.xl, maxWidth: 560 },
+  grilla: { gap: space.md },
+  // alignItems por defecto es 'stretch': las tarjetas de una fila quedan del mismo alto.
+  fila: { flexDirection: 'row', gap: space.md },
+  hueco: { flex: 1 },
+  plantilla: {
+    flex: 1,
+    gap: space.md,
+    backgroundColor: palette.blanco,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: palette.borde,
+    padding: space.lg,
+    ...sombra,
+  },
+  icono: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: palette.verdeClaro,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  textos: { gap: 2 },
+  pie: {
+    marginTop: 'auto',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: space.xs + 2,
+    paddingTop: space.md,
+    borderTopWidth: 1,
+    borderTopColor: palette.campo,
+  },
+  crear: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md + 2,
+    backgroundColor: palette.verdeClaro,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: palette.verdeOscuro,
+    borderRadius: 24,
+    padding: space.lg,
+  },
+  crearIcono: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: palette.verdeOscuro,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

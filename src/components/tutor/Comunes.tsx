@@ -1,0 +1,223 @@
+import { ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Icono } from '@/components/ui/Icono';
+import { IndicadorModo } from '@/components/ui/IndicadorModo';
+import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
+import { palette, radius, space, textTutor, touch } from '@/theme/tokens';
+
+/** Botón de filtro del modo tutor ("Pendientes", "Mateo", "Todos"...). */
+export function FiltroTutor({
+  activo,
+  texto,
+  onPress,
+}: {
+  activo: boolean;
+  texto: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: activo }}
+      accessibilityLabel={texto}
+      style={[styles.filtro, activo ? styles.filtroActivo : styles.filtroInactivo]}
+    >
+      {/* El filtro elegido se marca con ✓ además del color (WCAG 1.4.1). */}
+      <Text style={[textTutor.etiqueta, { color: activo ? palette.blanco : palette.tintaSuave }]}>
+        {activo ? `✓ ${texto}` : texto}
+      </Text>
+    </Pressable>
+  );
+}
+
+/**
+ * Encabezado ÚNICO y sutil de las pantallas del tutor (igual en todas):
+ *  - (Solo en pantallas a las que se entra desde otra) enlace "‹ Volver a …".
+ *  - Título y bajada a la izquierda; "Modo Niño" a la derecha como botón discreto
+ *    (solo ícono y texto, sin fondo), alineado con el título. Sin logo.
+ *  - Debajo, un elemento opcional (por ejemplo, "3 por aprobar").
+ * Si algo no cabe (pantalla angosta o letra grande), se reacomoda en otra línea (WCAG 1.4.10).
+ */
+export function EncabezadoTutor({
+  titulo,
+  bajada,
+  tituloAccesible,
+  volver,
+  accion,
+}: {
+  titulo: string;
+  bajada: string;
+  /** Lo que lee VoiceOver si el título lleva un emoji decorativo. */
+  tituloAccesible?: string;
+  volver?: { texto: string; onPress: () => void };
+  /** Elemento opcional debajo de la bajada (por ejemplo, "3 por aprobar"). */
+  accion?: ReactNode;
+}) {
+  const router = useRouter();
+  return (
+    <View style={styles.encabezadoTutor}>
+      {volver && (
+        <Pressable
+          onPress={volver.onPress}
+          style={styles.volverEnlace}
+          accessibilityRole="button"
+          accessibilityLabel={`Volver a ${volver.texto}`}
+          hitSlop={8}
+        >
+          <Icono nombre="atras" color={palette.verdeOscuro} tamano={13} />
+          <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>{volver.texto}</Text>
+        </Pressable>
+      )}
+
+      <View style={styles.tituloFila}>
+        <View style={styles.tituloTextos}>
+          <Text
+            style={[textTutor.h1, { color: palette.tinta }]}
+            accessibilityRole="header"
+            accessibilityLabel={tituloAccesible ?? titulo}
+          >
+            {titulo}
+          </Text>
+          <Text style={[textTutor.cuerpoMedio, { color: palette.gris }]}>{bajada}</Text>
+        </View>
+        {/* Botón discreto: sin fondo ni borde, pero con 48 px de área táctil */}
+        <Pressable
+          onPress={() => router.replace('/nino')}
+          style={({ pressed }) => [styles.modoNino, pressed && { opacity: 0.6 }]}
+          accessibilityRole="button"
+          accessibilityLabel="Cambiar al modo niño"
+        >
+          <Icono nombre="cambiar" color={palette.verdeOscuro} tamano={14} />
+          <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Modo Niño</Text>
+        </Pressable>
+      </View>
+
+      {accion}
+    </View>
+  );
+}
+
+/** Indicador del Modo Tutor (franja animada al entrar al modo). */
+export function IndicadorModoTutor({ nombre }: { nombre: string }) {
+  return <IndicadorModo modo="tutor" titulo="Modo Tutor" detalle={`Panel de ${nombre}`} perfil={nombre} />;
+}
+
+/**
+ * Filtro en UNA fila con partes del mismo ancho (control segmentado).
+ * La parte elegida va rellena y con ✓ (no solo color, WCAG 1.4.1). Cada parte mide 48 px o más;
+ * con letra grande el texto pasa a dos líneas dentro de su parte, sin desarmar la fila.
+ */
+export function SegmentosTutor<T extends string>({
+  opciones,
+  valor,
+  onCambiar,
+}: {
+  opciones: { id: T; texto: string }[];
+  valor: T;
+  onCambiar: (id: T) => void;
+}) {
+  return (
+    <View style={styles.segmentos} accessibilityRole="tablist">
+      {opciones.map((o) => {
+        const activo = o.id === valor;
+        return (
+          <Pressable
+            key={o.id}
+            onPress={() => onCambiar(o.id)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activo }}
+            accessibilityLabel={o.texto}
+            style={[styles.segmento, activo && styles.segmentoActivo]}
+          >
+            <Text style={[textTutor.etiqueta, styles.segmentoTexto, { color: activo ? palette.blanco : palette.tintaSuave }]}>
+              {activo ? `✓ ${o.texto}` : o.texto}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/**
+ * Cifra de las tarjetas verdes de resumen (Misiones y Progreso): número que cuenta hasta su
+ * valor y etiqueta SIEMPRE en dos líneas, para que todas las cajas se vean iguales.
+ * VoiceOver lee solo el valor final.
+ */
+export function CifraResumen({ valor, linea1, linea2 }: { valor: number; linea1: string; linea2: string }) {
+  return (
+    <View style={styles.cifra} accessible accessibilityLabel={`${valor} ${linea1} ${linea2}`}>
+      <NumeroAnimado valor={valor} style={[textTutor.cifra, styles.cifraNumero]} />
+      <Text style={styles.cifraEtiqueta}>
+        {linea1}
+        {'\n'}
+        {linea2}
+      </Text>
+    </View>
+  );
+}
+
+/** Pastilla de texto del modo tutor. */
+export function EtiquetaTutor({ texto, fondo, color }: { texto: string; fondo: string; color: string }) {
+  return <Text style={[styles.etiqueta, { backgroundColor: fondo, color }]}>{texto}</Text>;
+}
+
+const styles = StyleSheet.create({
+  filtro: { minHeight: touch.min, paddingHorizontal: space.lg, borderRadius: radius.pill, justifyContent: 'center' },
+  filtroActivo: { backgroundColor: palette.verdeOscuro },
+  filtroInactivo: { backgroundColor: palette.blanco, borderWidth: 1, borderColor: palette.bordeControl },
+  encabezadoTutor: { gap: space.sm },
+  cifra: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.xs,
+    backgroundColor: palette.sombraClara,
+    borderRadius: radius.md,
+    paddingVertical: space.md,
+    paddingHorizontal: space.xs,
+  },
+  // Números con ancho fijo por dígito: al contar no "bailan" de un lado a otro.
+  cifraNumero: { color: palette.blanco, fontVariant: ['tabular-nums'] },
+  cifraEtiqueta: { ...textTutor.mini, color: palette.esmeraldaClaro, textAlign: 'center' },
+  segmentos: {
+    flexDirection: 'row',
+    backgroundColor: palette.blanco,
+    borderWidth: 1,
+    borderColor: palette.bordeControl,
+    borderRadius: radius.pill,
+    padding: 4,
+    gap: 4,
+  },
+  segmento: {
+    flex: 1,
+    minHeight: touch.min,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: space.sm,
+  },
+  segmentoActivo: { backgroundColor: palette.verdeOscuro },
+  segmentoTexto: { textAlign: 'center' },
+  modoNino: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs + 2,
+    minHeight: touch.min,
+    paddingHorizontal: space.xs,
+  },
+  volverEnlace: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, alignSelf: 'flex-start', minHeight: 40 },
+  // El botón se alinea arriba, con la primera línea del título.
+  tituloFila: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', columnGap: space.md },
+  tituloTextos: { flexGrow: 1, flexShrink: 1, flexBasis: 200 },
+  etiqueta: {
+    ...textTutor.etiqueta,
+    alignSelf: 'flex-start',
+    paddingHorizontal: space.sm + 2,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+    overflow: 'hidden',
+  },
+});

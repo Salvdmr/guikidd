@@ -1,0 +1,182 @@
+/**
+ * Tokens de diseño de Guikidd.
+ * Todos los colores, tipografías, espacios y radios de la app salen de aquí.
+ * Si quieres cambiar un color en toda la app, cámbialo solo en este archivo.
+ * Valores tomados del prototipo (guikidd/index.html e IMPLEMENTACION.md).
+ */
+
+export const palette = {
+  // Marca
+  lila: '#7F77DD', // modo niño: fondos de íconos y detalles (nunca bajo texto blanco)
+  verde: '#1D9E75', // modo tutor: detalles y bordes
+  ambar: '#EF9F27', // recompensas: detalles (nunca bajo texto blanco)
+  coral: '#D85A30', // alertas no punitivas
+  azul: '#378ADD', // datos y reportes
+
+  // Variantes oscuras: texto pequeño, íconos y fondos de botones con texto blanco (≥ 4.5:1)
+  lilaOscuro: '#5E56B8', // 6.0:1 con blanco
+  verdeOscuro: '#147A59', // 5.3:1 con blanco
+  ambarOscuro: '#92400E', // 6.4:1 sobre ámbar claro
+  ambarMedio: '#B45309', // 5.0:1 con blanco
+  ambarProfundo: '#451A03', // texto sobre amarillo
+  ambarTexto: '#78350F', // texto sobre ámbar claro (8.2:1)
+  coralOscuro: '#A8401C',
+  esmeraldaOscuro: '#065F46', // 6.8:1 sobre esmeralda claro
+  esmeraldaTexto: '#064E3B',
+
+  // Variantes claras: fondos de chips y tarjetas
+  lilaClaro: '#F2F0FF',
+  lilaSuave: '#E5E2FF', // bordes decorativos en modo niño
+  lilaNiebla: '#F5F3FF', // fondo de la celebración
+  verdeClaro: '#EAF8F3',
+  verdeSuave: '#D0F0E4', // bordes decorativos en modo tutor
+  ambarClaro: '#FEF3C7',
+  ambarFondo: '#FFFBEB',
+  ambarSuave: '#FDE68A', // bordes y fondos de avisos ámbar
+  ambarBorde: '#FCD34D',
+  coralClaro: '#FDF0EB',
+  coralBorde: '#FED7AA',
+  esmeraldaClaro: '#D1FAE5',
+  esmeraldaFondo: '#ECFDF5',
+  esmeraldaBorde: '#A7F3D0',
+
+  // Degradados (tarjetas destacadas). El texto blanco se mide contra el color más claro.
+  lilaHeroInicio: '#6D63D6', // blanco 4.8:1
+  lilaHeroFin: '#5248B5',
+  verdeHeroFin: '#0E5C43',
+  ninoTarjeta: ['#EDE9FE', '#E5E0FF', '#DDD6FE'] as const,
+  ninoTarjetaBorde: '#C4B5FD',
+  tutorTarjeta: ['#D1FAE5', '#A7F3D0', '#99F6E4'] as const,
+  tutorTarjetaBorde: '#6EE7B7',
+  estrella: ['#FBBF24', '#FEF08A'] as const,
+  ondaEstrella: 'rgba(252, 211, 77, 0.45)',
+
+  // Neutros (escala "slate" del prototipo, ajustada para contraste AA)
+  fondo: '#F8F9FC', // fondo de la app
+  campo: '#F1F5F9', // campos de texto y pistas de barras
+  borde: '#E2E8F0', // bordes decorativos de tarjetas (no de controles)
+  bordeControl: '#828D9F', // bordes de controles y campos: ≥ 3:1 (WCAG 1.4.11)
+  blanco: '#FFFFFF',
+  tinta: '#1E293B', // títulos y texto principal (14.6:1)
+  tintaSuave: '#475569', // texto secundario (7.6:1)
+  gris: '#5E6B7E', // texto de ayuda: ≥ 4.8:1 sobre blanco, fondo y campo
+
+  // Capas translúcidas
+  velo: 'rgba(15, 23, 42, 0.55)', // detrás de las ventanas emergentes
+  aviso: 'rgba(15, 23, 42, 0.95)', // fondo del aviso flotante
+  sombraClara: 'rgba(0, 0, 0, 0.2)', // pastillas y cajas sobre tarjetas de color (oscurece: blanco ≥ 7:1)
+  blancoVelado: 'rgba(255, 255, 255, 0.9)', // cajas blancas sobre degradados claros
+} as const;
+
+/** Colores por rol: los componentes usan estos nombres, no los de la paleta. */
+export const colors = {
+  fondo: palette.fondo,
+  superficie: palette.blanco,
+  campo: palette.campo,
+  borde: palette.borde,
+  /** Borde de campos y controles: ≥ 3:1 contra el fondo (WCAG 1.4.11). */
+  bordeControl: palette.bordeControl,
+  texto: palette.tinta,
+  textoSecundario: palette.tintaSuave,
+  textoAyuda: palette.gris,
+  error: palette.coralOscuro,
+  errorFondo: palette.coralClaro,
+  foco: palette.lilaOscuro,
+} as const;
+
+/** Cada modo de la app tiene su color principal. */
+export const modos = {
+  nino: {
+    principal: palette.lila,
+    /** Fondo de botones con texto blanco (6.0:1). */
+    boton: palette.lilaOscuro,
+    texto: palette.lilaOscuro,
+    suave: palette.lilaClaro,
+    borde: palette.lilaSuave,
+  },
+  tutor: {
+    principal: palette.verde,
+    /** Fondo de botones con texto blanco (5.3:1). */
+    boton: palette.verdeOscuro,
+    texto: palette.verdeOscuro,
+    suave: palette.verdeClaro,
+    borde: palette.verdeSuave,
+  },
+} as const;
+
+export type Modo = keyof typeof modos;
+
+/** Familias tipográficas (deben coincidir con las fuentes cargadas en _layout.tsx). */
+export const fonts = {
+  titulo: 'Nunito_900Black',
+  tituloBold: 'Nunito_800ExtraBold',
+  ninoTexto: 'Nunito_700Bold',
+  ninoSemi: 'Nunito_600SemiBold',
+  ninoRegular: 'Nunito_400Regular',
+  cuerpo: 'DMSans_400Regular',
+  cuerpoMedio: 'DMSans_500Medium',
+  cuerpoBold: 'DMSans_700Bold',
+} as const;
+
+/** Escala de texto general (modo tutor y pantallas compartidas). */
+export const text = {
+  display: { fontFamily: fonts.titulo, fontSize: 34, lineHeight: 40 },
+  h1: { fontFamily: fonts.titulo, fontSize: 28, lineHeight: 34 },
+  h2: { fontFamily: fonts.tituloBold, fontSize: 22, lineHeight: 28 },
+  h3: { fontFamily: fonts.tituloBold, fontSize: 18, lineHeight: 24 },
+  cuerpo: { fontFamily: fonts.cuerpo, fontSize: 16, lineHeight: 24 },
+  cuerpoBold: { fontFamily: fonts.cuerpoBold, fontSize: 16, lineHeight: 24 },
+  etiqueta: { fontFamily: fonts.cuerpoBold, fontSize: 15, lineHeight: 20 },
+  ayuda: { fontFamily: fonts.cuerpo, fontSize: 14, lineHeight: 20 },
+  boton: { fontFamily: fonts.cuerpoBold, fontSize: 19, lineHeight: 24 },
+} as const;
+
+/**
+ * Escala de texto del modo niño (todo en Nunito, como el prototipo).
+ * Ningún texto baja de 16 px: los niños de 6–12 años necesitan letras cómodas.
+ */
+export const textNino = {
+  // Jerarquía de pesos: solo los títulos van muy gruesos; el texto de lectura es liviano.
+  display: { fontFamily: fonts.titulo, fontSize: 30, lineHeight: 36 }, // 900 Black
+  h1: { fontFamily: fonts.titulo, fontSize: 26, lineHeight: 32 }, // 900 Black
+  h2: { fontFamily: fonts.tituloBold, fontSize: 21, lineHeight: 27 }, // 800 ExtraBold
+  h3: { fontFamily: fonts.ninoTexto, fontSize: 18, lineHeight: 24 }, // 700 Bold (títulos de tarjeta)
+  cuerpo: { fontFamily: fonts.ninoRegular, fontSize: 16, lineHeight: 23 }, // 400 Regular (lectura)
+  cuerpoBold: { fontFamily: fonts.ninoTexto, fontSize: 16, lineHeight: 22 }, // 700 Bold (énfasis)
+  etiqueta: { fontFamily: fonts.ninoSemi, fontSize: 16, lineHeight: 22 }, // 600 SemiBold (etiquetas)
+  /** Lo más pequeño del modo niño: pastillas y sobretítulos. */
+  mini: { fontFamily: fonts.ninoSemi, fontSize: 16, lineHeight: 20 }, // 600 SemiBold
+  boton: { fontFamily: fonts.tituloBold, fontSize: 18, lineHeight: 24 }, // 800 ExtraBold
+} as const;
+
+/** Escala de texto del modo tutor (DM Sans: limpia y profesional, como el prototipo). */
+export const textTutor = {
+  h1: { fontFamily: fonts.cuerpoBold, fontSize: 24, lineHeight: 30 },
+  h2: { fontFamily: fonts.cuerpoBold, fontSize: 18, lineHeight: 24 },
+  h3: { fontFamily: fonts.cuerpoBold, fontSize: 15, lineHeight: 20 },
+  cifra: { fontFamily: fonts.cuerpoBold, fontSize: 22, lineHeight: 28 },
+  cuerpo: { fontFamily: fonts.cuerpo, fontSize: 14, lineHeight: 20 },
+  cuerpoMedio: { fontFamily: fonts.cuerpoMedio, fontSize: 14, lineHeight: 20 },
+  etiqueta: { fontFamily: fonts.cuerpoBold, fontSize: 13, lineHeight: 18 },
+  mini: { fontFamily: fonts.cuerpoMedio, fontSize: 12, lineHeight: 16 },
+  boton: { fontFamily: fonts.cuerpoBold, fontSize: 16, lineHeight: 22 },
+} as const;
+
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
+
+export const radius = { sm: 12, md: 20, lg: 28, pill: 999 } as const;
+
+/** Área táctil mínima (pautas de Apple y Google, y recomendada para niños). */
+export const touch = { min: 48 } as const;
+
+/** Ancho a partir del cual la app usa diseño de dos columnas (tablet u horizontal). */
+export const breakpoints = { ancho: 760 } as const;
+
+/** Sombra suave de tarjetas (equivalente a shadow-sm del prototipo). */
+export const sombra = {
+  shadowColor: '#0F172A',
+  shadowOpacity: 0.06,
+  shadowRadius: 8,
+  shadowOffset: { width: 0, height: 2 },
+  elevation: 2,
+} as const;

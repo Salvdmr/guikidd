@@ -1,0 +1,71 @@
+import { ReactNode } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+  ViewStyle,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { colors, space } from '@/theme/tokens';
+
+type Props = {
+  children: ReactNode;
+  /** Si es true, la pantalla se desplaza (formularios y listas largas). */
+  scroll?: boolean;
+  fondo?: string;
+  contenidoStyle?: ViewStyle;
+  /** Pantallas con barra inferior de pestañas: la barra ya respeta el borde de abajo. */
+  conPestanas?: boolean;
+};
+
+/**
+ * Contenedor base de cada pantalla: respeta el notch y la barra inferior del iPhone,
+ * sube el contenido cuando aparece el teclado y limita el ancho en pantallas grandes.
+ */
+export function Screen({
+  children,
+  scroll = false,
+  fondo = colors.fondo,
+  contenidoStyle,
+  conPestanas = false,
+}: Props) {
+  const contenido = <View style={[styles.contenido, contenidoStyle]}>{children}</View>;
+
+  return (
+    <SafeAreaView
+      style={[styles.raiz, { backgroundColor: fondo }]}
+      edges={conPestanas ? ['top'] : ['top', 'bottom']}
+    >
+      <KeyboardAvoidingView
+        style={styles.raiz}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        {scroll ? (
+          <ScrollView
+            contentContainerStyle={styles.scroll}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {contenido}
+          </ScrollView>
+        ) : (
+          contenido
+        )}
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  raiz: { flex: 1 },
+  scroll: { flexGrow: 1 },
+  contenido: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 1100,
+    alignSelf: 'center',
+    paddingHorizontal: space.lg,
+  },
+});
