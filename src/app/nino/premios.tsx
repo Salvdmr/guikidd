@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Screen } from '@/components/ui/Screen';
@@ -10,6 +11,7 @@ import { Ventana } from '@/components/ui/Ventana';
 import { useAviso } from '@/components/ui/Aviso';
 import { Pastilla } from '@/components/nino/Pastilla';
 import { ResumenNivel } from '@/components/nino/ResumenNivel';
+import { TiempoActivo } from '@/components/nino/TiempoActivo';
 import { useFamilia } from '@/lib/familia';
 import { APPS_OCIO, AppOcio, Evento, Mision } from '@/lib/datos';
 import { Insignia as DatosInsignia, insigniasDe, rachaDe } from '@/lib/estadisticas';
@@ -23,6 +25,7 @@ import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens'
  */
 export default function Premios() {
   const aviso = useAviso();
+  const router = useRouter();
   const { tutor, ninoActivo: nino, misionesDe, eventos, enviar } = useFamilia();
   const [canjeVisible, setCanjeVisible] = useState(false);
   const [insigniasVisible, setInsigniasVisible] = useState(false);
@@ -36,7 +39,8 @@ export default function Premios() {
   // Actividad: lo que espera al tutor (arriba) y luego lo cumplido y el tiempo usado, de lo más nuevo a lo más viejo.
   const esperando = misionesDe(nino.id).filter((m) => m.estado === 'enviada');
   const historial = eventos
-    .filter((e) => e.ninoId === nino.id && (e.tipo === 'aprobada' || e.tipo === 'canje'))
+    // Un canje que devolvió todos sus minutos ("Terminé antes" de inmediato) no se muestra.
+    .filter((e) => e.ninoId === nino.id && (e.tipo === 'aprobada' || (e.tipo === 'canje' && e.minutos > 0)))
     .sort((a, b) => b.fecha.localeCompare(a.fecha))
     .slice(0, 8);
 
@@ -48,6 +52,8 @@ export default function Premios() {
     enviar({ tipo: 'canjearMinutos', ninoId: nino.id, minutos: app.costo, app: { nombre: app.nombre, icono: app.icono } });
     setCanjeVisible(false);
     aviso('🎮', `¡Disfruta ${app.nombre} por ${app.costo} min! Te quedan ${nino.minutos - app.costo} min.`);
+    // Abre el reloj: ahí ve cuánto le queda, puede pausar o sumar más.
+    router.navigate('/nino/tiempo');
   };
 
   return (
@@ -56,6 +62,8 @@ export default function Premios() {
 
       {/* Encabezado sutil: mismo diseño que en Misiones */}
       <EncabezadoNino titulo="Mis premios" bajada="Lo que ganaste con tus misiones." />
+
+      <TiempoActivo />
 
       {/* Banco de tiempo libre */}
       <LinearGradient
@@ -229,7 +237,7 @@ export default function Premios() {
         <View style={styles.acuerdo}>
           <Icono nombre="acuerdo" color={palette.esmeraldaOscuro} tamano={14} />
           <Text style={[textNino.cuerpo, { color: palette.esmeraldaOscuro, flex: 1 }]}>
-            Acuerdo familiar: cuando queden 2 minutos te avisaremos con un sonido suave.
+            Acuerdo familiar: cuando queden 2 minutos te avisaremos con una voz suave. Puedes pausar cuando quieras.
           </Text>
         </View>
       </Ventana>

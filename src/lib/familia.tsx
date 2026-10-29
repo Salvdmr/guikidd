@@ -4,6 +4,7 @@ import { Categoria, Evento, Frecuencia, historialDeEjemplo, Mision, misionesDeEj
 import { guardar, leerGuardado } from '@/lib/almacen';
 import { diasDeFrecuencia, esDeHoy, renovarMisiones } from '@/lib/recurrencia';
 import { claveDia } from '@/lib/tiempo';
+import { pausar, restanteMs, seguir, sumar, TiempoLibre } from '@/lib/tiempoLibre';
 
 /**
  * Estado compartido de la familia: niños, misiones y quién está usando el modo niño.
@@ -25,6 +26,8 @@ type Estado = {
   /** Bitácora de lo que pasó (envíos, aprobaciones, canjes…): de aquí salen las estadísticas. */
   eventos: Evento[];
   ninoActivoId: string;
+  /** Tiempo libre corriendo o en pausa, por niño (ver tiempoLibre.ts). */
+  tiempos: Record<string, TiempoLibre>;
   /** true mientras se usan los datos de ejemplo del prototipo (no una familia creada en el registro). */
   esEjemplo: boolean;
 };
@@ -60,7 +63,12 @@ type Accion =
   | { tipo: 'reprogramarPendiente'; misionId: number }
   | { tipo: 'conversarPendiente'; misionId: number }
   | { tipo: 'editarMision'; misionId: number; borrador: Borrador }
-  | { tipo: 'eliminarMision'; misionId: number };
+  | { tipo: 'eliminarMision'; misionId: number }
+  | { tipo: 'pausarTiempo'; ninoId: string }
+  | { tipo: 'seguirTiempo'; ninoId: string }
+  | { tipo: 'marcarAvisoTiempo'; ninoId: string }
+  /** devolver: "Terminé antes" guarda en el banco los minutos que no usó. */
+  | { tipo: 'terminarTiempo'; ninoId: string; devolver: boolean };
 
 /** Datos de ejemplo del prototipo: con ellos parte la app si no hay nada guardado. */
 function estadoDeEjemplo(): Estado {
@@ -74,6 +82,7 @@ function estadoDeEjemplo(): Estado {
     misiones,
     eventos: [...historialDeEjemplo(ahora), ...enviadasHoy],
     ninoActivoId: 'mateo',
+    tiempos: {},
     esEjemplo: true,
   };
 }
@@ -130,7 +139,8 @@ function esEstadoValido(datos: unknown): datos is Estado {
 function estadoInicial(): Estado {
   const estado = leerGuardado(esEstadoValido) ?? estadoDeEjemplo();
   // Al abrir, las misiones se ponen al día (renovar las diarias, marcar pendientes).
-  return { ...estado, misiones: renovarMisiones(estado.misiones, new Date()) };
+  // "tiempos" llegó después: lo guardado antes no lo trae y parte vacío.
+  return { ...estado, tiempos: estado.tiempos ?? {}, misiones: renovarMisiones(estado.misiones, new Date()) };
 }
 
 /** Datos de una misión que salen del formulario de Configurar (al asignar o al editar). */
@@ -153,6 +163,20 @@ function cambiarMision(misiones: Mision[], id: number, cambio: (m: Mision) => Mi
   return misiones.map((m) => (m.id === id ? cambio(m) : m));
 }
 
+/** Resta minutos a los canjes más recientes del niño (al devolver tiempo que no usó). */
+function descontarCanjes(eventos: Evento[], ninoId: string, minutos: number): Evento[] {
+  let falta = minutos;
+  const copia = [...eventos];
+  for (let i = copia.length - 1; i >= 0 && falta > 0; i--) {
+    const e = copia[i];
+    if (e.tipo !== 'canje' || e.ninoId !== ninoId) continue;
+    const resta = Math.min(falta, e.minutos);
+    copia[i] = { ...e, minutos: e.minutos - resta };
+    falta -= resta;
+  }
+  return copia;
+}
+
 function reducir(estado: Estado, accion: Accion): Estado {
   switch (accion.tipo) {
     case 'restablecer':
@@ -168,6 +192,7 @@ function reducir(estado: Estado, accion: Accion): Estado {
         misiones: [],
         eventos: [],
         ninoActivoId: nino.id,
+        tiempos: {},
         esEjemplo: false,
       };
     }
@@ -324,9 +349,21 @@ function reducir(estado: Estado, accion: Accion): Estado {
     case 'canjearMinutos': {
       const nino = estado.ninos[accion.ninoId];
       if (!nino || nino.minutos < accion.minutos) return estado;
+      // Parte el temporizador o, si ya hay tiempo corriendo, le suma los minutos.
+      const actual = estado.tiempos[nino.id];
+      const tiempo: TiempoLibre = actual
+        ? sumar(actual, accion.minutos)
+        : {
+            app: accion.app,
+            minutos: accion.minutos,
+            terminaEn: new Date(Date.now() + accion.minutos * 60_000).toISOString(),
+            restantePausa: 0,
+            avisado: false,
+          };
       return {
         ...estado,
         ninos: { ...estado.ninos, [nino.id]: { ...nino, minutos: nino.minutos - accion.minutos } },
+        tiempos: { ...estado.tiempos, [nino.id]: tiempo },
         eventos: [
           ...estado.eventos,
           {
@@ -341,6 +378,33 @@ function reducir(estado: Estado, accion: Accion): Estado {
             duracion: 0,
           },
         ],
+      };
+    }
+
+    case 'pausarTiempo':
+    case 'seguirTiempo':
+    case 'marcarAvisoTiempo': {
+      const t = estado.tiempos[accion.ninoId];
+      if (!t) return estado;
+      const nuevo =
+        accion.tipo === 'pausarTiempo' ? pausar(t) : accion.tipo === 'seguirTiempo' ? seguir(t) : { ...t, avisado: true };
+      return { ...estado, tiempos: { ...estado.tiempos, [accion.ninoId]: nuevo } };
+    }
+
+    case 'terminarTiempo': {
+      const t = estado.tiempos[accion.ninoId];
+      if (!t) return estado;
+      const { [accion.ninoId]: _terminado, ...tiempos } = estado.tiempos;
+      // Solo se devuelven minutos completos que no usó.
+      const devueltos = accion.devolver ? Math.floor(restanteMs(t) / 60_000) : 0;
+      const nino = estado.ninos[accion.ninoId];
+      if (devueltos === 0 || !nino) return { ...estado, tiempos };
+      return {
+        ...estado,
+        tiempos,
+        ninos: { ...estado.ninos, [nino.id]: { ...nino, minutos: nino.minutos + devueltos } },
+        // Las estadísticas cuentan solo el tiempo que de verdad usó: se descuenta de sus últimos canjes.
+        eventos: descontarCanjes(estado.eventos, nino.id, devueltos),
       };
     }
 

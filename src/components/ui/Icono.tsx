@@ -16,6 +16,7 @@ const ICONOS = {
   parlante: { ios: 'speaker.wave.2.fill', android: 'volume_up', web: 'volume_up' },
   audifonos: { ios: 'headphones', android: 'headphones', web: 'headphones' },
   play: { ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' },
+  pausa: { ios: 'pause.fill', android: 'pause', web: 'pause' },
   cambiar: { ios: 'arrow.triangle.2.circlepath', android: 'sync', web: 'sync' },
   misiones: { ios: 'flag.fill', android: 'flag', web: 'flag' },
   libro: { ios: 'book.fill', android: 'menu_book', web: 'menu_book' },
