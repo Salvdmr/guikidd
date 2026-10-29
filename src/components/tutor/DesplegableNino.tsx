@@ -110,6 +110,13 @@ export function DesplegableNino({ nino, misiones, abierto, onAlternar }: Props) 
 
       {abierto && (
         <View style={styles.cuerpo}>
+          {/* Lo que le gusta (si el tutor lo indicó al agregarlo): ideas para sus misiones */}
+          {!!nino.gustos?.length && (
+            <Text style={[textTutor.mini, { color: palette.tintaSuave }]}>
+              <Text style={{ color: palette.verdeOscuro }}>Le gusta: </Text>
+              {nino.gustos.join(' · ')}
+            </Text>
+          )}
           {ordenadas.length === 0 ? (
             <Text style={[textTutor.cuerpo, { color: palette.gris, textAlign: 'center' }]}>
               {nino.nombre} no tiene misiones asignadas.

@@ -6,6 +6,7 @@ import { Screen } from '@/components/ui/Screen';
 import { Icono } from '@/components/ui/Icono';
 import { CifraResumen, EncabezadoTutor, IndicadorModoTutor } from '@/components/tutor/Comunes';
 import { DesplegableNino } from '@/components/tutor/DesplegableNino';
+import { FormularioHijo } from '@/components/tutor/FormularioHijo';
 import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
 import { Ventana } from '@/components/ui/Ventana';
 import { useAviso } from '@/components/ui/Aviso';
@@ -26,6 +27,21 @@ export default function InicioTutor() {
   const reducido = useReducedMotion();
   // Solo un niño desplegado a la vez, para no sobrecargar la pantalla. Empiezan todos cerrados.
   const [abierto, setAbierto] = useState<string | null>(null);
+  // Formulario "Agregar hijo o hija": visible = debe verse; montado = sigue en pantalla mientras sale.
+  const [formVisible, setFormVisible] = useState(false);
+  const [formMontado, setFormMontado] = useState(false);
+  const animarAlto = () => {
+    if (!reducido) {
+      LayoutAnimation.configureNext(
+        LayoutAnimation.create(240, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity),
+      );
+    }
+  };
+  const abrirFormulario = () => {
+    animarAlto();
+    setFormMontado(true);
+    setFormVisible(true);
+  };
 
   const alternar = (id: string) => {
     // La tarjeta crece y se encoge con suavidad (se omite con "Reducir movimiento").
@@ -126,16 +142,29 @@ export default function InicioTutor() {
           />
         ))}
 
-        {/* Agregar otro hijo o hija a la familia */}
-        <Pressable
-          onPress={() => router.navigate('/tutor/agregar-hijo')}
-          style={({ pressed }) => [styles.agregar, pressed && { backgroundColor: palette.verdeSuave }]}
-          accessibilityRole="button"
-          accessibilityLabel="Agregar hijo o hija"
-        >
-          <Icono nombre="mas" color={palette.verdeOscuro} tamano={16} />
-          <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Agregar hijo o hija</Text>
-        </Pressable>
+        {/* Agregar otro hijo o hija: el botón se convierte en un formulario desplegable */}
+        {formMontado ? (
+          <FormularioHijo
+            abierto={formVisible}
+            onCerrar={() => setFormVisible(false)}
+            onSalida={() => {
+              animarAlto();
+              setFormMontado(false);
+            }}
+          />
+        ) : (
+          <Pressable
+            onPress={abrirFormulario}
+            style={({ pressed }) => [styles.agregar, pressed && { backgroundColor: palette.verdeSuave }]}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: false }}
+            accessibilityLabel="Agregar hijo o hija"
+            accessibilityHint="Abre un formulario aquí mismo"
+          >
+            <Icono nombre="mas" color={palette.verdeOscuro} tamano={16} />
+            <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Agregar hijo o hija</Text>
+          </Pressable>
+        )}
       </View>
 
       {/* Tip */}

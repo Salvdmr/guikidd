@@ -17,7 +17,7 @@ import { pausar, restanteMs, seguir, sumar, TiempoLibre } from '@/lib/tiempoLibr
 export type Tutor = { nombre: string };
 
 /** Datos nuevos de un hijo o hija (registro y "Agregar hijo"). */
-export type NinoNuevo = { nombre: string; edad: number; avatar: string };
+export type NinoNuevo = { nombre: string; edad: number; avatar: string; gustos?: string[] };
 
 type Estado = {
   tutor: Tutor;
@@ -115,6 +115,7 @@ function crearNino(n: NinoNuevo): Nino {
     avatar: n.avatar,
     xp: 0,
     minutos: 0,
+    gustos: n.gustos ?? [],
   };
 }
 

@@ -58,7 +58,6 @@ export default function LayoutTutor() {
       />
       {/* Se llega desde la Biblioteca. */}
       <Tabs.Screen name="configurar" options={{ href: null }} />
-      <Tabs.Screen name="agregar-hijo" options={{ href: null }} />
     </Tabs>
   );
 }

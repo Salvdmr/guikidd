@@ -80,6 +80,8 @@ export type Nino = {
   xp: number;
   /** Minutos de pantalla disponibles en su banco. */
   minutos: number;
+  /** Lo que le gusta (ver GUSTOS): ayuda al tutor a elegir misiones que lo motiven. Opcional. */
+  gustos?: string[];
 };
 
 export type AppOcio = { id: string; nombre: string; icono: string; categoria: string; costo: number };
@@ -109,6 +111,22 @@ const pasos = (...textos: [string, boolean][]): Paso[] =>
   textos.map(([texto, hecho], i) => ({ id: `s${i + 1}`, texto, hecho }));
 
 /** Avatares para elegir al crear un niño o niña (distintos tonos de piel). */
+/** Cosas que le pueden gustar al niño o niña (se eligen al agregarlo). */
+export const GUSTOS = [
+  'Deportes',
+  'Lectura',
+  'Música',
+  'Dibujo y arte',
+  'Videojuegos',
+  'Naturaleza',
+  'Animales',
+  'Ciencia',
+  'Cocinar',
+  'Bailar',
+  'Construir',
+  'Manualidades',
+] as const;
+
 export const AVATARES = ['👦🏻', '👧🏻', '🧒🏼', '👦🏽', '👧🏽', '🧑🏾', '👦🏿', '👧🏿'] as const;
 
 export const NINOS: Record<string, Nino> = {
