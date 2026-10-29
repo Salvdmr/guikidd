@@ -1,13 +1,23 @@
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Screen } from '@/components/ui/Screen';
 import { Icono } from '@/components/ui/Icono';
 import { Ventana } from '@/components/ui/Ventana';
 import { useAviso } from '@/components/ui/Aviso';
-import { EncabezadoTutor, EtiquetaTutor, IndicadorModoTutor, SeccionTutor, SegmentosTutor } from '@/components/tutor/Comunes';
+import {
+  ContadorTutor,
+  ElegirDiasTutor,
+  ElegirNinoTutor,
+  EncabezadoTutor,
+  EtiquetaTutor,
+  IndicadorModoTutor,
+  SeccionTutor,
+  SegmentosTutor,
+} from '@/components/tutor/Comunes';
 import { Borrador, useFamilia } from '@/lib/familia';
-import { Mision, PLANTILLAS } from '@/lib/datos';
+import { PLANTILLAS } from '@/lib/datos';
+import { plantillaElegida } from '@/lib/plantillaElegida';
 import { colors, palette, radius, space, textTutor, touch } from '@/theme/tokens';
 
 const DIAS = ['L', 'M', 'Mi', 'J', 'V', 'S', 'D'];
@@ -16,22 +26,8 @@ const FRECUENCIAS: Borrador['frecuencia'][] = ['Una vez', 'Diaria', 'Fin de sema
 /** XP que da una misión según su recompensa (misma regla del prototipo). */
 const xpPorRecompensa = (minutos: number) => minutos * 2 + 10;
 
-function crearBorrador(plantilla: string | undefined, ninoId: string, mision?: Mision): Borrador {
-  // Editar: el formulario parte con los datos de la misión.
-  if (mision) {
-    return {
-      titulo: mision.titulo,
-      categoria: mision.categoria,
-      icono: mision.icono,
-      asignadaA: mision.ninoId,
-      duracion: mision.duracion,
-      recompensa: mision.minutos,
-      xp: mision.xp,
-      frecuencia: mision.frecuencia,
-      dias: mision.frecuencia === 'Diaria' && mision.dias.length > 0 ? mision.dias : ['L', 'M', 'Mi', 'J', 'V'],
-    };
-  }
-  const p = plantilla ? PLANTILLAS[Number(plantilla)] : undefined;
+function crearBorrador(plantilla: number | null, ninoId: string): Borrador {
+  const p = plantilla !== null ? PLANTILLAS[plantilla] : undefined;
   return {
     titulo: p?.titulo ?? '',
     categoria: p?.categoria ?? 'Cognitiva',
@@ -54,19 +50,17 @@ function crearBorrador(plantilla: string | undefined, ninoId: string, mision?: M
 export default function Configurar() {
   const router = useRouter();
   const aviso = useAviso();
-  // "plantilla" viene de la Biblioteca; "editar" (id de misión) viene del botón Editar de una tarjeta.
-  const { plantilla, editar } = useLocalSearchParams<{ plantilla?: string; editar?: string }>();
-  const { ninos, ninoActivoId, misiones, enviar } = useFamilia();
-  const misionEditada = editar ? misiones.find((m) => String(m.id) === editar) : undefined;
-  const editando = !!misionEditada;
-  const [b, setB] = useState<Borrador>(() => crearBorrador(plantilla, ninoActivoId, misionEditada));
+  // La Biblioteca guarda qué plantilla se eligió (ver plantillaElegida.ts).
+  // (Editar una misión ya asignada se hace en el panel que se despliega en su tarjeta.)
+  const { ninos, ninoActivoId, enviar } = useFamilia();
+  const [b, setB] = useState<Borrador>(() => crearBorrador(plantillaElegida(), ninoActivoId));
   const [asignada, setAsignada] = useState<Borrador | null>(null);
 
   // Cada vez que se llega a esta pantalla, el formulario parte de la plantilla o de la misión a editar.
   useFocusEffect(
     useCallback(() => {
-      setB(crearBorrador(plantilla, ninoActivoId, misionEditada));
-    }, [plantilla, editar, ninoActivoId]), // eslint-disable-line react-hooks/exhaustive-deps
+      setB(crearBorrador(plantillaElegida(), ninoActivoId));
+    }, [ninoActivoId]),
   );
 
   const cambiar = (cambio: Partial<Borrador>) => setB((prev) => ({ ...prev, ...cambio }));
@@ -86,12 +80,6 @@ export default function Configurar() {
       aviso('📅', 'Elige al menos un día de la semana.');
       return;
     }
-    if (misionEditada) {
-      enviar({ tipo: 'editarMision', misionId: misionEditada.id, borrador: b });
-      aviso('✅', `Guardaste los cambios de "${b.titulo.trim()}".`);
-      router.navigate('/tutor');
-      return;
-    }
     enviar({ tipo: 'asignarMision', borrador: b });
     setAsignada(b);
   };
@@ -101,13 +89,9 @@ export default function Configurar() {
       <IndicadorModoTutor />
 
       <EncabezadoTutor
-        titulo={editando ? 'Editar misión' : 'Asignar misión'}
-        bajada={editando ? 'Los cambios valen desde ahora.' : 'Ajústala y elige a quién se la das.'}
-        volver={
-          editando
-            ? { texto: 'Misiones', onPress: () => router.navigate('/tutor') }
-            : { texto: 'Biblioteca', onPress: () => router.navigate('/tutor/biblioteca') }
-        }
+        titulo="Asignar misión"
+        bajada="Ajústala y elige a quién se la das."
+        volver={{ texto: 'Biblioteca', onPress: () => router.navigate('/tutor/biblioteca') }}
       />
 
       {/* 1. Nombre (la pregunta de la sección es la etiqueta visible del campo) */}
@@ -132,32 +116,16 @@ export default function Configurar() {
 
       {/* 2. A quién */}
       <SeccionTutor numero={2} titulo="¿A quién se la asignas?">
-        <View style={styles.ninos} accessibilityRole="radiogroup">
-          {Object.values(ninos).map((n) => {
-            const elegido = b.asignadaA === n.id;
-            return (
-              <Pressable
-                key={n.id}
-                onPress={() => cambiar({ asignadaA: n.id })}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: elegido }}
-                accessibilityLabel={`${n.nombre}, ${n.edad} años`}
-                style={[styles.nino, elegido ? styles.ninoElegido : styles.ninoNormal]}
-              >
-                <Text style={{ fontSize: 24 }}>{n.avatar}</Text>
-                <Text style={[textTutor.etiqueta, { color: elegido ? palette.verdeOscuro : palette.tintaSuave }]}>
-                  {elegido ? `✓ ${n.nombre}` : n.nombre}
-                </Text>
-                <Text style={[textTutor.mini, { color: palette.gris }]}>{n.edad} años</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <ElegirNinoTutor
+          ninos={Object.values(ninos)}
+          valor={b.asignadaA}
+          onCambiar={(asignadaA) => cambiar({ asignadaA })}
+        />
       </SeccionTutor>
 
       {/* 3. Duración */}
       <SeccionTutor numero={3} titulo="¿Cuánto dura?" bajada="Tiempo de la actividad real.">
-        <Contador
+        <ContadorTutor
           valor={`${b.duracion} min`}
           etiqueta="la duración"
           onMenos={() => cambiar({ duracion: limitar(b.duracion - 5) })}
@@ -167,7 +135,7 @@ export default function Configurar() {
 
       {/* 4. Recompensa */}
       <SeccionTutor numero={4} titulo="¿Cuánto gana?" bajada="Minutos de pantalla que se suman al aprobarla.">
-        <Contador
+        <ContadorTutor
           valor={`${b.recompensa} min`}
           etiqueta="la recompensa"
           onMenos={() => cambiarRecompensa(-5)}
@@ -199,40 +167,17 @@ export default function Configurar() {
         {b.frecuencia === 'Fin de semana' && (
           <Text style={[textTutor.cuerpo, { color: palette.tintaSuave }]}>Toca el sábado y el domingo.</Text>
         )}
-        {b.frecuencia === 'Diaria' && (
-        <View style={styles.dias}>
-          {DIAS.map((d) => {
-            const activo = b.dias.includes(d);
-            return (
-              <Pressable
-                key={d}
-                onPress={() => cambiar({ dias: activo ? b.dias.filter((x) => x !== d) : [...b.dias, d] })}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: activo }}
-                accessibilityLabel={`Día ${d}`}
-                style={[styles.dia, activo ? styles.diaActivo : styles.diaNormal]}
-              >
-                {/* Día elegido: fondo oscuro + ✓; sin elegir: borde visible (WCAG 1.4.1 y 1.4.11). */}
-                <Text style={[textTutor.etiqueta, { color: activo ? palette.blanco : palette.tintaSuave }]}>
-                  {activo ? `✓${d}` : d}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        )}
+        {b.frecuencia === 'Diaria' && <ElegirDiasTutor dias={b.dias} onCambiar={(dias) => cambiar({ dias })} />}
       </SeccionTutor>
 
       <Pressable
         onPress={asignar}
         style={({ pressed }) => [styles.asignar, pressed && { opacity: 0.85 }]}
         accessibilityRole="button"
-        accessibilityLabel={editando ? 'Guardar los cambios' : `Asignar la misión a ${nino.nombre}`}
+        accessibilityLabel={`Asignar la misión a ${nino.nombre}`}
       >
         <Icono nombre="check" color={palette.blanco} tamano={16} />
-        <Text style={[textTutor.boton, { color: palette.blanco }]}>
-          {editando ? 'Guardar cambios' : `Asignar a ${nino.nombre}`}
-        </Text>
+        <Text style={[textTutor.boton, { color: palette.blanco }]}>Asignar a {nino.nombre}</Text>
       </Pressable>
 
       {/* Pantalla 12 — Misión asignada */}
@@ -301,33 +246,6 @@ export default function Configurar() {
   );
 }
 
-/** Contador con − y + de 48 px; anuncia el nuevo valor a VoiceOver. */
-function Contador(p: { valor: string; etiqueta: string; onMenos: () => void; onMas: () => void }) {
-  return (
-    <View style={styles.contador}>
-      <Pressable
-        onPress={p.onMenos}
-        style={({ pressed }) => [styles.botonContador, pressed && { opacity: 0.7 }]}
-        accessibilityRole="button"
-        accessibilityLabel={`Bajar ${p.etiqueta} 5 minutos`}
-      >
-        <Icono nombre="menos" color={palette.verdeOscuro} tamano={16} />
-      </Pressable>
-      <Text style={[textTutor.h2, styles.contadorValor]} accessibilityLiveRegion="polite">
-        {p.valor}
-      </Text>
-      <Pressable
-        onPress={p.onMas}
-        style={({ pressed }) => [styles.botonContador, pressed && { opacity: 0.7 }]}
-        accessibilityRole="button"
-        accessibilityLabel={`Subir ${p.etiqueta} 5 minutos`}
-      >
-        <Icono nombre="mas" color={palette.verdeOscuro} tamano={16} />
-      </Pressable>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   contenido: { gap: space.lg, paddingTop: space.md, paddingBottom: space.xl, maxWidth: 560 },
   centro: { textAlign: 'center' },
@@ -352,48 +270,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     paddingHorizontal: space.md,
   },
-  ninos: { flexDirection: 'row', gap: space.sm },
-  nino: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 2,
-    paddingVertical: space.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-  },
-  ninoElegido: { borderColor: palette.verdeOscuro, backgroundColor: palette.verdeClaro, borderWidth: 2 },
-  ninoNormal: { borderColor: palette.bordeControl },
-  contador: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space.sm,
-    backgroundColor: palette.fondo,
-    borderRadius: radius.md,
-    padding: space.sm,
-  },
-  contadorValor: { color: palette.tinta, flex: 1, textAlign: 'center' },
-  botonContador: {
-    width: touch.min,
-    height: touch.min,
-    borderRadius: radius.sm,
-    backgroundColor: palette.blanco,
-    borderWidth: 1,
-    borderColor: palette.bordeControl,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   premios: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs + 2 },
-  dias: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
-  dia: {
-    width: touch.min,
-    height: touch.min,
-    borderRadius: touch.min / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  diaActivo: { backgroundColor: palette.verdeOscuro },
-  diaNormal: { backgroundColor: palette.blanco, borderWidth: 1, borderColor: palette.bordeControl },
   asignar: {
     flexDirection: 'row',
     alignItems: 'center',

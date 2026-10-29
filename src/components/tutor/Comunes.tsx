@@ -203,6 +203,95 @@ export function SeccionTutor({
   );
 }
 
+/** Contador − / + de 48 px (minutos de duración o de recompensa). Anuncia el nuevo valor a VoiceOver. */
+export function ContadorTutor(p: { valor: string; etiqueta: string; onMenos: () => void; onMas: () => void }) {
+  return (
+    <View style={styles.contador}>
+      <Pressable
+        onPress={p.onMenos}
+        style={({ pressed }) => [styles.botonContador, pressed && { opacity: 0.7 }]}
+        accessibilityRole="button"
+        accessibilityLabel={`Bajar ${p.etiqueta} 5 minutos`}
+      >
+        <Icono nombre="menos" color={palette.verdeOscuro} tamano={16} />
+      </Pressable>
+      <Text style={[textTutor.h2, styles.contadorValor]} accessibilityLiveRegion="polite">
+        {p.valor}
+      </Text>
+      <Pressable
+        onPress={p.onMas}
+        style={({ pressed }) => [styles.botonContador, pressed && { opacity: 0.7 }]}
+        accessibilityRole="button"
+        accessibilityLabel={`Subir ${p.etiqueta} 5 minutos`}
+      >
+        <Icono nombre="mas" color={palette.verdeOscuro} tamano={16} />
+      </Pressable>
+    </View>
+  );
+}
+
+/** Elegir a qué niño va una misión. El elegido lleva ✓ y borde grueso (no solo color). */
+export function ElegirNinoTutor({
+  ninos,
+  valor,
+  onCambiar,
+}: {
+  ninos: { id: string; nombre: string; edad: number; avatar: string }[];
+  valor: string;
+  onCambiar: (id: string) => void;
+}) {
+  return (
+    <View style={styles.ninosElegir} accessibilityRole="radiogroup">
+      {ninos.map((n) => {
+        const elegido = valor === n.id;
+        return (
+          <Pressable
+            key={n.id}
+            onPress={() => onCambiar(n.id)}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: elegido }}
+            accessibilityLabel={`${n.nombre}, ${n.edad} años`}
+            style={[styles.ninoElegir, elegido ? styles.ninoElegido : styles.ninoNormal]}
+          >
+            <Text style={{ fontSize: 24 }}>{n.avatar}</Text>
+            <Text style={[textTutor.etiqueta, { color: elegido ? palette.verdeOscuro : palette.tintaSuave }]}>
+              {elegido ? `✓ ${n.nombre}` : n.nombre}
+            </Text>
+            <Text style={[textTutor.mini, { color: palette.gris }]}>{n.edad} años</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const DIAS_ELEGIR = ['L', 'M', 'Mi', 'J', 'V', 'S', 'D'];
+
+/** Días de la semana en círculos de 48 px; el elegido lleva ✓ (WCAG 1.4.1 y 1.4.11). */
+export function ElegirDiasTutor({ dias, onCambiar }: { dias: string[]; onCambiar: (dias: string[]) => void }) {
+  return (
+    <View style={styles.dias}>
+      {DIAS_ELEGIR.map((d) => {
+        const activo = dias.includes(d);
+        return (
+          <Pressable
+            key={d}
+            onPress={() => onCambiar(activo ? dias.filter((x) => x !== d) : [...dias, d])}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: activo }}
+            accessibilityLabel={`Día ${d}`}
+            style={[styles.dia, activo ? styles.diaActivo : styles.diaNormal]}
+          >
+            <Text style={[textTutor.etiqueta, { color: activo ? palette.blanco : palette.tintaSuave }]}>
+              {activo ? `✓${d}` : d}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 /** Pastilla de texto del modo tutor. */
 export function EtiquetaTutor({ texto, fondo, color }: { texto: string; fondo: string; color: string }) {
   return <Text style={[styles.etiqueta, { backgroundColor: fondo, color }]}>{texto}</Text>;
@@ -213,6 +302,42 @@ const styles = StyleSheet.create({
   filtroActivo: { backgroundColor: palette.verdeOscuro },
   filtroInactivo: { backgroundColor: palette.blanco, borderWidth: 1, borderColor: palette.bordeControl },
   encabezadoTutor: { gap: space.sm },
+  contador: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.sm,
+    backgroundColor: palette.fondo,
+    borderRadius: radius.md,
+    padding: space.sm,
+  },
+  contadorValor: { color: palette.tinta, flex: 1, textAlign: 'center' },
+  botonContador: {
+    width: touch.min,
+    height: touch.min,
+    borderRadius: radius.sm,
+    backgroundColor: palette.blanco,
+    borderWidth: 1,
+    borderColor: palette.bordeControl,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ninosElegir: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  ninoElegir: {
+    flexGrow: 1,
+    flexBasis: 90,
+    alignItems: 'center',
+    gap: 2,
+    paddingVertical: space.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+  },
+  ninoElegido: { borderColor: palette.verdeOscuro, backgroundColor: palette.verdeClaro, borderWidth: 2 },
+  ninoNormal: { borderColor: palette.bordeControl },
+  dias: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
+  dia: { width: touch.min, height: touch.min, borderRadius: touch.min / 2, alignItems: 'center', justifyContent: 'center' },
+  diaActivo: { backgroundColor: palette.verdeOscuro },
+  diaNormal: { backgroundColor: palette.blanco, borderWidth: 1, borderColor: palette.bordeControl },
   seccion: {
     backgroundColor: palette.blanco,
     borderRadius: 24,

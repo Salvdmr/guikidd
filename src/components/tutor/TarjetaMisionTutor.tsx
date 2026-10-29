@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { LayoutAnimation, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icono } from '@/components/ui/Icono';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Ventana } from '@/components/ui/Ventana';
+import { EditorMision } from '@/components/tutor/EditorMision';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { useAviso } from '@/components/ui/Aviso';
 import { useAccionesTutor } from '@/components/tutor/useAccionesTutor';
 import { avanceMision, useFamilia } from '@/lib/familia';
@@ -31,7 +32,17 @@ export function TarjetaMisionTutor({
 }) {
   const { aprobar, reprogramar } = useAccionesTutor();
   const { enviar } = useFamilia();
-  const router = useRouter();
+  const reducido = useReducedMotion();
+  const [editando, setEditando] = useState(false);
+  // Abre o cierra el panel de edición con una animación suave (sin animación si se reduce el movimiento).
+  const alternarEditor = () => {
+    if (!reducido) {
+      LayoutAnimation.configureNext(
+        LayoutAnimation.create(260, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity),
+      );
+    }
+    setEditando((v) => !v);
+  };
   const aviso = useAviso();
   const [confirmarEliminar, setConfirmarEliminar] = useState(false);
   const avance = avanceMision(m);
@@ -132,13 +143,16 @@ export function TarjetaMisionTutor({
       <View style={styles.gestion}>
         {m.estado !== 'aprobada' || m.frecuencia !== 'Una vez' ? (
           <Pressable
-            onPress={() => router.navigate({ pathname: '/tutor/configurar', params: { editar: String(m.id), plantilla: '' } })}
+            onPress={alternarEditor}
             style={styles.enlace}
             accessibilityRole="button"
-            accessibilityLabel={`Editar ${m.titulo}`}
+            accessibilityState={{ expanded: editando }}
+            accessibilityLabel={editando ? `Cerrar la edición de ${m.titulo}` : `Editar ${m.titulo}`}
           >
-            <Icono nombre="lapiz" color={palette.verdeOscuro} tamano={13} />
-            <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Editar</Text>
+            <Icono nombre={editando ? 'cerrar' : 'lapiz'} color={palette.verdeOscuro} tamano={13} />
+            <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>
+              {editando ? 'Cerrar edición' : 'Editar'}
+            </Text>
           </Pressable>
         ) : null}
         <Pressable
@@ -152,6 +166,9 @@ export function TarjetaMisionTutor({
           <Text style={[textTutor.etiqueta, { color: palette.coralOscuro }]}>Eliminar</Text>
         </Pressable>
       </View>
+
+      {/* Panel de edición desplegable, dentro de la misma tarjeta */}
+      {editando && <EditorMision mision={m} onCerrar={alternarEditor} />}
 
       {/* Confirmación: eliminar no se puede deshacer (WCAG 3.3.4) */}
       <Ventana visible={confirmarEliminar} onCerrar={() => setConfirmarEliminar(false)}>
