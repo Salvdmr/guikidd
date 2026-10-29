@@ -1,11 +1,11 @@
-import { ReactNode, useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Screen } from '@/components/ui/Screen';
 import { Icono } from '@/components/ui/Icono';
 import { Ventana } from '@/components/ui/Ventana';
 import { useAviso } from '@/components/ui/Aviso';
-import { EncabezadoTutor, EtiquetaTutor, IndicadorModoTutor, SegmentosTutor } from '@/components/tutor/Comunes';
+import { EncabezadoTutor, EtiquetaTutor, IndicadorModoTutor, SeccionTutor, SegmentosTutor } from '@/components/tutor/Comunes';
 import { Borrador, useFamilia } from '@/lib/familia';
 import { PLANTILLAS, TUTOR } from '@/lib/datos';
 import { colors, palette, radius, space, textTutor, touch } from '@/theme/tokens';
@@ -80,7 +80,7 @@ export default function Configurar() {
       />
 
       {/* 1. Nombre (la pregunta de la sección es la etiqueta visible del campo) */}
-      <Seccion numero={1} titulo="Nombre de la misión" bajada={`Categoría: ${b.categoria}`} idTitulo="etiquetaNombreMision">
+      <SeccionTutor numero={1} titulo="Nombre de la misión" bajada={`Categoría: ${b.categoria}`} idTitulo="etiquetaNombreMision">
         <View style={styles.nombreFila}>
           <View style={styles.icono} accessible={false}>
             <Text style={{ fontSize: 24 }}>{b.icono}</Text>
@@ -97,10 +97,10 @@ export default function Configurar() {
             maxLength={40}
           />
         </View>
-      </Seccion>
+      </SeccionTutor>
 
       {/* 2. A quién */}
-      <Seccion numero={2} titulo="¿A quién se la asignas?">
+      <SeccionTutor numero={2} titulo="¿A quién se la asignas?">
         <View style={styles.ninos} accessibilityRole="radiogroup">
           {Object.values(ninos).map((n) => {
             const elegido = b.asignadaA === n.id;
@@ -122,20 +122,20 @@ export default function Configurar() {
             );
           })}
         </View>
-      </Seccion>
+      </SeccionTutor>
 
       {/* 3. Duración */}
-      <Seccion numero={3} titulo="¿Cuánto dura?" bajada="Tiempo de la actividad real.">
+      <SeccionTutor numero={3} titulo="¿Cuánto dura?" bajada="Tiempo de la actividad real.">
         <Contador
           valor={`${b.duracion} min`}
           etiqueta="la duración"
           onMenos={() => cambiar({ duracion: limitar(b.duracion - 5) })}
           onMas={() => cambiar({ duracion: limitar(b.duracion + 5) })}
         />
-      </Seccion>
+      </SeccionTutor>
 
       {/* 4. Recompensa */}
-      <Seccion numero={4} titulo="¿Cuánto gana?" bajada="Minutos de pantalla que se suman al aprobarla.">
+      <SeccionTutor numero={4} titulo="¿Cuánto gana?" bajada="Minutos de pantalla que se suman al aprobarla.">
         <Contador
           valor={`${b.recompensa} min`}
           etiqueta="la recompensa"
@@ -152,10 +152,10 @@ export default function Configurar() {
           <EtiquetaTutor texto={`+${b.xp} XP`} fondo={palette.ambarClaro} color={palette.ambarOscuro} />
           <EtiquetaTutor texto={`+${b.recompensa} min`} fondo={palette.esmeraldaClaro} color={palette.esmeraldaOscuro} />
         </View>
-      </Seccion>
+      </SeccionTutor>
 
       {/* 5. Frecuencia: mismo control en una fila que en Validar y Progreso */}
-      <Seccion numero={5} titulo="¿Cada cuánto?">
+      <SeccionTutor numero={5} titulo="¿Cada cuánto?">
         <SegmentosTutor<Borrador['frecuencia']>
           opciones={FRECUENCIAS.map((f) => ({ id: f, texto: f }))}
           valor={b.frecuencia}
@@ -181,7 +181,7 @@ export default function Configurar() {
             );
           })}
         </View>
-      </Seccion>
+      </SeccionTutor>
 
       <Pressable
         onPress={asignar}
@@ -259,39 +259,6 @@ export default function Configurar() {
   );
 }
 
-/** Sección del formulario: tarjeta blanca con número, pregunta corta, bajada opcional y su control. */
-function Seccion({
-  numero,
-  titulo,
-  bajada,
-  idTitulo,
-  children,
-}: {
-  numero: number;
-  titulo: string;
-  bajada?: string;
-  /** Para que el título sea la etiqueta visible de un campo (accessibilityLabelledBy). */
-  idTitulo?: string;
-  children: ReactNode;
-}) {
-  return (
-    <View style={styles.seccion}>
-      <View style={styles.seccionCabecera}>
-        <View style={styles.numero} accessible={false}>
-          <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>{numero}</Text>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={[textTutor.h3, { color: palette.tinta }]} accessibilityRole="header" nativeID={idTitulo}>
-            {titulo}
-          </Text>
-          {bajada && <Text style={[textTutor.mini, { color: palette.gris }]}>{bajada}</Text>}
-        </View>
-      </View>
-      {children}
-    </View>
-  );
-}
-
 /** Contador con − y + de 48 px; anuncia el nuevo valor a VoiceOver. */
 function Contador(p: { valor: string; etiqueta: string; onMenos: () => void; onMas: () => void }) {
   return (
@@ -322,23 +289,6 @@ function Contador(p: { valor: string; etiqueta: string; onMenos: () => void; onM
 const styles = StyleSheet.create({
   contenido: { gap: space.lg, paddingTop: space.md, paddingBottom: space.xl, maxWidth: 560 },
   centro: { textAlign: 'center' },
-  seccion: {
-    backgroundColor: palette.blanco,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: palette.borde,
-    padding: space.lg,
-    gap: space.md,
-  },
-  seccionCabecera: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm + 2 },
-  numero: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: palette.verdeClaro,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   nombreFila: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   icono: {
     width: 48,

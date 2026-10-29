@@ -46,9 +46,12 @@ export function EncabezadoTutor({
   tituloAccesible,
   volver,
   accion,
+  mostrarModoNino = true,
 }: {
   titulo: string;
   bajada: string;
+  /** Registro no lleva "Modo Niño" (todavía no hay familia creada). */
+  mostrarModoNino?: boolean;
   /** Lo que lee VoiceOver si el título lleva un emoji decorativo. */
   tituloAccesible?: string;
   volver?: { texto: string; onPress: () => void };
@@ -83,6 +86,7 @@ export function EncabezadoTutor({
           <Text style={[textTutor.cuerpoMedio, { color: palette.gris }]}>{bajada}</Text>
         </View>
         {/* Botón discreto: sin fondo ni borde, pero con 48 px de área táctil */}
+        {mostrarModoNino && (
         <Pressable
           onPress={() => router.replace('/nino')}
           style={({ pressed }) => [styles.modoNino, pressed && { opacity: 0.6 }]}
@@ -92,6 +96,7 @@ export function EncabezadoTutor({
           <Icono nombre="cambiar" color={palette.verdeOscuro} tamano={14} />
           <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Modo Niño</Text>
         </Pressable>
+        )}
       </View>
 
       {accion}
@@ -159,6 +164,42 @@ export function CifraResumen({ valor, linea1, linea2 }: { valor: number; linea1:
   );
 }
 
+/**
+ * Sección numerada de formulario (Configurar, Registro): tarjeta blanca con número,
+ * pregunta corta, bajada opcional y sus controles. Mismo formato en todos los formularios.
+ */
+export function SeccionTutor({
+  numero,
+  titulo,
+  bajada,
+  idTitulo,
+  children,
+}: {
+  numero: number;
+  titulo: string;
+  bajada?: string;
+  /** Para que el título sea la etiqueta visible de un campo (accessibilityLabelledBy). */
+  idTitulo?: string;
+  children: ReactNode;
+}) {
+  return (
+    <View style={styles.seccion}>
+      <View style={styles.seccionCabecera}>
+        <View style={styles.seccionNumero} accessible={false}>
+          <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>{numero}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[textTutor.h3, { color: palette.tinta }]} accessibilityRole="header" nativeID={idTitulo}>
+            {titulo}
+          </Text>
+          {bajada && <Text style={[textTutor.mini, { color: palette.gris }]}>{bajada}</Text>}
+        </View>
+      </View>
+      {children}
+    </View>
+  );
+}
+
 /** Pastilla de texto del modo tutor. */
 export function EtiquetaTutor({ texto, fondo, color }: { texto: string; fondo: string; color: string }) {
   return <Text style={[styles.etiqueta, { backgroundColor: fondo, color }]}>{texto}</Text>;
@@ -169,6 +210,23 @@ const styles = StyleSheet.create({
   filtroActivo: { backgroundColor: palette.verdeOscuro },
   filtroInactivo: { backgroundColor: palette.blanco, borderWidth: 1, borderColor: palette.bordeControl },
   encabezadoTutor: { gap: space.sm },
+  seccion: {
+    backgroundColor: palette.blanco,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: palette.borde,
+    padding: space.lg,
+    gap: space.md,
+  },
+  seccionCabecera: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm + 2 },
+  seccionNumero: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: palette.verdeClaro,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   cifra: {
     flex: 1,
     alignItems: 'center',

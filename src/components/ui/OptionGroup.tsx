@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, modos, Modo, palette, radius, space, text, touch } from '@/theme/tokens';
+import { colors, modos, Modo, palette, space, textTutor, touch } from '@/theme/tokens';
 
 type Opcion<T extends string | number> = { valor: T; etiqueta: string };
 
@@ -48,18 +48,14 @@ export function OptionGroup<T extends string | number>({
                 styles.pildora,
                 {
                   // Elegida: fondo oscuro con texto blanco (≥ 5:1). Sin elegir: borde visible (≥ 3:1).
-                  backgroundColor: activo ? color.boton : colors.campo,
-                  borderColor: activo ? color.texto : colors.bordeControl,
+                  backgroundColor: activo ? color.boton : palette.blanco,
+                  borderColor: activo ? color.boton : colors.bordeControl,
                 },
               ]}
             >
-              <Text
-                style={[
-                  text.cuerpoBold,
-                  { color: activo ? palette.blanco : colors.texto, fontSize: 18 },
-                ]}
-              >
-                {op.etiqueta}
+              {/* La opción elegida lleva ✓ además del color (WCAG 1.4.1). */}
+              <Text style={[textTutor.etiqueta, { color: activo ? palette.blanco : colors.textoSecundario }]}>
+                {activo ? `✓${op.etiqueta}` : op.etiqueta}
               </Text>
             </Pressable>
           );
@@ -76,17 +72,17 @@ export function OptionGroup<T extends string | number>({
 
 const styles = StyleSheet.create({
   contenedor: { gap: space.xs + 2 },
-  etiqueta: { ...text.etiqueta, color: colors.texto },
-  obligatorio: { fontFamily: text.ayuda.fontFamily, color: colors.textoSecundario },
+  etiqueta: { ...textTutor.etiqueta, color: colors.texto },
+  obligatorio: { fontFamily: textTutor.cuerpo.fontFamily, color: colors.textoSecundario },
   fila: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  // Círculos de 48 px, igual que los días de la semana en Configurar.
   pildora: {
-    minWidth: touch.min + 4,
-    minHeight: touch.min + 4,
-    borderRadius: radius.pill,
-    borderWidth: 2,
+    width: touch.min,
+    height: touch.min,
+    borderRadius: touch.min / 2,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: space.md,
   },
-  error: { ...text.ayuda, color: colors.error, paddingHorizontal: space.sm },
+  error: { ...textTutor.etiqueta, color: colors.error },
 });

@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { colors, palette, radius, space, text, touch } from '@/theme/tokens';
+import { colors, fonts, palette, radius, space, textTutor, touch } from '@/theme/tokens';
 
 type Props = Omit<TextInputProps, 'style'> & {
   etiqueta: string;
@@ -32,7 +32,7 @@ export const TextField = forwardRef<TextInputInstance, Props>(function TextField
 
   // Borde siempre visible (≥ 3:1, WCAG 1.4.11). Con foco o error se engrosa y cambia de color (WCAG 2.4.7).
   const bordeColor = error ? colors.error : enfocado ? colors.foco : colors.bordeControl;
-  const bordeAncho = error || enfocado ? 3 : 2;
+  const bordeAncho = error || enfocado ? 2 : 1;
 
   return (
     <View style={styles.contenedor}>
@@ -104,23 +104,25 @@ function IconoOjo({ tachado }: { tachado: boolean }) {
 
 const styles = StyleSheet.create({
   contenedor: { gap: space.xs + 2 },
-  etiqueta: { ...text.etiqueta, color: colors.texto },
-  obligatorio: { fontFamily: text.ayuda.fontFamily, color: colors.textoSecundario },
+  // Etiqueta visible ARRIBA del campo (WCAG 1.3.1 / 3.3.2).
+  etiqueta: { ...textTutor.etiqueta, color: colors.texto },
+  obligatorio: { fontFamily: textTutor.cuerpo.fontFamily, color: colors.textoSecundario },
+  // Mismo campo que en Configurar: rectangular, fondo suave y borde visible (≥ 3:1).
   campo: {
-    minHeight: touch.min + 12,
-    backgroundColor: colors.campo,
-    borderRadius: radius.pill,
-    borderWidth: 2,
+    minHeight: touch.min + 4,
+    backgroundColor: palette.fondo,
+    borderRadius: radius.sm,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: space.xl,
-    paddingRight: space.md,
+    paddingLeft: space.md,
+    paddingRight: space.xs,
   },
   input: {
-    ...text.cuerpo,
+    fontFamily: fonts.cuerpo,
+    fontSize: 16,
     flex: 1,
     color: colors.texto,
-    paddingVertical: space.md,
+    paddingVertical: space.sm + 2,
   },
   ojo: {
     width: touch.min,
@@ -128,6 +130,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ayuda: { ...text.ayuda, color: colors.textoAyuda, paddingHorizontal: space.sm },
-  error: { ...text.ayuda, color: colors.error, paddingHorizontal: space.sm },
+  ayuda: { ...textTutor.mini, color: colors.textoAyuda },
+  // Error junto al campo, en texto (no solo color) y anunciado (WCAG 3.3.1).
+  error: { ...textTutor.etiqueta, color: colors.error },
 });
