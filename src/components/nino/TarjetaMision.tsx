@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Pastilla } from '@/components/nino/Pastilla';
 import { Icono, NombreIcono } from '@/components/ui/Icono';
+import { IconoCategoria } from '@/components/ui/IconoCategoria';
 import { leerEnVoz } from '@/lib/audioguia';
 import { useFamilia } from '@/lib/familia';
 import {EstadoMision, Mision } from '@/lib/datos';
@@ -62,9 +63,7 @@ export function TarjetaMision({ mision: m, onAbrir }: Props) {
     <View style={styles.tarjeta}>
       {/* 1. Qué misión es */}
       <View style={styles.filaTitulo}>
-        <View style={styles.icono} accessible={false}>
-          <Text style={styles.emoji}>{m.icono}</Text>
-        </View>
+        <IconoCategoria icono={m.icono} categoria={m.categoria} tamano={52} />
         <View style={styles.textos}>
           <Text style={[textNino.h3, { color: palette.tinta }]} accessibilityRole="header">
             {m.titulo}

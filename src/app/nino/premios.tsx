@@ -9,10 +9,11 @@ import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
 import { Ventana } from '@/components/ui/Ventana';
 import { useAviso } from '@/components/ui/Aviso';
 import { Pastilla } from '@/components/nino/Pastilla';
+import { IconoCategoria } from '@/components/ui/IconoCategoria';
 import { ResumenNivel } from '@/components/nino/ResumenNivel';
 import { TiempoActivo } from '@/components/nino/TiempoActivo';
 import { useFamilia } from '@/lib/familia';
-import { APPS_OCIO, AppOcio, Evento, Mision } from '@/lib/datos';
+import { APPS_OCIO, AppOcio, Categoria, Evento, Mision } from '@/lib/datos';
 import { Insignia as DatosInsignia, insigniasDe, rachaDe } from '@/lib/estadisticas';
 import { tiempoRelativo } from '@/lib/tiempo';
 import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
@@ -307,6 +308,7 @@ function FilaEsperando({ mision: m, tutorNombre }: { mision: Mision; tutorNombre
   return (
     <Fila
       icono={m.icono}
+      categoria={m.categoria}
       titulo={m.titulo}
       estado={{ icono: 'espera', texto: `Esperando a ${tutorNombre}`, color: palette.ambarOscuro }}
       cuando={tiempoRelativo(m.actualizadaEn)}
@@ -327,6 +329,7 @@ function FilaEvento({ evento: e }: { evento: Evento }) {
   ) : (
     <Fila
       icono={e.icono}
+      categoria={e.categoria}
       titulo={e.titulo}
       estado={{ icono: 'checkCirculo', texto: '¡Cumplida!', color: palette.esmeraldaOscuro }}
       cuando={tiempoRelativo(e.fecha)}
@@ -338,6 +341,7 @@ function FilaEvento({ evento: e }: { evento: Evento }) {
 /** Fila de actividad: ícono, título, estado con ícono + texto, cuándo pasó y premios debajo. */
 function Fila(p: {
   icono: string;
+  categoria?: Categoria;
   titulo: string;
   estado: { icono: NombreIcono; texto: string; color: string };
   cuando: string;
@@ -349,9 +353,7 @@ function Fila(p: {
       accessible
       accessibilityLabel={`${p.titulo}. ${p.estado.texto}. ${p.cuando}.${p.premios ? ` ${p.premios.join(' y ')}.` : ''}`}
     >
-      <View style={styles.actividadIcono}>
-        <Text style={{ fontSize: 22 }}>{p.icono}</Text>
-      </View>
+      <IconoCategoria icono={p.icono} categoria={p.categoria} tamano={44} />
       <View style={styles.actividadTextos}>
         <Text style={[textNino.cuerpoBold, { color: palette.tinta }]}>{p.titulo}</Text>
         <View style={styles.estado}>

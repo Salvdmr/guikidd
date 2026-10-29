@@ -2,11 +2,12 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { useRouter } from 'expo-router';
 import { Screen } from '@/components/ui/Screen';
 import { Icono } from '@/components/ui/Icono';
+import { IconoCategoria } from '@/components/ui/IconoCategoria';
 import { EncabezadoTutor, EtiquetaTutor, IndicadorModoTutor } from '@/components/tutor/Comunes';
 import {PLANTILLAS, Plantilla } from '@/lib/datos';
 import { useAviso } from '@/components/ui/Aviso';
 import { abrirBancoWeb, webDisponible } from '@/lib/enlaceWeb';
-import { palette, radius, sombra, space, textTutor } from '@/theme/tokens';
+import { colorCategoria, palette, radius, sombra, space, textTutor } from '@/theme/tokens';
 
 /**
  * Pantalla 10 — Biblioteca de misiones sugeridas.
@@ -99,18 +100,22 @@ export default function Biblioteca() {
  *  3. Pie abajo con las pastillas de premio: XP ámbar y minutos verde (mismos colores de toda la app).
  */
 function TarjetaPlantilla({ p, onPress }: { p: Plantilla; onPress: () => void }) {
+  // Teñida con el color de su tipo (mismo código que en Nueva misión)
+  const t = colorCategoria[p.categoria];
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.plantilla, pressed && { borderColor: palette.verdeOscuro }]}
+      style={({ pressed }) => [
+        styles.plantilla,
+        { backgroundColor: t.fondo, borderColor: pressed ? t.fuerte : t.borde },
+        pressed && { transform: [{ scale: 0.98 }] },
+      ]}
       accessibilityRole="button"
       accessibilityLabel={`${p.titulo}. ${p.subtitulo}. Categoría ${p.categoria}. Da ${p.xp} XP y ${p.minutos} minutos.`}
     >
-      <View style={styles.icono} accessible={false}>
-        <Text style={{ fontSize: 22 }}>{p.icono}</Text>
-      </View>
+      <IconoCategoria icono={p.icono} categoria={p.categoria} fondoBlanco />
       <View style={styles.textos}>
-        <Text style={[textTutor.mini, { color: palette.verdeOscuro }]}>{p.categoria}</Text>
+        <Text style={[textTutor.mini, { color: t.texto }]}>{p.categoria}</Text>
         <Text style={[textTutor.h3, { color: palette.tinta }]}>{p.titulo}</Text>
         <Text style={[textTutor.cuerpo, { color: palette.gris }]}>{p.subtitulo}</Text>
       </View>
@@ -155,7 +160,7 @@ const styles = StyleSheet.create({
     gap: space.xs + 2,
     paddingTop: space.md,
     borderTopWidth: 1,
-    borderTopColor: palette.campo,
+    borderTopColor: palette.blancoVelado,
   },
   crear: {
     flexDirection: 'row',

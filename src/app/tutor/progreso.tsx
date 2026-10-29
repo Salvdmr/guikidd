@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Screen } from '@/components/ui/Screen';
+import { IconoCategoria } from '@/components/ui/IconoCategoria';
+import type { Categoria } from '@/lib/datos';
 import { CifraResumen, EncabezadoTutor, EtiquetaTutor, IndicadorModoTutor, SegmentosTutor } from '@/components/tutor/Comunes';
 import { Icono } from '@/components/ui/Icono';
 import { GraficoSemana } from '@/components/tutor/GraficoSemana';
@@ -115,6 +117,7 @@ export default function Progreso() {
             <Habito
               key={h.categoria}
               icono={h.icono}
+              categoria={h.categoria}
               titulo={NOMBRE_HABITO[h.categoria]}
               detalle={`${h.cantidad} ${h.cantidad === 1 ? 'misión aprobada' : 'misiones aprobadas'} esta semana`}
               minutos={`${h.duracion} min`}
@@ -135,13 +138,11 @@ const NOMBRE_HABITO = {
   Social: 'Tiempo en familia',
 } as const;
 
-function Habito(p: { icono: string; titulo: string; detalle: string; minutos: string }) {
+function Habito(p: { icono: string; categoria: Categoria; titulo: string; detalle: string; minutos: string }) {
   return (
     <View style={styles.habito} accessible accessibilityLabel={`${p.titulo}, ${p.detalle}, ${p.minutos}`}>
       <View style={[styles.fila, { flexShrink: 1 }]}>
-        <View style={styles.habitoIcono}>
-          <Text style={{ fontSize: 20 }}>{p.icono}</Text>
-        </View>
+        <IconoCategoria icono={p.icono} categoria={p.categoria} tamano={40} />
         <View style={{ flexShrink: 1 }}>
           <Text style={[textTutor.h3, { color: palette.tinta }]}>{p.titulo}</Text>
           <Text style={[textTutor.mini, { color: palette.gris }]}>{p.detalle}</Text>

@@ -12,7 +12,7 @@ import { avanceMision, useFamilia } from '@/lib/familia';
 import { detenerVoz, leerEnVoz } from '@/lib/audioguia';
 import { anunciar } from '@/lib/anunciar';
 import {EstadoMision, Mision } from '@/lib/datos';
-import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
+import { colorCategoria, palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 
 /** Estado de la misión: ícono + texto corto (no solo color, WCAG 1.4.1). Mismos textos que las tarjetas. */
 const ESTADOS: Record<EstadoMision, { icono: NombreIcono; texto: string; fondo: string; color: string }> = {
@@ -78,8 +78,8 @@ export function DetalleMision({ mision: m }: { mision: Mision }) {
       </View>
 
       {/* Tarjeta principal */}
-      <LinearGradient colors={[palette.lilaClaro, palette.blanco]} style={styles.hero}>
-        <View style={styles.iconoGrande} accessible={false}>
+      <LinearGradient colors={[colorCategoria[m.categoria].fondo, palette.blanco]} style={styles.hero}>
+        <View style={[styles.iconoGrande, { borderColor: colorCategoria[m.categoria].borde }]} accessible={false}>
           <Text style={{ fontSize: 40 }}>{m.icono}</Text>
         </View>
         <Text style={[textNino.h1, styles.centro, { color: palette.tinta }]} accessibilityRole="header">
@@ -338,6 +338,7 @@ const styles = StyleSheet.create({
     height: 80,
     borderRadius: 24,
     backgroundColor: palette.blanco,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: space.xs,

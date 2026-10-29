@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { LayoutAnimation, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icono } from '@/components/ui/Icono';
+import { IconoCategoria } from '@/components/ui/IconoCategoria';
 import { TextoConCheck } from '@/components/ui/TextoConCheck';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Ventana } from '@/components/ui/Ventana';
@@ -64,9 +65,7 @@ export function TarjetaMisionTutor({
     <View style={styles.tarjeta}>
       <View style={styles.filaEntre}>
         <View style={[styles.fila, { flexShrink: 1 }]}>
-          <View style={styles.icono} accessible={false}>
-            <Text style={styles.emoji}>{m.icono}</Text>
-          </View>
+          <IconoCategoria icono={m.icono} categoria={m.categoria} tamano={40} />
           <View style={{ flexShrink: 1 }}>
             <Text style={[textTutor.h3, { color: palette.tinta }]}>{m.titulo}</Text>
             {mostrarNino && (

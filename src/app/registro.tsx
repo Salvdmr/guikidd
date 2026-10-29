@@ -61,6 +61,13 @@ export default function Registro() {
     return e;
   };
 
+  // Secciones listas: su número se vuelve un check verde (mismo código que en Nueva misión).
+  const listas = {
+    datos: nombre.trim().length >= 2 && /^\S+@\S+\.\S+$/.test(correo.trim()) && contrasena.length >= 8,
+    hijo: hijo.trim().length >= 2 && edad !== null && avatar !== null,
+    pin: esPinValido(pin) && pin2 === pin,
+  };
+
   const crearPerfil = async () => {
     const e = validar();
     setErrores(e);
@@ -106,7 +113,7 @@ export default function Registro() {
       />
 
       {/* 1. Datos del adulto */}
-      <SeccionTutor numero={1} titulo="Tus datos" bajada="Con ellos entras a la app y recuperas tu cuenta.">
+      <SeccionTutor numero={1} titulo="Tus datos" bajada="Con ellos entras a la app y recuperas tu cuenta." completa={listas.datos}>
         <TextField
           etiqueta="Tu nombre"
           obligatorio
@@ -161,7 +168,7 @@ export default function Registro() {
       </SeccionTutor>
 
       {/* 2. Primer hijo o hija */}
-      <SeccionTutor numero={2} titulo="Tu primer hijo o hija" bajada="Después podrás agregar más.">
+      <SeccionTutor numero={2} titulo="Tu primer hijo o hija" bajada="Después podrás agregar más." completa={listas.hijo}>
         <TextField
           ref={refHijo}
           etiqueta="Su nombre"
@@ -200,6 +207,7 @@ export default function Registro() {
       {/* 3. PIN del Modo Tutor: para que solo el adulto pueda aprobar misiones y cambiar ajustes */}
       <SeccionTutor
         numero={3}
+        completa={listas.pin}
         titulo="PIN del Modo Tutor"
         bajada="4 números que solo tú sabrás. Se pide para entrar al Modo Tutor."
       >
