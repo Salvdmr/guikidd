@@ -1,11 +1,12 @@
-import { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ReactNode, useEffect, useRef } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Icono } from '@/components/ui/Icono';
 import { TextoConCheck } from '@/components/ui/TextoConCheck';
 import { IndicadorModo } from '@/components/ui/IndicadorModo';
 import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
 import { useFamilia } from '@/lib/familia';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { palette, radius, space, textTutor, touch } from '@/theme/tokens';
 
 /** Botón de filtro del modo tutor ("Pendientes", "Mateo", "Todos"...). */
@@ -181,6 +182,7 @@ export function SeccionTutor({
   titulo,
   bajada,
   idTitulo,
+  completa,
   children,
 }: {
   numero: number;
@@ -188,16 +190,21 @@ export function SeccionTutor({
   bajada?: string;
   /** Para que el título sea la etiqueta visible de un campo (accessibilityLabelledBy). */
   idTitulo?: string;
+  /** Si se indica, el número se vuelve un check verde cuando la sección está lista. */
+  completa?: boolean;
   children: ReactNode;
 }) {
   return (
     <View style={styles.seccion}>
       <View style={styles.seccionCabecera}>
-        <View style={styles.seccionNumero} accessible={false}>
-          <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>{numero}</Text>
-        </View>
+        <NumeroSeccion numero={numero} completa={!!completa} />
         <View style={{ flex: 1 }}>
-          <Text style={[textTutor.h3, { color: palette.tinta }]} accessibilityRole="header" nativeID={idTitulo}>
+          <Text
+            style={[textTutor.h3, { color: palette.tinta }]}
+            accessibilityRole="header"
+            nativeID={idTitulo}
+            accessibilityLabel={completa === undefined ? undefined : `${titulo}${completa ? ', lista' : ''}`}
+          >
             {titulo}
           </Text>
           {bajada && <Text style={[textTutor.mini, { color: palette.gris }]}>{bajada}</Text>}
@@ -275,6 +282,38 @@ export function ContadorCompacto(p: {
         </Pressable>
       </View>
     </View>
+  );
+}
+
+/**
+ * Número de la sección. Al completarse cambia a un check verde con un pequeño "pop"
+ * (escala 0.6 → 1 con rebote, menos de medio segundo). Sin animación con "Reducir movimiento".
+ */
+function NumeroSeccion({ numero, completa }: { numero: number; completa: boolean }) {
+  const reducido = useReducedMotion();
+  const escala = useRef(new Animated.Value(1)).current;
+  const antes = useRef(completa);
+  useEffect(() => {
+    if (completa === antes.current) return;
+    antes.current = completa;
+    if (reducido) return;
+    escala.setValue(0.6);
+    const a = Animated.spring(escala, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true });
+    a.start();
+    return () => a.stop();
+  }, [completa, reducido, escala]);
+
+  return (
+    <Animated.View
+      style={[styles.seccionNumero, completa && styles.seccionNumeroLista, { transform: [{ scale: escala }] }]}
+      accessible={false}
+    >
+      {completa ? (
+        <Icono nombre="check" color={palette.blanco} tamano={13} />
+      ) : (
+        <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>{numero}</Text>
+      )}
+    </Animated.View>
   );
 }
 
@@ -424,6 +463,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  seccionNumeroLista: { backgroundColor: palette.verdeOscuro },
   cifra: {
     flex: 1,
     alignItems: 'center',

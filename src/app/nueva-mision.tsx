@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { TextInputInstance } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Screen } from '@/components/ui/Screen';
 import { Icono } from '@/components/ui/Icono';
 import { Ventana } from '@/components/ui/Ventana';
+import { ProgressBar } from '@/components/ui/ProgressBar';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { useAviso } from '@/components/ui/Aviso';
 import { TextoConCheck } from '@/components/ui/TextoConCheck';
 import { anunciar } from '@/lib/anunciar';
@@ -23,7 +25,7 @@ import { useSesionTutor } from '@/lib/sesionTutor';
 import { Actividad, recomendadasPara } from '@/lib/actividades';
 import { abrirBancoWeb, actividadDesdeWeb, cerrarBancoWeb, webDisponible } from '@/lib/enlaceWeb';
 import { Categoria, Frecuencia, PLANTILLAS } from '@/lib/datos';
-import { colors, palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens';
+import { colorCategoria, colors, palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens';
 
 const FRECUENCIAS: Frecuencia[] = ['Una vez', 'Diaria', 'Fin de semana'];
 /** Ícono de la misión según su categoría (si no viene de una plantilla). */
@@ -41,6 +43,32 @@ const xpPorRecompensa = (minutos: number) => minutos * 2 + 10;
 const limitar = (n: number) => Math.max(5, Math.min(90, n));
 
 type Errores = Partial<Record<'titulo' | 'pasos' | 'dias', string>>;
+
+/**
+ * Color que cambia suave (280 ms) cuando cambia el tipo de misión. Con "Reducir movimiento" cambia de golpe.
+ * Anima el color de fondo (no lo hace el hilo nativo), por eso useNativeDriver: false.
+ */
+function useColorAnimado(color: string): Animated.AnimatedInterpolation<string> | string {
+  const reducido = useReducedMotion();
+  const avance = useRef(new Animated.Value(1)).current;
+  const par = useRef({ de: color, a: color });
+  const [, repintar] = useState(0);
+  useEffect(() => {
+    if (color === par.current.a) return;
+    par.current = { de: par.current.a, a: color };
+    repintar((n) => n + 1);
+    if (reducido) {
+      avance.setValue(1);
+      return;
+    }
+    avance.setValue(0);
+    const a = Animated.timing(avance, { toValue: 1, duration: 280, easing: Easing.out(Easing.quad), useNativeDriver: false });
+    a.start();
+    return () => a.stop();
+  }, [color, reducido, avance]);
+  if (reducido) return color;
+  return avance.interpolate({ inputRange: [0, 1], outputRange: [par.current.de, par.current.a] });
+}
 
 function borradorInicial(plantilla: number | null, ninoId: string): Borrador {
   const p = plantilla !== null ? PLANTILLAS[plantilla] : undefined;
@@ -129,12 +157,34 @@ export default function NuevaMision() {
     setPasoNuevo(null);
   }, [pasoNuevo]);
 
+  // Color del tipo de misión elegido: tiñe el ícono y la vista previa con una transición suave.
+  const tono = colorCategoria[b.categoria];
+  const fondoTipo = useColorAnimado(tono.fondo);
+
   // Candado: esta pantalla está fuera de las pestañas del tutor, así que pide el PIN por su cuenta.
   if (!desbloqueado) return <Redirect href="/pin" />;
 
   const pasos = b.pasos ?? [];
   const nino = ninos[b.asignadaA];
   const ideas = recomendadasPara(nino);
+
+  // Qué secciones están listas: los números se vuelven check y la barra de arriba avanza.
+  const listas = {
+    nombre: b.titulo.trim().length >= 3,
+    pasos: pasos.some((p) => p.trim()),
+    quien: !!nino,
+    premio: b.duracion > 0 && b.recompensa > 0,
+    frecuencia: b.frecuencia !== 'Diaria' || b.dias.length > 0,
+  };
+  const FALTA: Record<keyof typeof listas, string> = {
+    nombre: 'el nombre',
+    pasos: 'los pasos',
+    quien: 'a quién',
+    premio: 'el premio',
+    frecuencia: 'los días',
+  };
+  const pendientes = (Object.keys(listas) as (keyof typeof listas)[]).filter((k) => !listas[k]);
+  const cuantasListas = 5 - pendientes.length;
 
   const elegirIdea = (a: Actividad) => {
     aplicarActividad(a);
@@ -214,6 +264,26 @@ export default function NuevaMision() {
         mostrarModoNino={false}
       />
 
+      {/* Avance del formulario: cuánto falta y qué falta (texto, no solo la barra) */}
+      <View style={styles.avance}>
+        <View style={styles.avanceFila}>
+          <Text style={[textTutor.etiqueta, { color: pendientes.length ? palette.tinta : palette.verdeOscuro }]}>
+            {pendientes.length ? `${cuantasListas} de 5 listo` : 'Todo listo para asignar'}
+          </Text>
+          {pendientes.length > 0 && (
+            <Text style={[textTutor.mini, { color: palette.gris, flexShrink: 1, textAlign: 'right' }]}>
+              Falta {pendientes.map((k) => FALTA[k]).join(' y ')}
+            </Text>
+          )}
+        </View>
+        <ProgressBar
+          progreso={cuantasListas / 5}
+          color={palette.verdeOscuro}
+          alto={6}
+          etiquetaAccesible={`Avance de la misión: ${cuantasListas} de 5 secciones listas`}
+        />
+      </View>
+
       {/* Ideas recomendadas: actividades ya escritas según su edad y sus gustos */}
       <View style={styles.ideas}>
         <View style={{ gap: 2 }}>
@@ -261,21 +331,30 @@ export default function NuevaMision() {
       </View>
 
       {/* 1. Qué misión es */}
-      <SeccionTutor numero={1} titulo="¿Qué misión es?" bajada="Elige su tipo y ponle un nombre claro.">
+      <SeccionTutor numero={1} titulo="¿Qué misión es?" bajada="Elige su tipo y ponle un nombre claro." completa={listas.nombre}>
         <View style={styles.categorias} accessibilityRole="radiogroup" accessibilityLabel="Tipo de misión">
           {CATEGORIAS.map((c) => {
             const elegida = b.categoria === c;
+            const t = colorCategoria[c];
             return (
               <Pressable
                 key={c}
                 onPress={() => cambiar({ categoria: c, icono: ICONO_CATEGORIA[c] })}
-                style={({ pressed }) => [styles.chip, elegida && styles.chipElegido, pressed && { opacity: 0.85 }]}
+                style={({ pressed }) => [
+                  styles.chip,
+                  { backgroundColor: elegida ? t.fuerte : t.fondo, borderColor: elegida ? t.fuerte : palette.bordeControl },
+                  pressed && { opacity: 0.85 },
+                ]}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: elegida }}
                 accessibilityLabel={c}
               >
-                {elegida && <Icono nombre="check" color={palette.blanco} tamano={12} />}
-                <Text style={[textTutor.etiqueta, { color: elegida ? palette.blanco : palette.tinta }]}>{c}</Text>
+                {elegida ? (
+                  <Icono nombre="check" color={palette.blanco} tamano={12} />
+                ) : (
+                  <View style={[styles.chipPunto, { backgroundColor: t.fuerte }]} />
+                )}
+                <Text style={[textTutor.etiqueta, { color: elegida ? palette.blanco : t.texto }]}>{c}</Text>
               </Pressable>
             );
           })}
@@ -286,9 +365,9 @@ export default function NuevaMision() {
             Nombre
           </Text>
           <View style={styles.nombreFila}>
-            <View style={styles.icono} accessible={false}>
+            <Animated.View style={[styles.icono, { backgroundColor: fondoTipo, borderColor: tono.borde }]} accessible={false}>
               <Text style={{ fontSize: 24 }}>{b.icono}</Text>
-            </View>
+            </Animated.View>
             <TextInput
               value={b.titulo}
               onChangeText={(titulo) => {
@@ -334,6 +413,7 @@ export default function NuevaMision() {
       {/* 2. Pasos a seguir */}
       <SeccionTutor
         numero={2}
+        completa={listas.pasos}
         titulo="Pasos a seguir"
         bajada={`${nino?.nombre ?? 'El niño'} los marcará uno por uno. Puedes cambiarlos.`}
       >
@@ -385,12 +465,12 @@ export default function NuevaMision() {
       </SeccionTutor>
 
       {/* 3. A quién */}
-      <SeccionTutor numero={3} titulo="¿A quién se la asignas?">
+      <SeccionTutor numero={3} titulo="¿A quién se la asignas?" completa={listas.quien}>
         <ElegirNinoTutor ninos={Object.values(ninos)} valor={b.asignadaA} onCambiar={(asignadaA) => cambiar({ asignadaA })} />
       </SeccionTutor>
 
       {/* 4. Duración y recompensa, lado a lado */}
-      <SeccionTutor numero={4} titulo="¿Cuánto dura y cuánto gana?" bajada="Gana minutos de pantalla al aprobarla.">
+      <SeccionTutor numero={4} titulo="¿Cuánto dura y cuánto gana?" bajada="Gana minutos de pantalla al aprobarla." completa={listas.premio}>
         <View style={styles.contadores}>
           <ContadorCompacto
             etiqueta="Dura"
@@ -410,7 +490,7 @@ export default function NuevaMision() {
       </SeccionTutor>
 
       {/* 5. Frecuencia */}
-      <SeccionTutor numero={5} titulo="¿Cada cuánto?">
+      <SeccionTutor numero={5} titulo="¿Cada cuánto?" completa={listas.frecuencia}>
         <SegmentosTutor<Frecuencia>
           opciones={FRECUENCIAS.map((f) => ({ id: f, texto: f }))}
           valor={b.frecuencia}
@@ -438,24 +518,25 @@ export default function NuevaMision() {
       </SeccionTutor>
 
       {/* Vista previa: así la verá el niño */}
-      <View style={styles.previa}>
+      <View style={[styles.previa, { borderColor: tono.borde }]}>
         <Text style={[textTutor.etiqueta, { color: palette.lilaOscuro }]}>Así la verá {nino?.nombre}</Text>
         <View style={styles.previaCabecera}>
-          <View style={[styles.icono, { backgroundColor: palette.lilaClaro }]} accessible={false}>
+          <Animated.View style={[styles.icono, { backgroundColor: fondoTipo, borderColor: tono.borde }]} accessible={false}>
             <Text style={{ fontSize: 24 }}>{b.icono}</Text>
-          </View>
+          </Animated.View>
           <View style={{ flex: 1 }}>
             <Text style={[textTutor.h3, { color: palette.tinta }]}>{b.titulo.trim() || 'Nombre de la misión'}</Text>
             <Text style={[textTutor.cuerpo, { color: palette.tintaSuave }]}>
               {b.subtitulo?.trim() || `${b.categoria} · ${b.duracion} min`}
             </Text>
+            <Text style={[textTutor.mini, { color: tono.texto }]}>{b.categoria}</Text>
           </View>
         </View>
         {pasos
           .filter((p) => p.trim())
           .map((p, i) => (
             <View key={i} style={styles.previaPaso}>
-              <View style={styles.previaPunto} />
+              <View style={[styles.previaPunto, { backgroundColor: tono.fuerte }]} />
               <Text style={[textTutor.cuerpo, { color: palette.tinta, flex: 1 }]}>{p.trim()}</Text>
             </View>
           ))}
@@ -533,10 +614,16 @@ function TarjetaIdea({
   elegida: boolean;
   onPress: () => void;
 }) {
+  const t = colorCategoria[a.categoria];
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.idea, elegida && styles.ideaElegida, pressed && { opacity: 0.85 }]}
+      style={({ pressed }) => [
+        styles.idea,
+        { backgroundColor: t.fondo, borderColor: elegida ? t.fuerte : t.borde },
+        elegida && styles.ideaElegida,
+        pressed && { opacity: 0.85 },
+      ]}
       accessibilityRole="button"
       accessibilityState={{ selected: elegida }}
       accessibilityLabel={`${a.titulo}. ${a.descripcion}. Dura ${a.duracion} minutos y gana ${a.minutos} minutos.${
@@ -545,15 +632,17 @@ function TarjetaIdea({
       accessibilityHint="Carga esta actividad en el formulario"
     >
       <View style={styles.ideaCabecera}>
-        <View style={styles.ideaIcono}>
+        <View style={[styles.ideaIcono, { backgroundColor: palette.blanco }]}>
           <Text style={{ fontSize: 22 }}>{a.icono}</Text>
         </View>
-        {elegida && (
-          <View style={styles.ideaMarca}>
+        {elegida ? (
+          <View style={[styles.ideaMarca, { backgroundColor: t.fuerte }]}>
             <TextoConCheck color={palette.blanco} style={textTutor.mini}>
               Cargada
             </TextoConCheck>
           </View>
+        ) : (
+          <Text style={[textTutor.mini, { color: t.texto }]}>{a.categoria}</Text>
         )}
       </View>
       <Text style={[textTutor.etiqueta, { color: palette.tinta }]}>{a.titulo}</Text>
@@ -598,7 +687,7 @@ const styles = StyleSheet.create({
     padding: space.md,
     ...sombra,
   },
-  ideaElegida: { borderColor: palette.verdeOscuro, borderWidth: 2, backgroundColor: palette.verdeClaro },
+  ideaElegida: { borderWidth: 2 },
   ideaWeb: {
     justifyContent: 'center',
     borderStyle: 'dashed',
@@ -635,12 +724,16 @@ const styles = StyleSheet.create({
     borderColor: palette.bordeControl,
     backgroundColor: palette.blanco,
   },
-  chipElegido: { backgroundColor: palette.verdeOscuro, borderColor: palette.verdeOscuro },
+  chipPunto: { width: 8, height: 8, borderRadius: 4 },
+  avance: { gap: space.xs + 2 },
+  avanceFila: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space.sm, flexWrap: 'wrap' },
   nombreFila: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   icono: {
     width: 48,
     height: 48,
     borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'transparent',
     backgroundColor: palette.verdeClaro,
     alignItems: 'center',
     justifyContent: 'center',

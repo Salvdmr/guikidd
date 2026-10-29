@@ -39,6 +39,12 @@ export const palette = {
   esmeraldaClaro: '#D1FAE5',
   esmeraldaFondo: '#ECFDF5',
   esmeraldaBorde: '#A7F3D0',
+  azulClaro: '#EFF6FF',
+  azulBorde: '#BFDBFE',
+  azulOscuro: '#1D4ED8', // 6.7:1 con blanco
+  rosaClaro: '#FDF2F8',
+  rosaBorde: '#FBCFE8',
+  rosaOscuro: '#9D174D', // 7.9:1 con blanco
 
   // Degradados (tarjetas destacadas). El texto blanco se mide contra el color más claro.
   lilaHeroInicio: '#6D63D6', // blanco 4.8:1
@@ -180,3 +186,19 @@ export const sombra = {
   shadowOffset: { width: 0, height: 2 },
   elevation: 2,
 } as const;
+
+/**
+ * Color de cada tipo de misión (Nueva misión, ideas recomendadas y vista previa).
+ * - fondo y borde: decorativos, muy suaves.
+ * - fuerte: relleno de la opción elegida, con texto blanco ≥ 4.5:1.
+ * - texto: texto e íconos sobre "fondo", ≥ 4.5:1.
+ * El coral queda fuera a propósito: en la app significa "alerta" (pendiente, eliminar).
+ * El color nunca va solo: el tipo siempre se escribe (WCAG 1.4.1).
+ */
+export const colorCategoria = {
+  Física: { fondo: palette.esmeraldaFondo, borde: palette.esmeraldaBorde, fuerte: palette.verdeOscuro, texto: palette.esmeraldaOscuro },
+  Creativa: { fondo: palette.ambarFondo, borde: palette.ambarSuave, fuerte: palette.ambarMedio, texto: palette.ambarTexto },
+  Cognitiva: { fondo: palette.lilaNiebla, borde: palette.lilaSuave, fuerte: palette.lilaOscuro, texto: palette.lilaOscuro },
+  Social: { fondo: palette.rosaClaro, borde: palette.rosaBorde, fuerte: palette.rosaOscuro, texto: palette.rosaOscuro },
+  Hogar: { fondo: palette.azulClaro, borde: palette.azulBorde, fuerte: palette.azulOscuro, texto: palette.azulOscuro },
+} as const satisfies Record<string, { fondo: string; borde: string; fuerte: string; texto: string }>;
