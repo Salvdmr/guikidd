@@ -64,10 +64,11 @@ export type DiaSemana = {
   actividad: string;
 };
 
-export const TUTOR = { nombre: 'Ana' } as const;
-
 const pasos = (...textos: [string, boolean][]): Paso[] =>
   textos.map(([texto, hecho], i) => ({ id: `s${i + 1}`, texto, hecho }));
+
+/** Avatares para elegir al crear un niño o niña (distintos tonos de piel). */
+export const AVATARES = ['👦🏻', '👧🏻', '🧒🏼', '👦🏽', '👧🏽', '🧑🏾', '👦🏿', '👧🏿'] as const;
 
 export const NINOS: Record<string, Nino> = {
   mateo: { id: 'mateo', nombre: 'Mateo', edad: 8, avatar: '👦🏻', xp: 320, minutos: 45, rachaDias: 5 },

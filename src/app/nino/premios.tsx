@@ -11,7 +11,7 @@ import { useAviso } from '@/components/ui/Aviso';
 import { Pastilla } from '@/components/nino/Pastilla';
 import { ResumenNivel } from '@/components/nino/ResumenNivel';
 import { useFamilia } from '@/lib/familia';
-import { APPS_OCIO, AppOcio, Mision, TUTOR } from '@/lib/datos';
+import {APPS_OCIO, AppOcio, Mision } from '@/lib/datos';
 import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 
 /**
@@ -21,7 +21,7 @@ import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens'
  */
 export default function Premios() {
   const aviso = useAviso();
-  const { ninoActivo: nino, misionesDe, enviar } = useFamilia();
+  const { tutor, ninoActivo: nino, misionesDe, enviar } = useFamilia();
   const [canjeVisible, setCanjeVisible] = useState(false);
 
   const misiones = misionesDe(nino.id);
@@ -79,7 +79,7 @@ export default function Premios() {
         </Pressable>
         <View style={styles.validado}>
           <Icono nombre="checkCirculo" color={palette.esmeraldaOscuro} tamano={14} />
-          <Text style={[textNino.mini, { color: palette.esmeraldaOscuro }]}>Tiempo aprobado por {TUTOR.nombre}</Text>
+          <Text style={[textNino.mini, { color: palette.esmeraldaOscuro }]}>Tiempo aprobado por {tutor.nombre}</Text>
         </View>
       </LinearGradient>
 
@@ -201,12 +201,14 @@ function Insignia(p: { emoji: string; fondo: string; titulo: string; detalle: st
 /** Estado de una actividad: ícono + texto (no solo color). */
 const ESTADO_ACTIVIDAD: Record<'aprobada' | 'enviada', { icono: NombreIcono; texto: string; color: string }> = {
   aprobada: { icono: 'checkCirculo', texto: '¡Cumplida!', color: palette.esmeraldaOscuro },
-  enviada: { icono: 'espera', texto: `Esperando a ${TUTOR.nombre}`, color: palette.ambarOscuro },
+  enviada: { icono: 'espera', texto: 'Esperando a', color: palette.ambarOscuro }, // + nombre del tutor
 };
 
 /** Fila de actividad: ícono, título, estado y premios debajo (así nunca se salen de la tarjeta). */
 function FilaActividad({ mision: m }: { mision: Mision }) {
-  const e = ESTADO_ACTIVIDAD[m.estado === 'aprobada' ? 'aprobada' : 'enviada'];
+  const { tutor } = useFamilia();
+  const base = ESTADO_ACTIVIDAD[m.estado === 'aprobada' ? 'aprobada' : 'enviada'];
+  const e = m.estado === 'aprobada' ? base : { ...base, texto: `Esperando a ${tutor.nombre}` };
   return (
     <View
       style={styles.actividad}

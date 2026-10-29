@@ -8,7 +8,7 @@ import { useAviso } from '@/components/ui/Aviso';
 import { EncabezadoTutor, IndicadorModoTutor, SegmentosTutor } from '@/components/tutor/Comunes';
 import { TarjetaMisionTutor } from '@/components/tutor/TarjetaMisionTutor';
 import { useFamilia } from '@/lib/familia';
-import { TUTOR } from '@/lib/datos';
+
 import { palette, radius, space, textTutor, touch } from '@/theme/tokens';
 
 type Filtro = 'pendientes' | 'aprobadas' | 'todas';
@@ -21,7 +21,7 @@ type Filtro = 'pendientes' | 'aprobadas' | 'todas';
 export default function Validar() {
   const router = useRouter();
   const aviso = useAviso();
-  const { ninos, misiones } = useFamilia();
+  const { ninos, misiones, esEjemplo } = useFamilia();
   const [filtro, setFiltro] = useState<Filtro>('pendientes');
   const [pendienteAyer, setPendienteAyer] = useState(true);
 
@@ -32,7 +32,7 @@ export default function Validar() {
 
   return (
     <Screen scroll conPestanas contenidoStyle={styles.contenido}>
-      <IndicadorModoTutor nombre={TUTOR.nombre} />
+      <IndicadorModoTutor />
 
       <EncabezadoTutor titulo="Por aprobar" bajada="Revisa lo que tus hijos terminaron hoy." />
 
@@ -69,7 +69,8 @@ export default function Validar() {
         )}
 
         {/* Pendiente de ayer: reprogramar o conversar, sin castigo */}
-        {pendienteAyer && (
+        {/* Solo con datos de ejemplo: en la fase 3 se calculará con lo que de verdad quedó pendiente ayer. */}
+        {esEjemplo && pendienteAyer && ninos.mateo && (
           <View style={styles.coral}>
             <View style={styles.coralCabecera}>
               <View style={styles.coralIcono}>

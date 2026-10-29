@@ -12,7 +12,7 @@ import Storage from 'expo-sqlite/kv-store';
 
 const CLAVE = 'guikidd.familia';
 /** Súbela si cambia la forma de los datos guardados: lo antiguo se descarta sin romper la app. */
-const VERSION = 1;
+const VERSION = 2; // 2: se agregó el tutor y la marca de datos de ejemplo
 
 type Guardado<T> = { version: number; guardadoEn: string; datos: T };
 

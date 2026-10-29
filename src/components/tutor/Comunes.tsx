@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { Icono } from '@/components/ui/Icono';
 import { IndicadorModo } from '@/components/ui/IndicadorModo';
 import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
+import { useFamilia } from '@/lib/familia';
 import { palette, radius, space, textTutor, touch } from '@/theme/tokens';
 
 /** Botón de filtro del modo tutor ("Pendientes", "Mateo", "Todos"...). */
@@ -105,7 +106,9 @@ export function EncabezadoTutor({
 }
 
 /** Indicador del Modo Tutor (franja animada al entrar al modo). */
-export function IndicadorModoTutor({ nombre }: { nombre: string }) {
+export function IndicadorModoTutor() {
+  const { tutor } = useFamilia();
+  const nombre = tutor.nombre;
   return <IndicadorModo modo="tutor" titulo="Modo Tutor" detalle={`Panel de ${nombre}`} perfil={nombre} />;
 }
 

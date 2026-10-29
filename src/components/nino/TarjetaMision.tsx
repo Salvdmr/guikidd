@@ -2,7 +2,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Pastilla } from '@/components/nino/Pastilla';
 import { Icono, NombreIcono } from '@/components/ui/Icono';
 import { leerEnVoz } from '@/lib/audioguia';
-import { EstadoMision, Mision, TUTOR } from '@/lib/datos';
+import { useFamilia } from '@/lib/familia';
+import {EstadoMision, Mision } from '@/lib/datos';
 import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 
 type Props = { mision: Mision; onAbrir: () => void };
@@ -31,7 +32,7 @@ const ESTADOS: Record<
   },
   enviada: {
     icono: 'espera',
-    texto: `Esperando a ${TUTOR.nombre}`,
+    texto: 'Esperando a', // + nombre del tutor (se completa en la tarjeta)
     fondo: palette.ambarClaro,
     color: palette.ambarOscuro,
     accion: 'Ver',
@@ -53,7 +54,9 @@ const ESTADOS: Record<
  * El estado aparece una sola vez y sin emojis, para no recargar la tarjeta.
  */
 export function TarjetaMision({ mision: m, onAbrir }: Props) {
-  const e = ESTADOS[m.estado];
+  const { tutor } = useFamilia();
+  const base = ESTADOS[m.estado];
+  const e = m.estado === 'enviada' ? { ...base, texto: `Esperando a ${tutor.nombre}` } : base;
 
   return (
     <View style={styles.tarjeta}>

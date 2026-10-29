@@ -11,14 +11,14 @@ import { Pastilla } from '@/components/nino/Pastilla';
 import { avanceMision, useFamilia } from '@/lib/familia';
 import { detenerVoz, leerEnVoz } from '@/lib/audioguia';
 import { anunciar } from '@/lib/anunciar';
-import { EstadoMision, Mision, TUTOR } from '@/lib/datos';
+import {EstadoMision, Mision } from '@/lib/datos';
 import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 
 /** Estado de la misión: ícono + texto corto (no solo color, WCAG 1.4.1). Mismos textos que las tarjetas. */
 const ESTADOS: Record<EstadoMision, { icono: NombreIcono; texto: string; fondo: string; color: string }> = {
   disponible: { icono: 'nuevo', texto: 'Por empezar', fondo: palette.lilaClaro, color: palette.lilaOscuro },
   en_curso: { icono: 'play', texto: 'La estás haciendo', fondo: palette.lilaClaro, color: palette.lilaOscuro },
-  enviada: { icono: 'espera', texto: `Esperando a ${TUTOR.nombre}`, fondo: palette.ambarClaro, color: palette.ambarOscuro },
+  enviada: { icono: 'espera', texto: 'Esperando a', fondo: palette.ambarClaro, color: palette.ambarOscuro }, // + nombre del tutor
   aprobada: { icono: 'checkCirculo', texto: '¡Cumplida!', fondo: palette.esmeraldaClaro, color: palette.esmeraldaOscuro },
 };
 
@@ -30,14 +30,14 @@ const ESTADOS: Record<EstadoMision, { icono: NombreIcono; texto: string; fondo: 
  */
 export function DetalleMision({ mision: m }: { mision: Mision }) {
   const router = useRouter();
-  const { enviar } = useFamilia();
+  const { tutor, enviar } = useFamilia();
   const [enviadaVisible, setEnviadaVisible] = useState(false);
   const avance = avanceMision(m);
   const enviada = m.estado === 'enviada';
   const aprobada = m.estado === 'aprobada';
   const bloqueada = enviada || aprobada;
   const indiceActual = m.pasos.findIndex((p) => !p.hecho);
-  const e = ESTADOS[m.estado];
+  const e = m.estado === 'enviada' ? { ...ESTADOS.enviada, texto: `Esperando a ${tutor.nombre}` } : ESTADOS[m.estado];
 
   // Si el niño sale de la misión, la voz se calla.
   useEffect(() => () => detenerVoz(), [m.id]);
@@ -46,7 +46,7 @@ export function DetalleMision({ mision: m }: { mision: Mision }) {
     enviar({ tipo: 'enviarMision', misionId: m.id });
     setEnviadaVisible(true);
     // Mensaje de estado para VoiceOver (WCAG 4.1.3).
-    anunciar(`¡Listo! Tu misión se envió a ${TUTOR.nombre}. Cuando la apruebe, ganas ${m.xp} XP y ${m.minutos} minutos.`);
+    anunciar(`¡Listo! Tu misión se envió a ${tutor.nombre}. Cuando la apruebe, ganas ${m.xp} XP y ${m.minutos} minutos.`);
   };
 
   const deshacer = () => {
@@ -175,9 +175,9 @@ export function DetalleMision({ mision: m }: { mision: Mision }) {
         <View style={[styles.aviso, { backgroundColor: palette.ambarFondo, borderColor: palette.ambarSuave }]}>
           <View style={styles.avisoCabecera}>
             <Icono nombre="espera" color={palette.ambarOscuro} tamano={18} />
-            <Text style={[textNino.h3, { color: palette.ambarProfundo }]}>Esperando a {TUTOR.nombre}</Text>
+            <Text style={[textNino.h3, { color: palette.ambarProfundo }]}>Esperando a {tutor.nombre}</Text>
           </View>
-          <Text style={[textNino.cuerpo, { color: palette.tintaSuave }]}>Cuando {TUTOR.nombre} la apruebe, ganas:</Text>
+          <Text style={[textNino.cuerpo, { color: palette.tintaSuave }]}>Cuando {tutor.nombre} la apruebe, ganas:</Text>
           <View style={styles.premiosIzquierda}>
             <Pastilla tipo="xp" texto={`+${m.xp} XP`} />
             <Pastilla tipo="minutos" texto={`+${m.minutos} min`} />
@@ -188,7 +188,7 @@ export function DetalleMision({ mision: m }: { mision: Mision }) {
             style={({ pressed }) => [styles.boton, styles.botonBorde, styles.botonAncho, pressed && { opacity: 0.85 }]}
             accessibilityRole="button"
             accessibilityLabel="Deshacer envío"
-            accessibilityHint={`La misión vuelve a tu lista para que sigas. Solo antes de que ${TUTOR.nombre} la revise.`}
+            accessibilityHint={`La misión vuelve a tu lista para que sigas. Solo antes de que ${tutor.nombre} la revise.`}
           >
             <Icono nombre="deshacer" color={palette.lilaOscuro} tamano={16} />
             <Text style={[textNino.boton, { color: palette.lilaOscuro }]}>Deshacer envío</Text>
@@ -200,7 +200,7 @@ export function DetalleMision({ mision: m }: { mision: Mision }) {
             <Icono nombre="checkCirculo" color={palette.esmeraldaOscuro} tamano={18} />
             <Text style={[textNino.h3, { color: palette.esmeraldaOscuro }]}>¡Misión cumplida!</Text>
           </View>
-          <Text style={[textNino.cuerpo, { color: palette.tintaSuave }]}>{TUTOR.nombre} la aprobó. Ya sumaste:</Text>
+          <Text style={[textNino.cuerpo, { color: palette.tintaSuave }]}>{tutor.nombre} la aprobó. Ya sumaste:</Text>
           <View style={styles.premiosIzquierda}>
             <Pastilla tipo="xp" texto={`+${m.xp} XP`} />
             <Pastilla tipo="minutos" texto={`+${m.minutos} min`} />
@@ -212,7 +212,7 @@ export function DetalleMision({ mision: m }: { mision: Mision }) {
           style={({ pressed }) => [styles.boton, styles.botonRelleno, styles.botonAncho, styles.botonGrande, pressed && { opacity: 0.85 }]}
           accessibilityRole="button"
           accessibilityLabel="Marcar como listo"
-          accessibilityHint={`Envía la misión a ${TUTOR.nombre} para que la revise`}
+          accessibilityHint={`Envía la misión a ${tutor.nombre} para que la revise`}
         >
           <Icono nombre="checkCirculo" color={palette.blanco} tamano={18} />
           <Text style={[textNino.boton, { color: palette.blanco }]}>Marcar como listo</Text>
@@ -253,6 +253,7 @@ function VentanaEnviada({
   onVolver: () => void;
   onDeshacer: () => void;
 }) {
+  const { tutor } = useFamilia();
   return (
     <Ventana visible={visible} onCerrar={onCerrar}>
       <View style={styles.ventana}>
@@ -260,19 +261,19 @@ function VentanaEnviada({
           <Icono nombre="check" color={palette.blanco} tamano={28} />
         </View>
         <Text style={[textNino.h1, styles.centro, { color: palette.tinta }]} accessibilityRole="header">
-          ¡Listo! Se la enviaste a {TUTOR.nombre}
+          ¡Listo! Se la enviaste a {tutor.nombre}
         </Text>
         <Text style={[textNino.cuerpo, styles.centro, { color: palette.tintaSuave }]}>
-          {TUTOR.nombre} va a revisar <Text style={{ fontFamily: textNino.cuerpoBold.fontFamily }}>"{m.titulo}"</Text>.
+          {tutor.nombre} va a revisar <Text style={{ fontFamily: textNino.cuerpoBold.fontFamily }}>"{m.titulo}"</Text>.
           Mientras tanto, puedes elegir otra aventura.
         </Text>
 
         <View
           style={styles.recompensa}
           accessible
-          accessibilityLabel={`Cuando ${TUTOR.nombre} la apruebe, ganas ${m.xp} XP y ${m.minutos} minutos`}
+          accessibilityLabel={`Cuando ${tutor.nombre} la apruebe, ganas ${m.xp} XP y ${m.minutos} minutos`}
         >
-          <Text style={[textNino.cuerpo, { color: palette.tintaSuave }]}>Cuando {TUTOR.nombre} la apruebe, ganas:</Text>
+          <Text style={[textNino.cuerpo, { color: palette.tintaSuave }]}>Cuando {tutor.nombre} la apruebe, ganas:</Text>
           <View style={styles.premios}>
             <Pastilla tipo="xp" texto={`+${m.xp} XP`} />
             <Pastilla tipo="minutos" texto={`+${m.minutos} min`} />

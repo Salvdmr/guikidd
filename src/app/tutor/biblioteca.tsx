@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { Screen } from '@/components/ui/Screen';
 import { Icono } from '@/components/ui/Icono';
 import { EncabezadoTutor, EtiquetaTutor, IndicadorModoTutor } from '@/components/tutor/Comunes';
-import { PLANTILLAS, Plantilla, TUTOR } from '@/lib/datos';
+import {PLANTILLAS, Plantilla } from '@/lib/datos';
 import { palette, radius, sombra, space, textTutor } from '@/theme/tokens';
 
 /**
@@ -28,7 +28,7 @@ export default function Biblioteca() {
 
   return (
     <Screen scroll conPestanas contenidoStyle={styles.contenido}>
-      <IndicadorModoTutor nombre={TUTOR.nombre} />
+      <IndicadorModoTutor />
 
       <EncabezadoTutor titulo="Biblioteca de misiones" bajada="Elige una sugerida o crea una a medida." />
 

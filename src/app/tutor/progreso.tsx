@@ -6,7 +6,7 @@ import { CifraResumen, EncabezadoTutor, EtiquetaTutor, IndicadorModoTutor, Segme
 import { Icono } from '@/components/ui/Icono';
 import { GraficoSemana } from '@/components/tutor/GraficoSemana';
 import { useFamilia } from '@/lib/familia';
-import { SEMANA, TUTOR } from '@/lib/datos';
+import {SEMANA } from '@/lib/datos';
 import { palette, radius, sombra, space, textTutor } from '@/theme/tokens';
 
 
@@ -21,7 +21,7 @@ export default function Progreso() {
 
   return (
     <Screen scroll conPestanas contenidoStyle={styles.contenido}>
-      <IndicadorModoTutor nombre={TUTOR.nombre} />
+      <IndicadorModoTutor />
 
       <EncabezadoTutor titulo="Progreso semanal" bajada="Cómo va el equilibrio de cada hijo." />
 

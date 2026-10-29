@@ -10,10 +10,18 @@ import { guardar, leerGuardado } from '@/lib/almacen';
  * Fase 3: este estado se sincronizará con Supabase.
  */
 
+export type Tutor = { nombre: string };
+
+/** Datos nuevos de un hijo o hija (registro y "Agregar hijo"). */
+export type NinoNuevo = { nombre: string; edad: number; avatar: string };
+
 type Estado = {
+  tutor: Tutor;
   ninos: Record<string, Nino>;
   misiones: Mision[];
   ninoActivoId: string;
+  /** true mientras se usan los datos de ejemplo del prototipo (no una familia creada en el registro). */
+  esEjemplo: boolean;
 };
 
 /** Misión que el tutor está configurando antes de asignarla (pantalla Configurar). */
@@ -40,11 +48,26 @@ type Accion =
   | { tipo: 'reprogramarMision'; misionId: number }
   | { tipo: 'canjearMinutos'; ninoId: string; minutos: number }
   | { tipo: 'asignarMision'; borrador: Borrador }
-  | { tipo: 'restablecer' };
+  | { tipo: 'restablecer' }
+  | { tipo: 'crearFamilia'; tutorNombre: string; nino: NinoNuevo }
+  | { tipo: 'agregarNino'; nino: NinoNuevo };
 
 /** Datos de ejemplo del prototipo: con ellos parte la app si no hay nada guardado. */
 function estadoDeEjemplo(): Estado {
-  return { ninos: NINOS, misiones: MISIONES, ninoActivoId: 'mateo' };
+  return { tutor: { nombre: 'Ana' }, ninos: NINOS, misiones: MISIONES, ninoActivoId: 'mateo', esEjemplo: true };
+}
+
+/** Crea el perfil de un niño o niña que recién parte: sin XP, sin minutos y sin racha. */
+function crearNino(n: NinoNuevo): Nino {
+  return {
+    id: `n${Date.now()}${Math.floor(Math.random() * 1000)}`,
+    nombre: n.nombre.trim(),
+    edad: n.edad,
+    avatar: n.avatar,
+    xp: 0,
+    minutos: 0,
+    rachaDias: 0,
+  };
 }
 
 /** Revisa que lo leído del teléfono tenga la forma correcta antes de usarlo. */
@@ -52,6 +75,9 @@ function esEstadoValido(datos: unknown): datos is Estado {
   if (!datos || typeof datos !== 'object') return false;
   const d = datos as Partial<Estado>;
   return (
+    !!d.tutor &&
+    typeof d.tutor.nombre === 'string' &&
+    typeof d.esEjemplo === 'boolean' &&
     !!d.ninos &&
     typeof d.ninos === 'object' &&
     Array.isArray(d.misiones) &&
@@ -74,6 +100,23 @@ function reducir(estado: Estado, accion: Accion): Estado {
     case 'restablecer':
       // Vuelve a los datos de ejemplo (útil antes de una presentación). Lo guardado se reemplaza.
       return estadoDeEjemplo();
+
+    case 'crearFamilia': {
+      // El registro reemplaza los datos de ejemplo por la familia real: tutor y primer hijo, sin misiones.
+      const nino = crearNino(accion.nino);
+      return {
+        tutor: { nombre: accion.tutorNombre.trim() },
+        ninos: { [nino.id]: nino },
+        misiones: [],
+        ninoActivoId: nino.id,
+        esEjemplo: false,
+      };
+    }
+
+    case 'agregarNino': {
+      const nino = crearNino(accion.nino);
+      return { ...estado, ninos: { ...estado.ninos, [nino.id]: nino } };
+    }
 
     case 'elegirNino':
       return { ...estado, ninoActivoId: accion.ninoId };
@@ -201,7 +244,7 @@ export function FamiliaProvider({ children }: { children: ReactNode }) {
     const misionesDe = (ninoId: string) => estado.misiones.filter((m) => m.ninoId === ninoId);
     return {
       ...estado,
-      ninoActivo: estado.ninos[estado.ninoActivoId] ?? NINOS.mateo,
+      ninoActivo: estado.ninos[estado.ninoActivoId] ?? Object.values(estado.ninos)[0],
       misionesDe,
       misionActivaDe: (ninoId) => {
         const lista = misionesDe(ninoId);

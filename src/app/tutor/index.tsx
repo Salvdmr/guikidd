@@ -10,14 +10,15 @@ import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
 import { Ventana } from '@/components/ui/Ventana';
 import { useAviso } from '@/components/ui/Aviso';
 import { useFamilia } from '@/lib/familia';
+import { borrarPin } from '@/lib/pin';
 import { useReducedMotion } from '@/lib/useReducedMotion';
-import { TUTOR } from '@/lib/datos';
+
 import { palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens';
 
 /** Pantalla 7 — Inicio del tutor: resumen del día y aprobación con un toque. */
 export default function InicioTutor() {
   const router = useRouter();
-  const { ninos, misiones, misionesDe, enviar } = useFamilia();
+  const { tutor, ninos, misiones, misionesDe, enviar } = useFamilia();
   const aviso = useAviso();
   // Confirmación antes de borrar el progreso (acción que no se puede deshacer, WCAG 3.3.4).
   const [confirmarRestablecer, setConfirmarRestablecer] = useState(false);
@@ -44,11 +45,11 @@ export default function InicioTutor() {
 
   return (
     <Screen scroll conPestanas contenidoStyle={styles.contenido}>
-      <IndicadorModoTutor nombre={TUTOR.nombre} />
+      <IndicadorModoTutor />
 
       <EncabezadoTutor
-        titulo={`¡Hola, ${TUTOR.nombre}! 👋`}
-        tituloAccesible={`¡Hola, ${TUTOR.nombre}!`}
+        titulo={`¡Hola, ${tutor.nombre}! 👋`}
+        tituloAccesible={`¡Hola, ${tutor.nombre}!`}
         bajada="¿Qué hábitos gestionamos hoy?"
         accion={
           pendientes > 0 ? (
@@ -124,6 +125,17 @@ export default function InicioTutor() {
             onAlternar={() => alternar(n.id)}
           />
         ))}
+
+        {/* Agregar otro hijo o hija a la familia */}
+        <Pressable
+          onPress={() => router.navigate('/tutor/agregar-hijo')}
+          style={({ pressed }) => [styles.agregar, pressed && { backgroundColor: palette.verdeSuave }]}
+          accessibilityRole="button"
+          accessibilityLabel="Agregar hijo o hija"
+        >
+          <Icono nombre="mas" color={palette.verdeOscuro} tamano={16} />
+          <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Agregar hijo o hija</Text>
+        </Pressable>
       </View>
 
       {/* Tip */}
@@ -164,8 +176,8 @@ export default function InicioTutor() {
             ¿Volver a los datos de ejemplo?
           </Text>
           <Text style={[textTutor.cuerpo, { color: palette.tintaSuave }]}>
-            Se borrará el progreso guardado en este teléfono: misiones enviadas y aprobadas, minutos ganados y
-            misiones asignadas. No se puede deshacer.
+            Se borrará el progreso guardado en este teléfono: misiones enviadas y aprobadas, minutos ganados,
+            misiones asignadas, tus hijos y tu PIN (vuelve a ser 1234). No se puede deshacer.
           </Text>
           <View style={styles.confirmarAcciones}>
             <Pressable
@@ -178,6 +190,7 @@ export default function InicioTutor() {
             <Pressable
               onPress={() => {
                 enviar({ tipo: 'restablecer' });
+                borrarPin(); // Vuelve el PIN de ejemplo (1234).
                 setConfirmarRestablecer(false);
                 aviso('↩️', 'Listo: volviste a los datos de ejemplo.');
               }}
@@ -261,6 +274,18 @@ const styles = StyleSheet.create({
     backgroundColor: palette.verdeOscuro,
     ...sombra,
     shadowOpacity: 0.2,
+  },
+  agregar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+    minHeight: touch.min + 4,
+    borderRadius: 24,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: palette.verdeOscuro,
+    backgroundColor: palette.verdeClaro,
   },
   restablecer: {
     alignSelf: 'center',

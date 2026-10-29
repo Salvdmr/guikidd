@@ -7,12 +7,16 @@ import { TextField } from '@/components/ui/TextField';
 import { OptionGroup } from '@/components/ui/OptionGroup';
 import { Icono } from '@/components/ui/Icono';
 import { EncabezadoTutor, SeccionTutor } from '@/components/tutor/Comunes';
+import { SelectorAvatar } from '@/components/ui/SelectorAvatar';
+import { useFamilia } from '@/lib/familia';
+import { esPinValido, guardarPin } from '@/lib/pin';
+import { useSesionTutor } from '@/lib/sesionTutor';
 import { anunciar } from '@/lib/anunciar';
 import { palette, radius, space, textTutor, touch } from '@/theme/tokens';
 
 const EDADES = [6, 7, 8, 9, 10, 11, 12].map((n) => ({ valor: n, etiqueta: String(n) }));
 
-type Errores = Partial<Record<'nombre' | 'correo' | 'hijo' | 'edad' | 'contrasena', string>>;
+type Errores = Partial<Record<'nombre' | 'correo' | 'hijo' | 'edad' | 'avatar' | 'contrasena' | 'pin' | 'pin2', string>>;
 
 /**
  * Pantalla "Crea tu perfil familiar" (registro del tutor y su primer hijo/a).
@@ -22,18 +26,24 @@ type Errores = Partial<Record<'nombre' | 'correo' | 'hijo' | 'edad' | 'contrasen
  */
 export default function Registro() {
   const router = useRouter();
+  const { esEjemplo, enviar } = useFamilia();
+  const { desbloquear } = useSesionTutor();
 
   const [nombre, setNombre] = useState('');
   const [correo, setCorreo] = useState('');
   const [hijo, setHijo] = useState('');
   const [edad, setEdad] = useState<number | null>(null);
+  const [avatar, setAvatar] = useState<string | null>(null);
   const [contrasena, setContrasena] = useState('');
+  const [pin, setPin] = useState('');
+  const [pin2, setPin2] = useState('');
   const [errores, setErrores] = useState<Errores>({});
   const [enviando, setEnviando] = useState(false);
 
   const refCorreo = useRef<TextInputInstance>(null);
   const refContrasena = useRef<TextInputInstance>(null);
   const refHijo = useRef<TextInputInstance>(null);
+  const refPin2 = useRef<TextInputInstance>(null);
 
   const validar = (): Errores => {
     const e: Errores = {};
@@ -43,10 +53,13 @@ export default function Registro() {
     if (contrasena.length < 8) e.contrasena = 'Usa al menos 8 caracteres.';
     if (hijo.trim().length < 2) e.hijo = 'Escribe el nombre de tu hijo o hija.';
     if (edad === null) e.edad = 'Elige la edad.';
+    if (avatar === null) e.avatar = 'Elige un avatar.';
+    if (!esPinValido(pin)) e.pin = 'El PIN son 4 números, por ejemplo 2580.';
+    else if (pin2 !== pin) e.pin2 = 'Los dos PIN no son iguales. Escríbelo de nuevo.';
     return e;
   };
 
-  const crearPerfil = () => {
+  const crearPerfil = async () => {
     const e = validar();
     setErrores(e);
     const cantidad = Object.keys(e).length;
@@ -56,12 +69,22 @@ export default function Registro() {
       return;
     }
 
-    // Fase 3: aquí se creará la cuenta en Supabase. Por ahora simulamos una espera corta.
+    // Crea la familia en este teléfono (reemplaza los datos de ejemplo) y guarda el PIN cifrado.
+    // Fase 3: aquí también se creará la cuenta en Supabase con el correo y la contraseña.
     setEnviando(true);
-    setTimeout(() => {
+    try {
+      await guardarPin(pin);
+      enviar({ tipo: 'crearFamilia', tutorNombre: nombre, nino: { nombre: hijo, edad: edad as number, avatar: avatar as string } });
+      // Quien acaba de crear el PIN es el adulto: entra al Modo Tutor sin volver a escribirlo.
+      desbloquear();
+      anunciar(`¡Listo, ${nombre.trim()}! Tu familia quedó creada.`);
+      router.replace('/tutor');
+    } catch {
+      anunciar('No pudimos guardar tu PIN. Inténtalo de nuevo.');
+      setErrores({ pin: 'No pudimos guardar tu PIN. Inténtalo de nuevo.' });
+    } finally {
       setEnviando(false);
-      router.replace({ pathname: '/tutor', params: { nombre: nombre.trim(), hijo: hijo.trim() } });
-    }, 600);
+    }
   };
 
   const limpiar = (campo: keyof Errores) =>
@@ -71,7 +94,11 @@ export default function Registro() {
     <Screen scroll contenidoStyle={styles.contenido}>
       <EncabezadoTutor
         titulo="Crea tu perfil familiar"
-        bajada="Con esto empiezas a usar Guikidd en casa."
+        bajada={
+          esEjemplo
+            ? 'Con esto empiezas a usar Guikidd en casa.'
+            : 'Ya hay una familia en este teléfono: crear otra la reemplaza.'
+        }
         volver={{ texto: 'Inicio', onPress: () => router.back() }}
         mostrarModoNino={false}
       />
@@ -156,6 +183,59 @@ export default function Registro() {
             limpiar('edad');
           }}
           error={errores.edad}
+        />
+        <SelectorAvatar
+          valor={avatar}
+          onCambiar={(a) => {
+            setAvatar(a);
+            limpiar('avatar');
+          }}
+          error={errores.avatar}
+        />
+      </SeccionTutor>
+
+      {/* 3. PIN del Modo Tutor: para que solo el adulto pueda aprobar misiones y cambiar ajustes */}
+      <SeccionTutor
+        numero={3}
+        titulo="PIN del Modo Tutor"
+        bajada="4 números que solo tú sabrás. Se pide para entrar al Modo Tutor."
+      >
+        <TextField
+          etiqueta="Crea tu PIN"
+          obligatorio
+          esContrasena
+          value={pin}
+          onChangeText={(t) => {
+            setPin(t.replace(/\D/g, '').slice(0, 4));
+            limpiar('pin');
+          }}
+          error={errores.pin}
+          keyboardType="number-pad"
+          maxLength={4}
+          textContentType="none"
+          autoComplete="off"
+          returnKeyType="next"
+          onSubmitEditing={() => refPin2.current?.focus()}
+          placeholder="4 números"
+        />
+        <TextField
+          ref={refPin2}
+          etiqueta="Repite tu PIN"
+          obligatorio
+          esContrasena
+          value={pin2}
+          onChangeText={(t) => {
+            setPin2(t.replace(/\D/g, '').slice(0, 4));
+            limpiar('pin2');
+          }}
+          error={errores.pin2}
+          keyboardType="number-pad"
+          maxLength={4}
+          textContentType="none"
+          autoComplete="off"
+          returnKeyType="done"
+          onSubmitEditing={crearPerfil}
+          placeholder="4 números"
         />
       </SeccionTutor>
 

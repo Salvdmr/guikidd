@@ -9,7 +9,7 @@ import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
 import { ResumenNivel } from '@/components/nino/ResumenNivel';
 import { useFamilia } from '@/lib/familia';
 import { anunciar } from '@/lib/anunciar';
-import { TUTOR } from '@/lib/datos';
+
 import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 
 /**
@@ -21,7 +21,7 @@ import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens'
 export default function Celebracion() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { misiones, ninoActivo: nino } = useFamilia();
+  const { tutor, misiones, ninoActivo: nino } = useFamilia();
   const m = misiones.find((x) => String(x.id) === id);
 
   // Anuncia el premio al llegar (WCAG 4.1.3). Va antes del "return" porque los hooks no pueden ser condicionales.
@@ -30,7 +30,7 @@ export default function Celebracion() {
     anunciar(
       m.estado === 'aprobada'
         ? `¡Misión cumplida! Ganaste ${m.xp} XP y ${m.minutos} minutos de tiempo libre.`
-        : `Cuando ${TUTOR.nombre} apruebe tu misión, ganarás ${m.xp} XP y ${m.minutos} minutos.`,
+        : `Cuando ${tutor.nombre} apruebe tu misión, ganarás ${m.xp} XP y ${m.minutos} minutos.`,
     );
   }, [m?.id, m?.estado]);
 
@@ -69,7 +69,7 @@ export default function Celebracion() {
               {aprobada ? '¡Misión cumplida!' : '¡Muy bien!'}
             </Text>
             <Text style={[textNino.cuerpo, styles.textoCentro, { color: palette.tintaSuave }]}>
-              {aprobada ? `${TUTOR.nombre} aprobó ` : `Cuando ${TUTOR.nombre} apruebe `}
+              {aprobada ? `${tutor.nombre} aprobó ` : `Cuando ${tutor.nombre} apruebe `}
               <Text style={{ fontFamily: textNino.cuerpoBold.fontFamily, color: palette.tinta }}>"{m.titulo}"</Text>
               {aprobada ? '.' : ', esto es lo que ganas.'}
             </Text>
@@ -87,7 +87,7 @@ export default function Celebracion() {
           <Text style={[textNino.cuerpo, styles.textoCentro, { color: palette.tintaSuave }]}>
             {aprobada
               ? 'Úsalos en tus juegos y videos favoritos cuando quieras.'
-              : `Te avisaremos cuando ${TUTOR.nombre} la apruebe.`}
+              : `Te avisaremos cuando ${tutor.nombre} la apruebe.`}
           </Text>
 
           {/* Nivel: el mismo resumen que en Misiones y Premios */}

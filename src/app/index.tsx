@@ -7,6 +7,7 @@ import { Logo } from '@/components/brand/Logo';
 import { reiniciarIndicadorModo } from '@/components/ui/IndicadorModo';
 import { useAbrirSelectorNino } from '@/components/nino/SelectorNino';
 import { useFamilia } from '@/lib/familia';
+import { useSesionTutor } from '@/lib/sesionTutor';
 import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 
 /** Pantalla 1 — Iniciar sesión: ¿quién está usando el dispositivo hoy? */
@@ -16,7 +17,13 @@ export default function Inicio() {
   const { ninos, enviar } = useFamilia();
 
   // Cada vez que se vuelve al Inicio, el indicador del próximo modo se anima de nuevo.
-  useFocusEffect(useCallback(() => reiniciarIndicadorModo(), []));
+  const { bloquear } = useSesionTutor();
+  useFocusEffect(
+    useCallback(() => {
+      reiniciarIndicadorModo();
+      bloquear(); // Al volver al Inicio, el Modo Tutor queda bloqueado.
+    }, [bloquear]),
+  );
 
   // El saludo lo da el indicador del Modo Niño (animado y anunciado a VoiceOver).
   const entrarComo = (id: string) => {
@@ -39,7 +46,7 @@ export default function Inicio() {
 
       <TarjetaRol
         icono="🚀"
-        insignia="3 Perfiles"
+        insignia={`${Object.keys(ninos).length} ${Object.keys(ninos).length === 1 ? 'perfil' : 'perfiles'}`}
         titulo="¡Soy Niño!"
         descripcion="Explora tus aventuras diarias"
         pie="¡A jugar y ganar tiempo libre!"
@@ -212,9 +219,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginBottom: space.xs,
   },
-  ninos: { flexDirection: 'row', gap: space.sm },
+  // Con más de 3 niños, los botones pasan a otra fila (nunca se achican bajo 96 px).
+  ninos: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   nino: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: 96,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,

@@ -5,7 +5,7 @@ import { Ventana } from '@/components/ui/Ventana';
 import { Icono } from '@/components/ui/Icono';
 import { useFamilia } from '@/lib/familia';
 import { calcularNivel } from '@/lib/progreso';
-import { TUTOR } from '@/lib/datos';
+
 import { palette, radius, space, textNino, touch } from '@/theme/tokens';
 
 /**
@@ -33,7 +33,7 @@ export function SelectorNinoProvider({ children }: { children: ReactNode }) {
 
 function SelectorNino({ visible, onCerrar }: { visible: boolean; onCerrar: () => void }) {
   const router = useRouter();
-  const { ninos, ninoActivoId, misionesDe, enviar } = useFamilia();
+  const { tutor, ninos, ninoActivoId, misionesDe, enviar } = useFamilia();
 
   const lista = useMemo(() => Object.values(ninos), [ninos]);
 
@@ -64,7 +64,7 @@ function SelectorNino({ visible, onCerrar }: { visible: boolean; onCerrar: () =>
         </Pressable>
       </View>
       <Text style={[textNino.etiqueta, styles.descripcion]}>
-        Cada niño tiene sus propias misiones sincronizadas con {TUTOR.nombre}, sus minutos ganados y su
+        Cada niño tiene sus propias misiones sincronizadas con {tutor.nombre}, sus minutos ganados y su
         propio nivel de aventura:
       </Text>
 
@@ -96,7 +96,7 @@ function SelectorNino({ visible, onCerrar }: { visible: boolean; onCerrar: () =>
                   Nivel {nivel} • <Text style={{ color: palette.ambarMedio }}>⏱️ {n.minutos} min</Text>
                 </Text>
                 <Text style={[textNino.mini, { color: palette.gris }]}>
-                  {misiones.length} misiones • {enCurso} en curso • {esperando} esperando a {TUTOR.nombre}
+                  {misiones.length} misiones • {enCurso} en curso • {esperando} esperando a {tutor.nombre}
                 </Text>
               </View>
               {elegido ? (

@@ -7,7 +7,7 @@ import { Ventana } from '@/components/ui/Ventana';
 import { useAviso } from '@/components/ui/Aviso';
 import { EncabezadoTutor, EtiquetaTutor, IndicadorModoTutor, SeccionTutor, SegmentosTutor } from '@/components/tutor/Comunes';
 import { Borrador, useFamilia } from '@/lib/familia';
-import { PLANTILLAS, TUTOR } from '@/lib/datos';
+import {PLANTILLAS } from '@/lib/datos';
 import { colors, palette, radius, space, textTutor, touch } from '@/theme/tokens';
 
 const DIAS = ['L', 'M', 'Mi', 'J', 'V', 'S', 'D'];
@@ -71,7 +71,7 @@ export default function Configurar() {
 
   return (
     <Screen scroll conPestanas contenidoStyle={styles.contenido}>
-      <IndicadorModoTutor nombre={TUTOR.nombre} />
+      <IndicadorModoTutor />
 
       <EncabezadoTutor
         titulo="Asignar misión"

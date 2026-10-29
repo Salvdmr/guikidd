@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { Tabs } from 'expo-router';
+import { useSesionTutor } from '@/lib/sesionTutor';
 import { Icono } from '@/components/ui/Icono';
 import { useAbrirSelectorNino } from '@/components/nino/SelectorNino';
 import { fonts, palette } from '@/theme/tokens';
@@ -6,6 +8,9 @@ import { fonts, palette } from '@/theme/tokens';
 /** Modo niño: barra inferior Misiones · En curso · Premios · Perfil (igual que el prototipo). */
 export default function LayoutNino() {
   const abrirSelector = useAbrirSelectorNino();
+  const { bloquear } = useSesionTutor();
+  // Al entrar al Modo Niño, el Modo Tutor queda bloqueado (si el niño vuelve, se pide el PIN).
+  useEffect(() => bloquear(), [bloquear]);
 
   return (
     <Tabs

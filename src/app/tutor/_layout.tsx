@@ -1,4 +1,5 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
+import { useSesionTutor } from '@/lib/sesionTutor';
 import { Icono } from '@/components/ui/Icono';
 import { useFamilia } from '@/lib/familia';
 import { fonts, palette } from '@/theme/tokens';
@@ -7,6 +8,10 @@ import { fonts, palette } from '@/theme/tokens';
 export default function LayoutTutor() {
   const { misiones } = useFamilia();
   const pendientes = misiones.filter((m) => m.estado === 'enviada').length;
+  const { desbloqueado } = useSesionTutor();
+
+  // Candado: sin PIN no se entra a ninguna pantalla del tutor, venga de donde venga.
+  if (!desbloqueado) return <Redirect href="/pin" />;
 
   return (
     <Tabs
@@ -53,6 +58,7 @@ export default function LayoutTutor() {
       />
       {/* Se llega desde la Biblioteca. */}
       <Tabs.Screen name="configurar" options={{ href: null }} />
+      <Tabs.Screen name="agregar-hijo" options={{ href: null }} />
     </Tabs>
   );
 }

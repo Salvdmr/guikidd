@@ -13,6 +13,7 @@ import { DMSans_400Regular } from '@expo-google-fonts/dm-sans/400Regular';
 import { DMSans_500Medium } from '@expo-google-fonts/dm-sans/500Medium';
 import { DMSans_700Bold } from '@expo-google-fonts/dm-sans/700Bold';
 import { FamiliaProvider } from '@/lib/familia';
+import { SesionTutorProvider } from '@/lib/sesionTutor';
 import { AvisoProvider } from '@/components/ui/Aviso';
 import { SelectorNinoProvider } from '@/components/nino/SelectorNino';
 import { NotificacionModoProvider } from '@/components/ui/IndicadorModo';
@@ -42,6 +43,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <FamiliaProvider>
+        <SesionTutorProvider>
         <AvisoProvider>
           <NotificacionModoProvider>
             <SelectorNinoProvider>
@@ -56,6 +58,7 @@ export default function RootLayout() {
             </SelectorNinoProvider>
           </NotificacionModoProvider>
         </AvisoProvider>
+        </SesionTutorProvider>
       </FamiliaProvider>
     </SafeAreaProvider>
   );
