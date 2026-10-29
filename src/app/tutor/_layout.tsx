@@ -56,8 +56,6 @@ export default function LayoutTutor() {
           tabBarIcon: ({ color }) => <Icono nombre="biblioteca" color={color} tamano={22} />,
         }}
       />
-      {/* Se llega desde la Biblioteca. */}
-      <Tabs.Screen name="configurar" options={{ href: null }} />
     </Tabs>
   );
 }

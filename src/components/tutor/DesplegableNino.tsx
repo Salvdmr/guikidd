@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Icono } from '@/components/ui/Icono';
 import { TarjetaMisionTutor } from '@/components/tutor/TarjetaMisionTutor';
 import { useReducedMotion } from '@/lib/useReducedMotion';
@@ -29,6 +30,7 @@ type Props = {
  */
 export function DesplegableNino({ nino, misiones, abierto, onAlternar }: Props) {
   const reducido = useReducedMotion();
+  const router = useRouter();
   const giro = useRef(new Animated.Value(abierto ? 1 : 0)).current;
   const presion = useRef(new Animated.Value(1)).current;
 
@@ -128,6 +130,17 @@ export function DesplegableNino({ nino, misiones, abierto, onAlternar }: Props) 
               </AparecerEscalonado>
             ))
           )}
+
+          {/* Asignar una misión a este niño: abre "Nueva misión" con él ya elegido */}
+          <Pressable
+            onPress={() => router.push({ pathname: '/nueva-mision', params: { nino: nino.id } })}
+            style={({ pressed }) => [styles.asignar, pressed && { backgroundColor: palette.verdeSuave }]}
+            accessibilityRole="button"
+            accessibilityLabel={`Asignar una misión a ${nino.nombre}`}
+          >
+            <Icono nombre="mas" color={palette.verdeOscuro} tamano={14} />
+            <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Asignar misión a {nino.nombre}</Text>
+          </Pressable>
         </View>
       )}
     </View>
@@ -215,6 +228,19 @@ const styles = StyleSheet.create({
     backgroundColor: palette.verdeClaro,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  asignar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+    minHeight: touch.min,
+    borderRadius: radius.sm,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: palette.verdeOscuro,
+    backgroundColor: palette.verdeClaro,
+    paddingHorizontal: space.md,
   },
   cuerpo: {
     gap: space.sm + 2,

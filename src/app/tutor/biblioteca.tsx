@@ -4,7 +4,6 @@ import { Screen } from '@/components/ui/Screen';
 import { Icono } from '@/components/ui/Icono';
 import { EncabezadoTutor, EtiquetaTutor, IndicadorModoTutor } from '@/components/tutor/Comunes';
 import {PLANTILLAS, Plantilla } from '@/lib/datos';
-import { elegirPlantilla } from '@/lib/plantillaElegida';
 import { palette, radius, sombra, space, textTutor } from '@/theme/tokens';
 
 /**
@@ -17,11 +16,9 @@ export default function Biblioteca() {
   const { width, fontScale } = useWindowDimensions();
   const columnas = fontScale > 1.25 || width < 340 ? 1 : 2;
 
-  // Guarda qué plantilla se eligió y abre "Asignar misión" sin parámetros de ruta.
-  const configurar = (plantilla: string) => {
-    elegirPlantilla(plantilla === 'nueva' ? null : Number(plantilla));
-    router.navigate('/tutor/configurar');
-  };
+  // Abre "Nueva misión" (pantalla propia, sobre las pestañas) con la plantilla ya cargada.
+  const configurar = (plantilla: string) =>
+    plantilla === 'nueva' ? router.push('/nueva-mision') : router.push({ pathname: '/nueva-mision', params: { plantilla } });
 
   // Agrupa las plantillas en filas: cada fila estira sus tarjetas al mismo alto.
   const filas: { plantilla: Plantilla; indice: number }[][] = [];

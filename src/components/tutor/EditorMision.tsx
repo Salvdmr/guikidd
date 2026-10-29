@@ -19,6 +19,7 @@ const limitar = (n: number) => Math.max(5, Math.min(90, n));
 function borradorDe(m: Mision): Borrador {
   return {
     titulo: m.titulo,
+    subtitulo: m.subtitulo,
     categoria: m.categoria,
     icono: m.icono,
     asignadaA: m.ninoId,

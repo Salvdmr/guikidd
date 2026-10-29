@@ -244,7 +244,13 @@ export function ContadorCompacto(p: {
 }) {
   return (
     <View style={styles.compacto}>
-      <Text style={[textTutor.mini, { color: palette.gris }]}>{p.etiqueta}</Text>
+      {/* Arriba la etiqueta y el valor; abajo los botones: el valor nunca se parte en dos líneas */}
+      <View style={styles.compactoFila}>
+        <Text style={[textTutor.etiqueta, { color: palette.tintaSuave }]}>{p.etiqueta}</Text>
+        <Text style={[textTutor.h3, { color: palette.tinta }]} accessibilityLiveRegion="polite">
+          {p.valor}
+        </Text>
+      </View>
       <View style={styles.compactoFila}>
         <Pressable
           onPress={p.onMenos}
@@ -254,9 +260,6 @@ export function ContadorCompacto(p: {
         >
           <Icono nombre="menos" color={palette.verdeOscuro} tamano={14} />
         </Pressable>
-        <Text style={[textTutor.h3, styles.compactoValor]} accessibilityLiveRegion="polite">
-          {p.valor}
-        </Text>
         <Pressable
           onPress={p.onMas}
           style={({ pressed }) => [styles.compactoBoton, pressed && { backgroundColor: palette.verdeClaro }]}
@@ -353,11 +356,10 @@ const styles = StyleSheet.create({
     padding: space.sm + 2,
   },
   compactoFila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.xs },
-  compactoValor: { color: palette.tinta, flex: 1, textAlign: 'center' },
   compactoBoton: {
-    width: touch.min,
+    flex: 1,
     height: touch.min,
-    borderRadius: touch.min / 2,
+    borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: palette.bordeControl,
     backgroundColor: palette.blanco,

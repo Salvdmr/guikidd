@@ -45,6 +45,10 @@ export type Borrador = {
   xp: number;
   frecuencia: Frecuencia;
   dias: string[];
+  /** Descripción corta ("Leer 20 minutos continuos"). Opcional: si falta, se arma con la categoría. */
+  subtitulo?: string;
+  /** Pasos a seguir que escribió el tutor. Opcional: si faltan, se usan tres pasos generales. */
+  pasos?: string[];
 };
 
 type Accion =
@@ -144,12 +148,25 @@ function estadoInicial(): Estado {
   return { ...estado, tiempos: estado.tiempos ?? {}, misiones: renovarMisiones(estado.misiones, new Date()) };
 }
 
+/** Tres pasos generales para una misión nueva: el tutor los puede cambiar en "Nueva misión". */
+export function pasosSugeridos(titulo: string, duracion: number): string[] {
+  const que = titulo.trim();
+  return [
+    que ? `Prepara lo que necesitas para "${que}"` : 'Prepara lo que necesitas',
+    `Hazlo durante ${duracion} minutos`,
+    PASO_AVISAR,
+  ];
+}
+
+/** Último paso de toda misión: avisar al tutor. Los pasos nuevos se agregan antes de él. */
+export const PASO_AVISAR = 'Avísale a tu tutor con un toque';
+
 /** Datos de una misión que salen del formulario de Configurar (al asignar o al editar). */
 function camposDeBorrador(b: Borrador) {
   const titulo = b.titulo.trim() || 'Nueva misión';
   return {
     titulo,
-    subtitulo: `${b.categoria} · ${b.duracion} min`,
+    subtitulo: b.subtitulo?.trim() || `${b.categoria} · ${b.duracion} min`,
     categoria: b.categoria,
     icono: b.icono,
     xp: b.xp,
@@ -423,11 +440,10 @@ function reducir(estado: Estado, accion: Accion): Estado {
         audio: `¡Hola ${nino.nombre}! Tienes una nueva misión: ${b.titulo} durante ${b.duracion} minutos para ganar ${b.recompensa} minutos de tiempo libre.`,
         dato: 'Completa cada paso a tu ritmo y avísale a tu tutor al terminar.',
         actualizadaEn: ahoraIso(),
-        pasos: [
-          { id: 's1', texto: `Prepararse para "${b.titulo}"`, hecho: false },
-          { id: 's2', texto: `Realizar la actividad durante ${b.duracion} min`, hecho: false },
-          { id: 's3', texto: 'Enviar a tu tutor con un toque', hecho: false },
-        ],
+        pasos: (b.pasos?.map((t) => t.trim()).filter(Boolean).length
+          ? b.pasos.map((t) => t.trim()).filter(Boolean)
+          : pasosSugeridos(b.titulo, b.duracion)
+        ).map((texto, i) => ({ id: `s${i + 1}`, texto, hecho: false })),
       };
       return { ...estado, misiones: [nueva, ...estado.misiones], eventos: [...estado.eventos, eventoDe('asignada', nueva)] };
     }

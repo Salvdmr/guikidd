@@ -179,7 +179,7 @@ export default function InicioTutor() {
       </View>
 
       <Pressable
-        onPress={() => router.navigate('/tutor/biblioteca')}
+        onPress={() => router.push('/nueva-mision')}
         style={({ pressed }) => [styles.nueva, pressed && { backgroundColor: palette.verdeHeroFin }]}
         accessibilityRole="button"
       >
