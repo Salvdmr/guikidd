@@ -7,6 +7,8 @@ import { Icono } from '@/components/ui/Icono';
 import { CifraResumen, EncabezadoTutor, IndicadorModoTutor } from '@/components/tutor/Comunes';
 import { DesplegableNino } from '@/components/tutor/DesplegableNino';
 import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
+import { Ventana } from '@/components/ui/Ventana';
+import { useAviso } from '@/components/ui/Aviso';
 import { useFamilia } from '@/lib/familia';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { TUTOR } from '@/lib/datos';
@@ -15,7 +17,10 @@ import { palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens
 /** Pantalla 7 — Inicio del tutor: resumen del día y aprobación con un toque. */
 export default function InicioTutor() {
   const router = useRouter();
-  const { ninos, misiones, misionesDe } = useFamilia();
+  const { ninos, misiones, misionesDe, enviar } = useFamilia();
+  const aviso = useAviso();
+  // Confirmación antes de borrar el progreso (acción que no se puede deshacer, WCAG 3.3.4).
+  const [confirmarRestablecer, setConfirmarRestablecer] = useState(false);
   const reducido = useReducedMotion();
   // Solo un niño desplegado a la vez, para no sobrecargar la pantalla. Empiezan todos cerrados.
   const [abierto, setAbierto] = useState<string | null>(null);
@@ -140,6 +145,52 @@ export default function InicioTutor() {
         <Icono nombre="mas" color={palette.blanco} tamano={14} />
         <Text style={[textTutor.boton, { color: palette.blanco }]}>Nueva misión</Text>
       </Pressable>
+
+      {/* Volver a los datos de ejemplo (por ejemplo, antes de una presentación). Discreto y con confirmación. */}
+      <Pressable
+        onPress={() => setConfirmarRestablecer(true)}
+        style={styles.restablecer}
+        accessibilityRole="button"
+        accessibilityLabel="Restablecer datos de ejemplo"
+        accessibilityHint="Pide confirmación antes de borrar el progreso guardado"
+      >
+        <Icono nombre="deshacer" color={palette.tintaSuave} tamano={13} />
+        <Text style={[textTutor.etiqueta, { color: palette.tintaSuave }]}>Restablecer datos de ejemplo</Text>
+      </Pressable>
+
+      <Ventana visible={confirmarRestablecer} onCerrar={() => setConfirmarRestablecer(false)}>
+        <View style={styles.confirmar}>
+          <Text style={[textTutor.h2, { color: palette.tinta }]} accessibilityRole="header">
+            ¿Volver a los datos de ejemplo?
+          </Text>
+          <Text style={[textTutor.cuerpo, { color: palette.tintaSuave }]}>
+            Se borrará el progreso guardado en este teléfono: misiones enviadas y aprobadas, minutos ganados y
+            misiones asignadas. No se puede deshacer.
+          </Text>
+          <View style={styles.confirmarAcciones}>
+            <Pressable
+              onPress={() => setConfirmarRestablecer(false)}
+              style={({ pressed }) => [styles.botonPar, styles.botonBorde, pressed && { opacity: 0.85 }]}
+              accessibilityRole="button"
+            >
+              <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Cancelar</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                enviar({ tipo: 'restablecer' });
+                setConfirmarRestablecer(false);
+                aviso('↩️', 'Listo: volviste a los datos de ejemplo.');
+              }}
+              style={({ pressed }) => [styles.botonPar, styles.botonPeligro, pressed && { opacity: 0.85 }]}
+              accessibilityRole="button"
+              accessibilityLabel="Sí, restablecer los datos de ejemplo"
+            >
+              <Icono nombre="deshacer" color={palette.blanco} tamano={13} />
+              <Text style={[textTutor.etiqueta, { color: palette.blanco }]}>Restablecer</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Ventana>
     </Screen>
   );
 }
@@ -211,4 +262,29 @@ const styles = StyleSheet.create({
     ...sombra,
     shadowOpacity: 0.2,
   },
+  restablecer: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs + 2,
+    minHeight: touch.min,
+    paddingHorizontal: space.md,
+  },
+  confirmar: { gap: space.md },
+  confirmarAcciones: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs },
+  // Mismo par de botones de la app; el que borra usa coral (alerta), no verde.
+  botonPar: {
+    flexGrow: 1,
+    flexBasis: 'auto',
+    minHeight: touch.min,
+    borderRadius: radius.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+    paddingHorizontal: space.lg,
+    borderWidth: 2,
+  },
+  botonBorde: { backgroundColor: palette.blanco, borderColor: palette.verdeOscuro },
+  botonPeligro: { backgroundColor: palette.coralOscuro, borderColor: palette.coralOscuro },
 });

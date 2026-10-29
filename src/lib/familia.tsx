@@ -1,10 +1,12 @@
-import { createContext, ReactNode, useContext, useMemo, useReducer } from 'react';
+import { createContext, ReactNode, useContext, useEffect, useMemo, useReducer } from 'react';
 import { Categoria, MISIONES, Mision, Nino, NINOS } from '@/lib/datos';
+import { guardar, leerGuardado } from '@/lib/almacen';
 
 /**
  * Estado compartido de la familia: niños, misiones y quién está usando el modo niño.
  * Las dos caras de la app (niño y tutor) leen y cambian este mismo estado,
  * así lo que envía el niño aparece al tutor y lo que aprueba el tutor llega al niño.
+ * Se guarda en el teléfono después de cada cambio y se recupera al abrir la app (ver almacen.ts).
  * Fase 3: este estado se sincronizará con Supabase.
  */
 
@@ -37,7 +39,31 @@ type Accion =
   | { tipo: 'aprobarMision'; misionId: number }
   | { tipo: 'reprogramarMision'; misionId: number }
   | { tipo: 'canjearMinutos'; ninoId: string; minutos: number }
-  | { tipo: 'asignarMision'; borrador: Borrador };
+  | { tipo: 'asignarMision'; borrador: Borrador }
+  | { tipo: 'restablecer' };
+
+/** Datos de ejemplo del prototipo: con ellos parte la app si no hay nada guardado. */
+function estadoDeEjemplo(): Estado {
+  return { ninos: NINOS, misiones: MISIONES, ninoActivoId: 'mateo' };
+}
+
+/** Revisa que lo leído del teléfono tenga la forma correcta antes de usarlo. */
+function esEstadoValido(datos: unknown): datos is Estado {
+  if (!datos || typeof datos !== 'object') return false;
+  const d = datos as Partial<Estado>;
+  return (
+    !!d.ninos &&
+    typeof d.ninos === 'object' &&
+    Array.isArray(d.misiones) &&
+    typeof d.ninoActivoId === 'string' &&
+    d.ninoActivoId in d.ninos
+  );
+}
+
+/** Estado al abrir la app: lo guardado en el teléfono o, si no hay, los datos de ejemplo. */
+function estadoInicial(): Estado {
+  return leerGuardado(esEstadoValido) ?? estadoDeEjemplo();
+}
 
 function cambiarMision(misiones: Mision[], id: number, cambio: (m: Mision) => Mision) {
   return misiones.map((m) => (m.id === id ? cambio(m) : m));
@@ -45,6 +71,10 @@ function cambiarMision(misiones: Mision[], id: number, cambio: (m: Mision) => Mi
 
 function reducir(estado: Estado, accion: Accion): Estado {
   switch (accion.tipo) {
+    case 'restablecer':
+      // Vuelve a los datos de ejemplo (útil antes de una presentación). Lo guardado se reemplaza.
+      return estadoDeEjemplo();
+
     case 'elegirNino':
       return { ...estado, ninoActivoId: accion.ninoId };
 
@@ -159,11 +189,13 @@ type ValorFamilia = Estado & {
 const FamiliaContext = createContext<ValorFamilia | null>(null);
 
 export function FamiliaProvider({ children }: { children: ReactNode }) {
-  const [estado, enviar] = useReducer(reducir, {
-    ninos: NINOS,
-    misiones: MISIONES,
-    ninoActivoId: 'mateo',
-  });
+  // Parte con lo guardado en el teléfono (o los datos de ejemplo si es la primera vez).
+  const [estado, enviar] = useReducer(reducir, undefined, estadoInicial);
+
+  // Guarda en segundo plano cada vez que cambia algo: un paso, un envío, una aprobación…
+  useEffect(() => {
+    guardar(estado);
+  }, [estado]);
 
   const valor = useMemo<ValorFamilia>(() => {
     const misionesDe = (ninoId: string) => estado.misiones.filter((m) => m.ninoId === ninoId);
