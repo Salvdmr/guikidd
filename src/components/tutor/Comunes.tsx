@@ -230,6 +230,46 @@ export function ContadorTutor(p: { valor: string; etiqueta: string; onMenos: () 
   );
 }
 
+/**
+ * Contador compacto con su etiqueta adentro ("Dura", "Gana"): para poner dos en una misma fila.
+ * Botones redondos de 48 px. Anuncia el nuevo valor a VoiceOver.
+ */
+export function ContadorCompacto(p: {
+  etiqueta: string;
+  valor: string;
+  /** Lo que lee VoiceOver en los botones: "la duración", "la recompensa". */
+  que: string;
+  onMenos: () => void;
+  onMas: () => void;
+}) {
+  return (
+    <View style={styles.compacto}>
+      <Text style={[textTutor.mini, { color: palette.gris }]}>{p.etiqueta}</Text>
+      <View style={styles.compactoFila}>
+        <Pressable
+          onPress={p.onMenos}
+          style={({ pressed }) => [styles.compactoBoton, pressed && { backgroundColor: palette.verdeClaro }]}
+          accessibilityRole="button"
+          accessibilityLabel={`Bajar ${p.que} 5 minutos`}
+        >
+          <Icono nombre="menos" color={palette.verdeOscuro} tamano={14} />
+        </Pressable>
+        <Text style={[textTutor.h3, styles.compactoValor]} accessibilityLiveRegion="polite">
+          {p.valor}
+        </Text>
+        <Pressable
+          onPress={p.onMas}
+          style={({ pressed }) => [styles.compactoBoton, pressed && { backgroundColor: palette.verdeClaro }]}
+          accessibilityRole="button"
+          accessibilityLabel={`Subir ${p.que} 5 minutos`}
+        >
+          <Icono nombre="mas" color={palette.verdeOscuro} tamano={14} />
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
 /** Elegir a qué niño va una misión. El elegido lleva ✓ y borde grueso (no solo color). */
 export function ElegirNinoTutor({
   ninos,
@@ -302,6 +342,28 @@ const styles = StyleSheet.create({
   filtroActivo: { backgroundColor: palette.verdeOscuro },
   filtroInactivo: { backgroundColor: palette.blanco, borderWidth: 1, borderColor: palette.bordeControl },
   encabezadoTutor: { gap: space.sm },
+  compacto: {
+    flexGrow: 1,
+    flexBasis: 140,
+    gap: space.xs,
+    backgroundColor: palette.blanco,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: palette.borde,
+    padding: space.sm + 2,
+  },
+  compactoFila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.xs },
+  compactoValor: { color: palette.tinta, flex: 1, textAlign: 'center' },
+  compactoBoton: {
+    width: touch.min,
+    height: touch.min,
+    borderRadius: touch.min / 2,
+    borderWidth: 1,
+    borderColor: palette.bordeControl,
+    backgroundColor: palette.blanco,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   contador: {
     flexDirection: 'row',
     alignItems: 'center',

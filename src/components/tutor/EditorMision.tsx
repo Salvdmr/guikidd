@@ -1,25 +1,21 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Icono } from '@/components/ui/Icono';
 import { useAviso } from '@/components/ui/Aviso';
-import {
-  ContadorTutor,
-  ElegirDiasTutor,
-  ElegirNinoTutor,
-  EtiquetaTutor,
-  SegmentosTutor,
-} from '@/components/tutor/Comunes';
+import { ContadorCompacto, ElegirDiasTutor, EtiquetaTutor, SegmentosTutor } from '@/components/tutor/Comunes';
 import { Borrador, useFamilia } from '@/lib/familia';
 import { anunciar } from '@/lib/anunciar';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { Frecuencia, Mision } from '@/lib/datos';
-import { colors, palette, radius, space, textTutor, touch } from '@/theme/tokens';
+import { colors, palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens';
 
 const FRECUENCIAS: Frecuencia[] = ['Una vez', 'Diaria', 'Fin de semana'];
 /** XP según la recompensa (misma regla que al asignar). */
 const xpPorRecompensa = (minutos: number) => minutos * 2 + 10;
 const limitar = (n: number) => Math.max(5, Math.min(90, n));
 
-/** El formulario parte con los datos actuales de la misión. */
+/** El formulario parte con los datos actuales de la misión (sigue siendo del mismo niño). */
 function borradorDe(m: Mision): Borrador {
   return {
     titulo: m.titulo,
@@ -35,13 +31,30 @@ function borradorDe(m: Mision): Borrador {
 }
 
 /**
- * Panel de edición que se despliega DENTRO de la tarjeta de la misión (sin cambiar de pantalla).
- * Tiene las mismas opciones que al asignar: nombre, a quién, duración, recompensa y frecuencia.
- * Etiqueta visible arriba de cada control (WCAG 1.3.1); errores en texto y anunciados (3.3.1).
+ * Panel de edición que se despliega DENTRO de la tarjeta de la misión.
+ * Pensado para padres con poco tiempo: solo nombre, duración y recompensa (en una fila) y frecuencia.
+ * No pregunta "¿A quién?": ya estás dentro del desplegable de ese niño.
+ *
+ * Animación: entra bajando y aparece con un leve rebote; al cerrar se desvanece hacia arriba y
+ * recién entonces avisa con onSalida (la tarjeta lo desmonta). Con "Reducir movimiento" no se anima.
  */
-export function EditorMision({ mision, onCerrar }: { mision: Mision; onCerrar: () => void }) {
-  const { ninos, enviar } = useFamilia();
+export function EditorMision({
+  mision,
+  abierto,
+  onCerrar,
+  onSalida,
+}: {
+  mision: Mision;
+  /** false = el panel debe salir (corre la animación de salida). */
+  abierto: boolean;
+  /** Cancelar o Guardar: le pide a la tarjeta que lo cierre. */
+  onCerrar: () => void;
+  /** Terminó la animación de salida: ya se puede desmontar. */
+  onSalida: () => void;
+}) {
+  const { enviar } = useFamilia();
   const aviso = useAviso();
+  const reducido = useReducedMotion();
   const [b, setB] = useState<Borrador>(() => borradorDe(mision));
   const [error, setError] = useState<string | null>(null);
   const cambiar = (cambio: Partial<Borrador>) => {
@@ -49,6 +62,38 @@ export function EditorMision({ mision, onCerrar }: { mision: Mision; onCerrar: (
     setError(null);
   };
   const idNombre = `editar-nombre-${mision.id}`;
+
+  // 0 = oculto, 1 = visible. Opacidad, desplazamiento y escala salen de este único valor.
+  const visible = useRef(new Animated.Value(reducido ? 1 : 0)).current;
+  useEffect(() => {
+    if (reducido) {
+      visible.setValue(abierto ? 1 : 0);
+      if (!abierto) onSalida();
+      return;
+    }
+    const animacion = abierto
+      ? Animated.spring(visible, { toValue: 1, friction: 8, tension: 70, useNativeDriver: true })
+      : Animated.timing(visible, { toValue: 0, duration: 180, easing: Easing.in(Easing.quad), useNativeDriver: true });
+    animacion.start(({ finished }) => {
+      if (finished && !abierto) onSalida();
+    });
+    return () => animacion.stop();
+    // onSalida cambia en cada render de la tarjeta; solo importa el cambio de "abierto".
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abierto, reducido, visible]);
+
+  const animado = {
+    opacity: visible,
+    transform: [
+      { translateY: visible.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] }) },
+      { scale: visible.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) },
+    ],
+  };
+
+  const cambiarRecompensa = (delta: number) => {
+    const recompensa = limitar(b.recompensa + delta);
+    cambiar({ recompensa, xp: xpPorRecompensa(recompensa) });
+  };
 
   const guardar = () => {
     let problema: string | null = null;
@@ -59,136 +104,146 @@ export function EditorMision({ mision, onCerrar }: { mision: Mision; onCerrar: (
       anunciar(problema);
       return;
     }
-    enviar({ tipo: 'editarMision', misionId: mision.id, borrador: b });
+    enviar({ tipo: 'editarMision', misionId: mision.id, borrador: { ...b, titulo: b.titulo.trim() } });
     aviso('✅', `Guardaste los cambios de "${b.titulo.trim()}".`);
     onCerrar();
   };
 
   return (
-    <View style={styles.panel}>
-      <Text style={[textTutor.h3, { color: palette.tinta }]} accessibilityRole="header">
-        Editar misión
-      </Text>
-
-      {/* Nombre */}
-      <View style={styles.campoGrupo}>
-        <Text style={styles.etiqueta} nativeID={idNombre}>
-          Nombre
-        </Text>
-        <TextInput
-          value={b.titulo}
-          onChangeText={(titulo) => cambiar({ titulo })}
-          placeholder="Ej.: Leer 20 minutos"
-          placeholderTextColor={palette.gris}
-          style={styles.campo}
-          accessibilityLabel="Nombre de la misión"
-          accessibilityLabelledBy={idNombre}
-          returnKeyType="done"
-          maxLength={40}
-        />
-      </View>
-
-      {/* A quién */}
-      <View style={styles.campoGrupo}>
-        <Text style={styles.etiqueta}>¿A quién?</Text>
-        <ElegirNinoTutor ninos={Object.values(ninos)} valor={b.asignadaA} onCambiar={(asignadaA) => cambiar({ asignadaA })} />
-        {b.asignadaA !== mision.ninoId && (
-          <Text style={[textTutor.mini, { color: palette.gris }]}>Para {ninos[b.asignadaA]?.nombre} empezará de cero.</Text>
-        )}
-      </View>
-
-      {/* Duración */}
-      <View style={styles.campoGrupo}>
-        <Text style={styles.etiqueta}>¿Cuánto dura?</Text>
-        <ContadorTutor
-          valor={`${b.duracion} min`}
-          etiqueta="la duración"
-          onMenos={() => cambiar({ duracion: limitar(b.duracion - 5) })}
-          onMas={() => cambiar({ duracion: limitar(b.duracion + 5) })}
-        />
-      </View>
-
-      {/* Recompensa */}
-      <View style={styles.campoGrupo}>
-        <Text style={styles.etiqueta}>¿Cuánto gana?</Text>
-        <ContadorTutor
-          valor={`${b.recompensa} min`}
-          etiqueta="la recompensa"
-          onMenos={() => {
-            const recompensa = limitar(b.recompensa - 5);
-            cambiar({ recompensa, xp: xpPorRecompensa(recompensa) });
-          }}
-          onMas={() => {
-            const recompensa = limitar(b.recompensa + 5);
-            cambiar({ recompensa, xp: xpPorRecompensa(recompensa) });
-          }}
-        />
-        <View style={styles.premios} accessible accessibilityLabel={`Al aprobarla gana ${b.xp} XP y ${b.recompensa} minutos`}>
-          <EtiquetaTutor texto={`+${b.xp} XP`} fondo={palette.ambarClaro} color={palette.ambarOscuro} />
-          <EtiquetaTutor texto={`+${b.recompensa} min`} fondo={palette.esmeraldaClaro} color={palette.esmeraldaOscuro} />
+    <Animated.View style={[styles.panel, animado]}>
+      <LinearGradient
+        colors={[palette.verdeClaro, palette.blanco]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0, y: 0.35 }}
+        style={styles.degradado}
+      >
+        {/* Encabezado: ícono en círculo + título */}
+        <View style={styles.encabezado}>
+          <View style={styles.insignia} accessible={false}>
+            <Icono nombre="lapiz" color={palette.blanco} tamano={14} />
+          </View>
+          <Text style={[textTutor.h3, { color: palette.tinta, flexShrink: 1 }]} accessibilityRole="header">
+            Editar misión
+          </Text>
         </View>
-      </View>
 
-      {/* Frecuencia */}
-      <View style={styles.campoGrupo}>
-        <Text style={styles.etiqueta}>¿Cada cuánto?</Text>
-        <SegmentosTutor<Frecuencia>
-          opciones={FRECUENCIAS.map((f) => ({ id: f, texto: f }))}
-          valor={b.frecuencia}
-          onCambiar={(frecuencia) => cambiar({ frecuencia })}
-        />
-        {b.frecuencia === 'Una vez' && (
-          <Text style={[textTutor.cuerpo, { color: palette.tintaSuave }]}>Aparece hasta que la cumpla.</Text>
+        {/* Nombre: crece a dos o más líneas en vez de salirse de la caja */}
+        <View style={styles.grupo}>
+          <Text style={styles.etiqueta} nativeID={idNombre}>
+            Nombre
+          </Text>
+          <TextInput
+            value={b.titulo}
+            onChangeText={(titulo) => cambiar({ titulo: titulo.replace(/\n/g, ' ') })}
+            placeholder="Ej.: Leer 20 minutos"
+            placeholderTextColor={palette.gris}
+            style={[styles.campo, error?.includes('nombre') && { borderColor: colors.error, borderWidth: 2 }]}
+            accessibilityLabel="Nombre de la misión"
+            accessibilityLabelledBy={idNombre}
+            multiline
+            scrollEnabled={false}
+            submitBehavior="blurAndSubmit"
+            returnKeyType="done"
+            maxLength={40}
+          />
+        </View>
+
+        {/* Duración y recompensa lado a lado (bajan una debajo de otra si no caben) */}
+        <View style={styles.grupo}>
+          <View style={styles.contadores}>
+            <ContadorCompacto
+              etiqueta="Dura"
+              valor={`${b.duracion} min`}
+              que="la duración"
+              onMenos={() => cambiar({ duracion: limitar(b.duracion - 5) })}
+              onMas={() => cambiar({ duracion: limitar(b.duracion + 5) })}
+            />
+            <ContadorCompacto
+              etiqueta="Gana"
+              valor={`${b.recompensa} min`}
+              que="la recompensa"
+              onMenos={() => cambiarRecompensa(-5)}
+              onMas={() => cambiarRecompensa(5)}
+            />
+          </View>
+          <View style={styles.premios} accessible accessibilityLabel={`Al aprobarla gana ${b.xp} XP y ${b.recompensa} minutos`}>
+            <EtiquetaTutor texto={`+${b.xp} XP`} fondo={palette.ambarClaro} color={palette.ambarOscuro} />
+            <EtiquetaTutor texto={`+${b.recompensa} min`} fondo={palette.esmeraldaClaro} color={palette.esmeraldaOscuro} />
+          </View>
+        </View>
+
+        {/* Frecuencia */}
+        <View style={styles.grupo}>
+          <Text style={styles.etiqueta}>¿Cada cuánto?</Text>
+          <SegmentosTutor<Frecuencia>
+            opciones={FRECUENCIAS.map((f) => ({ id: f, texto: f }))}
+            valor={b.frecuencia}
+            onCambiar={(frecuencia) => cambiar({ frecuencia })}
+          />
+          {b.frecuencia === 'Diaria' && <ElegirDiasTutor dias={b.dias} onCambiar={(dias) => cambiar({ dias })} />}
+        </View>
+
+        {error && (
+          <Text style={[textTutor.etiqueta, { color: colors.error }]} accessibilityRole="alert">
+            {error}
+          </Text>
         )}
-        {b.frecuencia === 'Fin de semana' && (
-          <Text style={[textTutor.cuerpo, { color: palette.tintaSuave }]}>Toca el sábado y el domingo.</Text>
-        )}
-        {b.frecuencia === 'Diaria' && <ElegirDiasTutor dias={b.dias} onCambiar={(dias) => cambiar({ dias })} />}
-      </View>
 
-      {error && (
-        <Text style={[textTutor.etiqueta, { color: colors.error }]} accessibilityRole="alert">
-          {error}
-        </Text>
-      )}
-
-      {/* Mismo par de botones de la app: Cancelar (borde) y Guardar (relleno) */}
-      <View style={styles.acciones}>
-        <Pressable
-          onPress={onCerrar}
-          style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
-          accessibilityRole="button"
-          accessibilityLabel="Cancelar la edición"
-        >
-          <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Cancelar</Text>
-        </Pressable>
-        <Pressable
-          onPress={guardar}
-          style={({ pressed }) => [styles.boton, styles.botonRelleno, pressed && { opacity: 0.85 }]}
-          accessibilityRole="button"
-          accessibilityLabel="Guardar los cambios"
-        >
-          <Icono nombre="check" color={palette.blanco} tamano={13} />
-          <Text style={[textTutor.etiqueta, { color: palette.blanco }]}>Guardar cambios</Text>
-        </Pressable>
-      </View>
-    </View>
+        {/* Mismo par de botones de la app: Cancelar (borde) y Guardar (relleno) */}
+        <View style={styles.acciones}>
+          <Pressable
+            onPress={onCerrar}
+            style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
+            accessibilityRole="button"
+            accessibilityLabel="Cancelar la edición"
+          >
+            <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Cancelar</Text>
+          </Pressable>
+          <Pressable
+            onPress={guardar}
+            style={({ pressed }) => [styles.boton, styles.botonRelleno, pressed && { opacity: 0.85 }]}
+            accessibilityRole="button"
+            accessibilityLabel="Guardar los cambios"
+          >
+            <Icono nombre="check" color={palette.blanco} tamano={13} />
+            <Text style={[textTutor.etiqueta, { color: palette.blanco }]}>Guardar</Text>
+          </Pressable>
+        </View>
+      </LinearGradient>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   panel: {
+    ...sombra,
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    borderRadius: radius.md,
+    backgroundColor: palette.blanco,
+  },
+  degradado: {
     gap: space.md,
-    backgroundColor: palette.fondo,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: palette.verdeSuave,
     padding: space.md,
+    overflow: 'hidden',
   },
-  campoGrupo: { gap: space.xs + 2 },
+  encabezado: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  insignia: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: palette.verdeOscuro,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  grupo: { gap: space.xs + 2 },
   etiqueta: { ...textTutor.etiqueta, color: palette.tinta },
   campo: {
-    ...textTutor.h3,
+    ...textTutor.cuerpo,
     minHeight: touch.min,
     color: colors.texto,
     backgroundColor: palette.blanco,
@@ -196,7 +251,12 @@ const styles = StyleSheet.create({
     borderColor: palette.bordeControl,
     borderRadius: radius.sm,
     paddingHorizontal: space.md,
+    // Relleno vertical explícito: con multiline iOS no centra el texto solo.
+    paddingTop: 12,
+    paddingBottom: 12,
+    textAlignVertical: 'top',
   },
+  contadores: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   premios: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs + 2 },
   acciones: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   boton: {

@@ -33,16 +33,25 @@ export function TarjetaMisionTutor({
   const { aprobar, reprogramar } = useAccionesTutor();
   const { enviar } = useFamilia();
   const reducido = useReducedMotion();
+  // "editando" = el panel debe verse; "montado" = sigue en pantalla (incluye su animación de salida).
   const [editando, setEditando] = useState(false);
-  // Abre o cierra el panel de edición con una animación suave (sin animación si se reduce el movimiento).
-  const alternarEditor = () => {
+  const [montado, setMontado] = useState(false);
+  // La tarjeta crece o se encoge suave al abrir y al terminar de cerrar (nada si se reduce el movimiento).
+  const animarAlto = () => {
     if (!reducido) {
       LayoutAnimation.configureNext(
-        LayoutAnimation.create(260, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity),
+        LayoutAnimation.create(240, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity),
       );
     }
-    setEditando((v) => !v);
   };
+  const abrirEditor = () => {
+    animarAlto();
+    setMontado(true);
+    setEditando(true);
+  };
+  // Primero sale el panel (su propia animación); al terminar, onSalida lo desmonta.
+  const cerrarEditor = () => setEditando(false);
+  const alternarEditor = () => (editando ? cerrarEditor() : abrirEditor());
   const aviso = useAviso();
   const [confirmarEliminar, setConfirmarEliminar] = useState(false);
   const avance = avanceMision(m);
@@ -168,7 +177,17 @@ export function TarjetaMisionTutor({
       </View>
 
       {/* Panel de edición desplegable, dentro de la misma tarjeta */}
-      {editando && <EditorMision mision={m} onCerrar={alternarEditor} />}
+      {montado && (
+        <EditorMision
+          mision={m}
+          abierto={editando}
+          onCerrar={cerrarEditor}
+          onSalida={() => {
+            animarAlto();
+            setMontado(false);
+          }}
+        />
+      )}
 
       {/* Confirmación: eliminar no se puede deshacer (WCAG 3.3.4) */}
       <Ventana visible={confirmarEliminar} onCerrar={() => setConfirmarEliminar(false)}>
