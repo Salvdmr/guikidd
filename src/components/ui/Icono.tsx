@@ -33,6 +33,7 @@ const ICONOS = {
   ojo: { ios: 'eye.fill', android: 'visibility', web: 'visibility' },
   juego: { ios: 'gamecontroller.fill', android: 'sports_esports', web: 'sports_esports' },
   deshacer: { ios: 'arrow.uturn.backward', android: 'undo', web: 'undo' },
+  candado: { ios: 'lock.fill', android: 'lock', web: 'lock' },
 } as const satisfies Record<string, Extract<SymbolViewProps['name'], object>>;
 
 export type NombreIcono = keyof typeof ICONOS;

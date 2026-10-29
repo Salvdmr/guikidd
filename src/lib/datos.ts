@@ -1,5 +1,6 @@
 /**
- * Datos de ejemplo de la familia (los mismos del prototipo guikidd/index.html).
+ * Tipos de la familia y datos de ejemplo (los del prototipo guikidd/index.html, más una semana
+ * de historial generada a partir de la fecha de hoy para que las estadísticas se vean vivas).
  * Fase 3: estos datos vendrán de Supabase en vez de estar escritos aquí.
  */
 
@@ -26,8 +27,34 @@ export type Mision = {
   /** "Dato explorador". */
   dato: string;
   pasos: Paso[];
-  /** Texto de tiempo relativo: "Hace 5 min", "Disponible hoy"... */
-  hace: string;
+  /** Minutos que dura la actividad real (cuentan en el gráfico al aprobarse). */
+  duracion: number;
+  /** Fecha y hora (ISO) del último cambio: con ella se calcula "Hace 5 min". */
+  actualizadaEn: string;
+};
+
+export type TipoEvento = 'enviada' | 'aprobada' | 'canje' | 'reprogramada' | 'asignada';
+
+/**
+ * Bitácora: cada acción importante queda registrada con su fecha y hora.
+ * De aquí salen la racha, el gráfico semanal, las insignias y la actividad reciente.
+ */
+export type Evento = {
+  id: string;
+  tipo: TipoEvento;
+  ninoId: string;
+  /** Fecha y hora (ISO). */
+  fecha: string;
+  misionId?: number;
+  /** Título de la misión o nombre de la app canjeada. */
+  titulo: string;
+  icono: string;
+  categoria?: Categoria;
+  xp: number;
+  /** Minutos de pantalla ganados (misión) o usados (canje). */
+  minutos: number;
+  /** Minutos de actividad real (misión aprobada). */
+  duracion: number;
 };
 
 export type Nino = {
@@ -38,7 +65,6 @@ export type Nino = {
   xp: number;
   /** Minutos de pantalla disponibles en su banco. */
   minutos: number;
-  rachaDias: number;
 };
 
 export type AppOcio = { id: string; nombre: string; icono: string; categoria: string; costo: number };
@@ -56,9 +82,9 @@ export type DiaSemana = {
   dia: string;
   /** Nombre completo del día ("Viernes"). */
   nombre: string;
-  /** Minutos de actividad real (hábitos). */
+  /** Minutos de actividad real (misiones aprobadas ese día). */
   real: number;
-  /** Minutos de pantalla. */
+  /** Minutos de pantalla (canjeados ese día). */
   pantalla: number;
   /** Qué hizo ese día, en pocas palabras. */
   actividad: string;
@@ -71,12 +97,15 @@ const pasos = (...textos: [string, boolean][]): Paso[] =>
 export const AVATARES = ['👦🏻', '👧🏻', '🧒🏼', '👦🏽', '👧🏽', '🧑🏾', '👦🏿', '👧🏿'] as const;
 
 export const NINOS: Record<string, Nino> = {
-  mateo: { id: 'mateo', nombre: 'Mateo', edad: 8, avatar: '👦🏻', xp: 320, minutos: 45, rachaDias: 5 },
-  rafael: { id: 'rafael', nombre: 'Rafael', edad: 10, avatar: '🧑🏽', xp: 540, minutos: 30, rachaDias: 4 },
-  sofia: { id: 'sofia', nombre: 'Sofía', edad: 7, avatar: '👧🏻', xp: 210, minutos: 50, rachaDias: 6 },
+  mateo: { id: 'mateo', nombre: 'Mateo', edad: 8, avatar: '👦🏻', xp: 320, minutos: 45 },
+  rafael: { id: 'rafael', nombre: 'Rafael', edad: 10, avatar: '🧑🏽', xp: 540, minutos: 30 },
+  sofia: { id: 'sofia', nombre: 'Sofía', edad: 7, avatar: '👧🏻', xp: 210, minutos: 50 },
 };
 
-export const MISIONES: Mision[] = [
+/** Misión de ejemplo: en vez de la fecha guarda cuántos minutos atrás cambió (se calcula al cargar). */
+type MisionEjemplo = Omit<Mision, 'actualizadaEn' | 'duracion'> & { minutosAtras: number };
+
+const MISIONES_EJEMPLO: MisionEjemplo[] = [
   {
     id: 1,
     ninoId: 'mateo',
@@ -96,7 +125,7 @@ export const MISIONES: Mision[] = [
       ['Leer concentrado durante 20 minutos', true],
       ['Contarle a tu tutor qué fue lo más entretenido', false],
     ),
-    hace: 'Hace 5 min',
+    minutosAtras: 5,
   },
   {
     id: 2,
@@ -116,7 +145,7 @@ export const MISIONES: Mision[] = [
       ['Jugar o pedalear 30 minutos en la plaza', true],
       ['Registrar vuelta en casa', true],
     ),
-    hace: 'Hace 15 min',
+    minutosAtras: 15,
   },
   {
     id: 3,
@@ -137,7 +166,7 @@ export const MISIONES: Mision[] = [
       ['Resolver los 6 ejercicios con calma', false],
       ['Mostrarle tu cuaderno a Ana', false],
     ),
-    hace: 'Disponible hoy',
+    minutosAtras: 120,
   },
   {
     id: 4,
@@ -156,7 +185,7 @@ export const MISIONES: Mision[] = [
       ['Guardar bloques armables en la caja azul', false],
       ['Dejar cuentos en la repisa', false],
     ),
-    hace: 'Hábito de tardes',
+    minutosAtras: 180,
   },
   {
     id: 5,
@@ -177,7 +206,7 @@ export const MISIONES: Mision[] = [
       ['Leer concentrado durante 25 minutos', true],
       ['Anotar tu escena favorita en el cuaderno', false],
     ),
-    hace: 'Hace 6 min',
+    minutosAtras: 6,
   },
   {
     id: 7,
@@ -197,7 +226,7 @@ export const MISIONES: Mision[] = [
       ['Practicar los 3 acordes nuevos', true],
       ['Tocar la canción completa', true],
     ),
-    hace: 'Hace 12 min',
+    minutosAtras: 12,
   },
   {
     id: 8,
@@ -217,7 +246,7 @@ export const MISIONES: Mision[] = [
       ['Armar las partes principales de la maqueta', false],
       ['Guardar todo limpio al terminar', false],
     ),
-    hace: 'Disponible hoy',
+    minutosAtras: 120,
   },
   {
     id: 9,
@@ -236,7 +265,7 @@ export const MISIONES: Mision[] = [
       ['Guardar cuadernos del día siguiente', false],
       ['Dejar escritorio despejado y ordenado', false],
     ),
-    hace: 'Hábito de tardes',
+    minutosAtras: 180,
   },
   {
     id: 6,
@@ -256,7 +285,7 @@ export const MISIONES: Mision[] = [
       ['Patinar y jugar 30 minutos', true],
       ['Guardar los patines al volver a casa', false],
     ),
-    hace: 'En progreso',
+    minutosAtras: 20,
   },
   {
     id: 10,
@@ -276,7 +305,7 @@ export const MISIONES: Mision[] = [
       ['Pintar tu paisaje fantástico', true],
       ['Lavar el vasito y secar la mesa', true],
     ),
-    hace: 'Hace 10 min',
+    minutosAtras: 10,
   },
   {
     id: 11,
@@ -296,7 +325,7 @@ export const MISIONES: Mision[] = [
       ['Repetir la pronunciación tres veces', false],
       ['Decirle las palabras a mamá o papá', false],
     ),
-    hace: 'Disponible hoy',
+    minutosAtras: 120,
   },
   {
     id: 12,
@@ -315,9 +344,18 @@ export const MISIONES: Mision[] = [
       ['Guardar muñecas en su repisa', false],
       ['Bloques adentro de la caja azul', false],
     ),
-    hace: 'Hábito de tardes',
+    minutosAtras: 180,
   },
 ];
+/** Misiones de ejemplo con fechas relativas a "ahora" y duración igual a su recompensa. */
+export function misionesDeEjemplo(ahora: Date): Mision[] {
+  return MISIONES_EJEMPLO.map(({ minutosAtras, ...m }) => ({
+    ...m,
+    duracion: m.minutos,
+    actualizadaEn: new Date(ahora.getTime() - minutosAtras * 60_000).toISOString(),
+  }));
+}
+
 
 export const APPS_OCIO: AppOcio[] = [
   { id: 'blocks', nombre: 'Aventura Blocks', icono: '🎮', categoria: 'Juego creativo', costo: 15 },
@@ -334,12 +372,81 @@ export const PLANTILLAS: Plantilla[] = [
   { titulo: 'Dibujo libre', subtitulo: 'Crear una historia con colores', categoria: 'Creativa', icono: '🎨', xp: 50, minutos: 20 },
 ];
 
-export const SEMANA: DiaSemana[] = [
-  { dia: 'L', nombre: 'Lunes', real: 65, pantalla: 40, actividad: 'Parque y lectura' },
-  { dia: 'M', nombre: 'Martes', real: 55, pantalla: 45, actividad: 'Bici y matemáticas' },
-  { dia: 'Mi', nombre: 'Miércoles', real: 80, pantalla: 35, actividad: '¡Gran día de juegos!' },
-  { dia: 'J', nombre: 'Jueves', real: 60, pantalla: 50, actividad: 'Juego y lectura' },
-  { dia: 'V', nombre: 'Viernes', real: 90, pantalla: 45, actividad: 'Fútbol y amigos' },
-  { dia: 'S', nombre: 'Sábado', real: 110, pantalla: 60, actividad: 'Paseo familiar' },
-  { dia: 'D', nombre: 'Domingo', real: 85, pantalla: 40, actividad: 'Juegos de mesa' },
+
+/** Actividades con las que se arma la semana de historial de ejemplo de cada niño. */
+type ActividadEjemplo = Pick<Evento, 'titulo' | 'icono' | 'categoria' | 'xp' | 'minutos' | 'duracion'>;
+
+const ACTIVIDADES_EJEMPLO: Record<string, ActividadEjemplo[]> = {
+  mateo: [
+    { titulo: 'Leer 20 minutos', icono: '📖', categoria: 'Cognitiva', xp: 50, minutos: 20, duracion: 20 },
+    { titulo: 'Jugar en el parque', icono: '🚲', categoria: 'Física', xp: 80, minutos: 30, duracion: 30 },
+    { titulo: 'Ordenar los juguetes', icono: '🧸', categoria: 'Hogar', xp: 40, minutos: 15, duracion: 15 },
+    { titulo: 'Tarea de matemáticas', icono: '✏️', categoria: 'Cognitiva', xp: 60, minutos: 25, duracion: 25 },
+  ],
+  rafael: [
+    { titulo: 'Leer 25 minutos', icono: '📗', categoria: 'Cognitiva', xp: 60, minutos: 25, duracion: 25 },
+    { titulo: 'Práctica de guitarra', icono: '🎸', categoria: 'Creativa', xp: 50, minutos: 20, duracion: 20 },
+    { titulo: 'Fútbol con amigos', icono: '⚽', categoria: 'Física', xp: 70, minutos: 30, duracion: 40 },
+    { titulo: 'Mochila lista', icono: '🎒', categoria: 'Hogar', xp: 40, minutos: 15, duracion: 15 },
+  ],
+  sofia: [
+    { titulo: 'Patines en la plaza', icono: '🛼', categoria: 'Física', xp: 70, minutos: 30, duracion: 30 },
+    { titulo: 'Dibujo con témperas', icono: '🎨', categoria: 'Creativa', xp: 50, minutos: 20, duracion: 20 },
+    { titulo: 'Palabras en inglés', icono: '🌟', categoria: 'Cognitiva', xp: 45, minutos: 15, duracion: 15 },
+    { titulo: 'Guardar juguetes', icono: '🧸', categoria: 'Hogar', xp: 35, minutos: 15, duracion: 15 },
+  ],
+};
+
+/** Días atrás en que cada niño hizo misiones (define su racha de ejemplo). */
+const DIAS_ACTIVOS_EJEMPLO: Record<string, number[]> = {
+  mateo: [1, 2, 3, 4, 6],
+  rafael: [1, 2, 3, 5, 6],
+  sofia: [1, 2, 3, 4, 5, 6],
+};
+
+const CANJES_EJEMPLO = [
+  { titulo: 'Videos Animados', icono: '🎬' },
+  { titulo: 'Aventura Blocks', icono: '🎮' },
+  { titulo: 'Mundo Mini', icono: '🏝️' },
 ];
+
+/**
+ * Semana de historial de ejemplo, relativa a "ahora": así el gráfico, la racha y las insignias
+ * se ven vivos en cualquier fecha en que se presente la app.
+ */
+export function historialDeEjemplo(ahora: Date): Evento[] {
+  const eventos: Evento[] = [];
+  const hora = (dias: number, h: number, m = 0) => {
+    const f = new Date(ahora);
+    f.setDate(f.getDate() - dias);
+    f.setHours(h, m, 0, 0);
+    return f.toISOString();
+  };
+  Object.entries(ACTIVIDADES_EJEMPLO).forEach(([ninoId, actividades], n) => {
+    for (const d of DIAS_ACTIVOS_EJEMPLO[ninoId]) {
+      // Dos misiones por día: enviada en la tarde y aprobada un rato después.
+      [0, 1].forEach((k) => {
+        const a = actividades[(d + k + n) % actividades.length];
+        const h = 16 + k * 2;
+        eventos.push({ id: `ej-${ninoId}-${d}-${k}-e`, tipo: 'enviada', ninoId, fecha: hora(d, h), ...a });
+        eventos.push({ id: `ej-${ninoId}-${d}-${k}-a`, tipo: 'aprobada', ninoId, fecha: hora(d, h, 30), ...a });
+      });
+    }
+    // Un canje de tiempo libre cada día de la semana.
+    for (let d = 1; d <= 6; d++) {
+      const c = CANJES_EJEMPLO[(d + n) % CANJES_EJEMPLO.length];
+      eventos.push({
+        id: `ej-${ninoId}-${d}-canje`,
+        tipo: 'canje',
+        ninoId,
+        fecha: hora(d, 19, 30),
+        titulo: c.titulo,
+        icono: c.icono,
+        xp: 0,
+        minutos: 15 * (((d + n) % 3) + 1),
+        duracion: 0,
+      });
+    }
+  });
+  return eventos;
+}

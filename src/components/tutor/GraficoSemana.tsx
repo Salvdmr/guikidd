@@ -7,7 +7,6 @@ import { useReducedMotion } from '@/lib/useReducedMotion';
 import { DiaSemana } from '@/lib/datos';
 import { palette, radius, space, textTutor, touch } from '@/theme/tokens';
 
-const MAX_MINUTOS = 120;
 const ALTO = 140;
 
 type Props = {
@@ -29,13 +28,15 @@ type Props = {
  */
 export function GraficoSemana({ semana, elegido, onElegir, claveAnimacion }: Props) {
   const dia = semana[elegido];
+  // Escala que se ajusta a los datos: el valor más alto, redondeado hacia arriba a 30 min (mínimo 60).
+  const maximo = Math.max(60, Math.ceil(Math.max(...semana.flatMap((d) => [d.real, d.pantalla])) / 30) * 30);
 
   return (
     <View style={{ gap: space.lg }}>
       {/* Barras con líneas guía de fondo */}
       <View style={styles.grafico}>
         <View style={styles.guias} pointerEvents="none">
-          {[120, 60, 0].map((m) => (
+          {[maximo, maximo / 2, 0].map((m) => (
             <View key={m} style={styles.guiaFila}>
               <Text style={styles.guiaTexto}>{m}</Text>
               <View style={styles.guiaLinea} />
@@ -50,6 +51,7 @@ export function GraficoSemana({ semana, elegido, onElegir, claveAnimacion }: Pro
               d={d}
               indice={i}
               elegida={i === elegido}
+              maximo={maximo}
               onPress={() => onElegir(i)}
             />
           ))}
@@ -72,11 +74,13 @@ function Columna({
   d,
   indice,
   elegida,
+  maximo,
   onPress,
 }: {
   d: DiaSemana;
   indice: number;
   elegida: boolean;
+  maximo: number;
   onPress: () => void;
 }) {
   const reducido = useReducedMotion();
@@ -111,10 +115,10 @@ function Columna({
       accessibilityLabel={`${d.nombre}: ${d.real} minutos de actividad real y ${d.pantalla} de pantalla`}
     >
       <View style={styles.barras}>
-        <Animated.View style={[{ height: (d.real / MAX_MINUTOS) * ALTO }, escala]}>
+        <Animated.View style={[{ height: (d.real / maximo) * ALTO }, escala]}>
           <LinearGradient colors={[palette.verde, palette.verdeOscuro]} style={styles.barra} />
         </Animated.View>
-        <Animated.View style={[{ height: (d.pantalla / MAX_MINUTOS) * ALTO }, escala]}>
+        <Animated.View style={[{ height: (d.pantalla / maximo) * ALTO }, escala]}>
           <LinearGradient colors={[palette.lila, palette.lilaOscuro]} style={styles.barra} />
         </Animated.View>
       </View>
@@ -128,8 +132,16 @@ function DetalleDia({ d }: { d: DiaSemana }) {
   const reducido = useReducedMotion();
   const entrada = useRef(new Animated.Value(reducido ? 1 : 0)).current;
   const llenado = useRef(new Animated.Value(reducido ? 1 : 0)).current;
-  const proporcion = d.real / (d.real + d.pantalla);
+  const total = d.real + d.pantalla;
+  const proporcion = total === 0 ? 0 : d.real / total;
   const masActividad = d.real >= d.pantalla;
+  // Veredicto del día: sin registro, más actividad o más pantalla (ícono + texto, no solo color).
+  const veredicto =
+    total === 0
+      ? { texto: 'Sin registro', icono: 'nuevo' as const, fondo: palette.campo, color: palette.tintaSuave }
+      : masActividad
+        ? { texto: 'Más actividad', icono: 'checkCirculo' as const, fondo: palette.esmeraldaClaro, color: palette.esmeraldaOscuro }
+        : { texto: 'Más pantalla', icono: 'espera' as const, fondo: palette.ambarClaro, color: palette.ambarOscuro };
 
   useEffect(() => {
     if (reducido) return;
@@ -159,7 +171,7 @@ function DetalleDia({ d }: { d: DiaSemana }) {
       accessible
       accessibilityLiveRegion="polite"
       accessibilityLabel={`${d.nombre}, ${d.actividad}. ${d.real} minutos de actividad real y ${d.pantalla} de pantalla. ${
-        masActividad ? 'Más actividad que pantalla.' : 'Más pantalla que actividad.'
+        total === 0 ? 'Sin registro ese día.' : masActividad ? 'Más actividad que pantalla.' : 'Más pantalla que actividad.'
       }`}
     >
       <View style={styles.detalleCabecera}>
@@ -167,17 +179,9 @@ function DetalleDia({ d }: { d: DiaSemana }) {
           <Text style={[textTutor.h3, { color: palette.tinta }]}>{d.nombre}</Text>
           <Text style={[textTutor.cuerpoMedio, { color: palette.gris }]}>{d.actividad}</Text>
         </View>
-        <View
-          style={[styles.veredicto, { backgroundColor: masActividad ? palette.esmeraldaClaro : palette.ambarClaro }]}
-        >
-          <Icono
-            nombre={masActividad ? 'checkCirculo' : 'espera'}
-            color={masActividad ? palette.esmeraldaOscuro : palette.ambarOscuro}
-            tamano={13}
-          />
-          <Text style={[textTutor.etiqueta, { color: masActividad ? palette.esmeraldaOscuro : palette.ambarOscuro }]}>
-            {masActividad ? 'Más actividad' : 'Más pantalla'}
-          </Text>
+        <View style={[styles.veredicto, { backgroundColor: veredicto.fondo }]}>
+          <Icono nombre={veredicto.icono} color={veredicto.color} tamano={13} />
+          <Text style={[textTutor.etiqueta, { color: veredicto.color }]}>{veredicto.texto}</Text>
         </View>
       </View>
 
@@ -187,7 +191,7 @@ function DetalleDia({ d }: { d: DiaSemana }) {
       </View>
 
       {/* Barra de proporción: cuánto del tiempo fue actividad real vs pantalla */}
-      <View style={styles.proporcion}>
+      <View style={[styles.proporcion, total === 0 && { backgroundColor: palette.campo }]}>
         <Animated.View
           style={[
             styles.proporcionActividad,

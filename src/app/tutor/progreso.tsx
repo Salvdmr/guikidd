@@ -6,18 +6,25 @@ import { CifraResumen, EncabezadoTutor, EtiquetaTutor, IndicadorModoTutor, Segme
 import { Icono } from '@/components/ui/Icono';
 import { GraficoSemana } from '@/components/tutor/GraficoSemana';
 import { useFamilia } from '@/lib/familia';
-import {SEMANA } from '@/lib/datos';
+import { habitosDe, rachaDe, resumenSemanaDe, semanaDe } from '@/lib/estadisticas';
 import { palette, radius, sombra, space, textTutor } from '@/theme/tokens';
 
 
 /** Pantalla 9 — Reporte semanal: actividad real vs tiempo de pantalla. */
 export default function Progreso() {
-  const { ninos, ninoActivoId, misionesDe } = useFamilia();
+  const { ninos, ninoActivoId, eventos } = useFamilia();
   const [ninoId, setNinoId] = useState(ninoActivoId);
-  const [diaElegido, setDiaElegido] = useState(4);
+  // Al abrir se elige hoy (el último de los 7 días).
+  const [diaElegido, setDiaElegido] = useState(6);
 
-  const nino = ninos[ninoId];
-  const hechas = misionesDe(nino.id).filter((m) => m.estado === 'aprobada' || m.estado === 'enviada').length;
+  const nino = ninos[ninoId] ?? Object.values(ninos)[0];
+  // Todo se calcula desde la bitácora de eventos de este niño.
+  const semana = semanaDe(eventos, nino.id);
+  const resumen = resumenSemanaDe(eventos, nino.id);
+  const racha = rachaDe(eventos, nino.id);
+  const habitos = habitosDe(eventos, nino.id).slice(0, 3);
+  const masActividad = resumen.real >= resumen.pantalla;
+  const sinDatos = resumen.real === 0 && resumen.pantalla === 0;
 
   return (
     <Screen scroll conPestanas contenidoStyle={styles.contenido}>
@@ -37,19 +44,33 @@ export default function Progreso() {
         <Text style={[textTutor.h3, { color: palette.blanco }]}>Resumen de {nino.nombre} · esta semana</Text>
         {/* Mismo formato que el resumen de Misiones: número que cuenta + etiqueta de dos líneas */}
         <View style={styles.cifras}>
-          <CifraResumen valor={hechas} linea1="Misiones" linea2="hechas" />
-          <CifraResumen valor={nino.rachaDias} linea1="Días de" linea2="racha" />
-          <CifraResumen valor={nino.xp} linea1="XP" linea2="ganados" />
+          <CifraResumen valor={resumen.misiones} linea1="Misiones" linea2="aprobadas" />
+          <CifraResumen valor={racha} linea1="Días de" linea2="racha" />
+          <CifraResumen valor={resumen.xp} linea1="XP" linea2="ganados" />
         </View>
       </LinearGradient>
 
-      <View style={styles.balance}>
-        <Text style={{ fontSize: 20 }}>🌟</Text>
+      {/* Balance de la semana: calculado y sin culpas (pacto no punitivo) */}
+      <View style={[styles.balance, !masActividad && !sinDatos && styles.balanceNeutro]}>
+        <Icono
+          nombre={sinDatos ? 'nuevo' : masActividad ? 'checkCirculo' : 'acuerdo'}
+          color={masActividad || sinDatos ? palette.esmeraldaOscuro : palette.ambarOscuro}
+          tamano={18}
+        />
         <View style={{ flex: 1 }}>
-          <Text style={[textTutor.etiqueta, { color: palette.esmeraldaTexto }]}>¡Gran balance familiar de {nino.nombre}!</Text>
-          <Text style={[textTutor.mini, { color: palette.esmeraldaOscuro }]}>
-            {nino.nombre} dedicó un <Text style={{ fontFamily: textTutor.etiqueta.fontFamily }}>35% más de tiempo</Text> a
-            actividades al aire libre y lectura activa durante esta semana.
+          <Text style={[textTutor.etiqueta, { color: masActividad || sinDatos ? palette.esmeraldaTexto : palette.ambarTexto }]}>
+            {sinDatos
+              ? `Aún no hay datos de ${nino.nombre} esta semana`
+              : masActividad
+                ? `¡Buen equilibrio de ${nino.nombre}!`
+                : 'Una semana con más pantalla'}
+          </Text>
+          <Text style={[textTutor.mini, { color: masActividad || sinDatos ? palette.esmeraldaOscuro : palette.ambarTexto }]}>
+            {sinDatos
+              ? 'Cuando apruebes sus misiones y use su tiempo libre, verás aquí su balance.'
+              : `Esta semana hizo ${resumen.real} min de actividades y usó ${resumen.pantalla} min de pantalla. ${
+                  masActividad ? '¡Más actividad que pantalla!' : 'Una misión al aire libre puede equilibrarlo.'
+                }`}
           </Text>
         </View>
       </View>
@@ -62,14 +83,22 @@ export default function Progreso() {
             Pantalla vs actividad real
           </Text>
           <Text style={[textTutor.cuerpoMedio, { color: palette.gris }]}>Minutos por día. Toca un día para ver el detalle.</Text>
-          <View style={styles.balanceEstado}>
-            <Icono nombre="checkCirculo" color={palette.verdeOscuro} tamano={14} />
-            <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Balance positivo</Text>
-          </View>
+          {!sinDatos && (
+            <View style={[styles.balanceEstado, !masActividad && { backgroundColor: palette.ambarClaro }]}>
+              <Icono
+                nombre={masActividad ? 'checkCirculo' : 'acuerdo'}
+                color={masActividad ? palette.verdeOscuro : palette.ambarOscuro}
+                tamano={14}
+              />
+              <Text style={[textTutor.etiqueta, { color: masActividad ? palette.verdeOscuro : palette.ambarTexto }]}>
+                {masActividad ? 'Balance positivo' : 'Más pantalla esta semana'}
+              </Text>
+            </View>
+          )}
         </View>
 
         {/* Gráfico animado + tarjeta del día elegido */}
-        <GraficoSemana semana={SEMANA} elegido={diaElegido} onElegir={setDiaElegido} claveAnimacion={ninoId} />
+        <GraficoSemana semana={semana} elegido={diaElegido} onElegir={setDiaElegido} claveAnimacion={ninoId} />
       </View>
 
       {/* Hábitos con mayor impacto */}
@@ -77,12 +106,34 @@ export default function Progreso() {
         <Text style={[textTutor.h2, { color: palette.tinta }]} accessibilityRole="header">
           Hábitos con mayor impacto
         </Text>
-        <Habito icono="📖" titulo="Lectura antes de dormir" detalle="5 de 7 días completados" minutos="+100 min" />
-        <Habito icono="🚲" titulo="Juego activo al aire libre" detalle="4 sesiones registradas" minutos="+120 min" />
+        {habitos.length === 0 ? (
+          <Text style={[textTutor.cuerpo, { color: palette.gris }]}>
+            Cuando apruebes misiones de {nino.nombre}, verás aquí qué tipo de actividad le aporta más.
+          </Text>
+        ) : (
+          habitos.map((h) => (
+            <Habito
+              key={h.categoria}
+              icono={h.icono}
+              titulo={NOMBRE_HABITO[h.categoria]}
+              detalle={`${h.cantidad} ${h.cantidad === 1 ? 'misión aprobada' : 'misiones aprobadas'} esta semana`}
+              minutos={`${h.duracion} min`}
+            />
+          ))
+        )}
       </View>
     </Screen>
   );
 }
+
+/** Nombre de cada tipo de hábito, en palabras simples. */
+const NOMBRE_HABITO = {
+  Cognitiva: 'Lectura y estudio',
+  Física: 'Juego activo',
+  Hogar: 'Ayuda en casa',
+  Creativa: 'Arte y música',
+  Social: 'Tiempo en familia',
+} as const;
 
 function Habito(p: { icono: string; titulo: string; detalle: string; minutos: string }) {
   return (
@@ -104,6 +155,7 @@ function Habito(p: { icono: string; titulo: string; detalle: string; minutos: st
 const styles = StyleSheet.create({
   contenido: { gap: space.lg, paddingTop: space.md, paddingBottom: space.xl, maxWidth: 560 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: space.sm + 2 },
+  balanceNeutro: { backgroundColor: palette.ambarFondo, borderColor: palette.ambarSuave },
   graficoCabecera: { gap: space.xs, alignItems: 'flex-start' },
   balanceEstado: {
     flexDirection: 'row',

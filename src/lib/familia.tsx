@@ -1,5 +1,5 @@
 import { createContext, ReactNode, useContext, useEffect, useMemo, useReducer } from 'react';
-import { Categoria, MISIONES, Mision, Nino, NINOS } from '@/lib/datos';
+import { Categoria, Evento, historialDeEjemplo, Mision, misionesDeEjemplo, Nino, NINOS, TipoEvento } from '@/lib/datos';
 import { guardar, leerGuardado } from '@/lib/almacen';
 
 /**
@@ -19,6 +19,8 @@ type Estado = {
   tutor: Tutor;
   ninos: Record<string, Nino>;
   misiones: Mision[];
+  /** Bitácora de lo que pasó (envíos, aprobaciones, canjes…): de aquí salen las estadísticas. */
+  eventos: Evento[];
   ninoActivoId: string;
   /** true mientras se usan los datos de ejemplo del prototipo (no una familia creada en el registro). */
   esEjemplo: boolean;
@@ -46,7 +48,7 @@ type Accion =
   | { tipo: 'deshacerEnvio'; misionId: number }
   | { tipo: 'aprobarMision'; misionId: number }
   | { tipo: 'reprogramarMision'; misionId: number }
-  | { tipo: 'canjearMinutos'; ninoId: string; minutos: number }
+  | { tipo: 'canjearMinutos'; ninoId: string; minutos: number; app: { nombre: string; icono: string } }
   | { tipo: 'asignarMision'; borrador: Borrador }
   | { tipo: 'restablecer' }
   | { tipo: 'crearFamilia'; tutorNombre: string; nino: NinoNuevo }
@@ -54,8 +56,38 @@ type Accion =
 
 /** Datos de ejemplo del prototipo: con ellos parte la app si no hay nada guardado. */
 function estadoDeEjemplo(): Estado {
-  return { tutor: { nombre: 'Ana' }, ninos: NINOS, misiones: MISIONES, ninoActivoId: 'mateo', esEjemplo: true };
+  const ahora = new Date();
+  const misiones = misionesDeEjemplo(ahora);
+  // Las misiones de ejemplo que ya están enviadas también dejan su registro de hoy.
+  const enviadasHoy = misiones.filter((m) => m.estado === 'enviada').map((m) => eventoDe('enviada', m, m.actualizadaEn));
+  return {
+    tutor: { nombre: 'Ana' },
+    ninos: NINOS,
+    misiones,
+    eventos: [...historialDeEjemplo(ahora), ...enviadasHoy],
+    ninoActivoId: 'mateo',
+    esEjemplo: true,
+  };
 }
+
+/** Registro de la bitácora para una acción sobre una misión. */
+function eventoDe(tipo: TipoEvento, m: Mision, fecha = new Date().toISOString()): Evento {
+  return {
+    id: `${tipo}-${m.id}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    tipo,
+    ninoId: m.ninoId,
+    fecha,
+    misionId: m.id,
+    titulo: m.titulo,
+    icono: m.icono,
+    categoria: m.categoria,
+    xp: m.xp,
+    minutos: m.minutos,
+    duracion: m.duracion,
+  };
+}
+
+const ahoraIso = () => new Date().toISOString();
 
 /** Crea el perfil de un niño o niña que recién parte: sin XP, sin minutos y sin racha. */
 function crearNino(n: NinoNuevo): Nino {
@@ -66,7 +98,6 @@ function crearNino(n: NinoNuevo): Nino {
     avatar: n.avatar,
     xp: 0,
     minutos: 0,
-    rachaDias: 0,
   };
 }
 
@@ -81,6 +112,7 @@ function esEstadoValido(datos: unknown): datos is Estado {
     !!d.ninos &&
     typeof d.ninos === 'object' &&
     Array.isArray(d.misiones) &&
+    Array.isArray(d.eventos) &&
     typeof d.ninoActivoId === 'string' &&
     d.ninoActivoId in d.ninos
   );
@@ -108,6 +140,7 @@ function reducir(estado: Estado, accion: Accion): Estado {
         tutor: { nombre: accion.tutorNombre.trim() },
         ninos: { [nino.id]: nino },
         misiones: [],
+        eventos: [],
         ninoActivoId: nino.id,
         esEjemplo: false,
       };
@@ -129,30 +162,48 @@ function reducir(estado: Estado, accion: Accion): Estado {
           if (m.estado === 'enviada' || m.estado === 'aprobada') return m;
           const pasos = m.pasos.map((p) => (p.id === accion.pasoId ? { ...p, hecho: !p.hecho } : p));
           const algunoHecho = pasos.some((p) => p.hecho);
-          return { ...m, pasos, estado: algunoHecho && m.estado === 'disponible' ? 'en_curso' : m.estado };
+          return {
+            ...m,
+            pasos,
+            estado: algunoHecho && m.estado === 'disponible' ? 'en_curso' : m.estado,
+            actualizadaEn: ahoraIso(),
+          };
         }),
       };
 
-    case 'enviarMision':
+    case 'enviarMision': {
+      const mision = estado.misiones.find((m) => m.id === accion.misionId);
+      if (!mision || mision.estado === 'enviada' || mision.estado === 'aprobada') return estado;
       return {
         ...estado,
         misiones: cambiarMision(estado.misiones, accion.misionId, (m) => ({
           ...m,
           pasos: m.pasos.map((p) => ({ ...p, hecho: true })),
           estado: 'enviada',
-          hace: 'Recién enviada',
+          actualizadaEn: ahoraIso(),
         })),
+        eventos: [...estado.eventos, eventoDe('enviada', mision)],
       };
+    }
 
     case 'deshacerEnvio':
       // El niño se arrepiente antes de que el tutor la revise: vuelve a "en curso" sin perder nada.
       // Solo funciona mientras sigue enviada (si ya fue aprobada, no se puede deshacer).
-      return {
-        ...estado,
-        misiones: cambiarMision(estado.misiones, accion.misionId, (m) =>
-          m.estado === 'enviada' ? { ...m, estado: 'en_curso', hace: 'Envío deshecho' } : m,
-        ),
-      };
+      {
+        const mision = estado.misiones.find((m) => m.id === accion.misionId);
+        if (!mision || mision.estado !== 'enviada') return estado;
+        // También se borra su registro de envío: deshacer es como si no se hubiera enviado.
+        const ultimo = [...estado.eventos].reverse().find((e) => e.tipo === 'enviada' && e.misionId === mision.id);
+        return {
+          ...estado,
+          misiones: cambiarMision(estado.misiones, accion.misionId, (m) => ({
+            ...m,
+            estado: 'en_curso',
+            actualizadaEn: ahoraIso(),
+          })),
+          eventos: ultimo ? estado.eventos.filter((e) => e.id !== ultimo.id) : estado.eventos,
+        };
+      }
 
     case 'aprobarMision': {
       const mision = estado.misiones.find((m) => m.id === accion.misionId);
@@ -167,21 +218,26 @@ function reducir(estado: Estado, accion: Accion): Estado {
         misiones: cambiarMision(estado.misiones, mision.id, (m) => ({
           ...m,
           estado: 'aprobada',
-          hace: 'Aprobada recién',
+          actualizadaEn: ahoraIso(),
         })),
+        eventos: [...estado.eventos, eventoDe('aprobada', mision)],
       };
     }
 
-    case 'reprogramarMision':
+    case 'reprogramarMision': {
       // Pacto no punitivo: vuelve a estar disponible y no se pierde nada.
+      const mision = estado.misiones.find((m) => m.id === accion.misionId);
+      if (!mision) return estado;
       return {
         ...estado,
         misiones: cambiarMision(estado.misiones, accion.misionId, (m) => ({
           ...m,
           estado: 'disponible',
-          hace: 'Reprogramada con cariño',
+          actualizadaEn: ahoraIso(),
         })),
+        eventos: [...estado.eventos, eventoDe('reprogramada', mision)],
       };
+    }
 
     case 'canjearMinutos': {
       const nino = estado.ninos[accion.ninoId];
@@ -189,6 +245,20 @@ function reducir(estado: Estado, accion: Accion): Estado {
       return {
         ...estado,
         ninos: { ...estado.ninos, [nino.id]: { ...nino, minutos: nino.minutos - accion.minutos } },
+        eventos: [
+          ...estado.eventos,
+          {
+            id: `canje-${Date.now()}`,
+            tipo: 'canje',
+            ninoId: nino.id,
+            fecha: ahoraIso(),
+            titulo: accion.app.nombre,
+            icono: accion.app.icono,
+            xp: 0,
+            minutos: accion.minutos,
+            duracion: 0,
+          },
+        ],
       };
     }
 
@@ -209,14 +279,15 @@ function reducir(estado: Estado, accion: Accion): Estado {
         validacion: 'Tutor (1 toque)',
         audio: `¡Hola ${nino.nombre}! Tienes una nueva misión: ${b.titulo} durante ${b.duracion} minutos para ganar ${b.recompensa} minutos de tiempo libre.`,
         dato: 'Completa cada paso a tu ritmo y avísale a tu tutor al terminar.',
+        duracion: b.duracion,
+        actualizadaEn: ahoraIso(),
         pasos: [
           { id: 's1', texto: `Prepararse para "${b.titulo}"`, hecho: false },
           { id: 's2', texto: `Realizar la actividad durante ${b.duracion} min`, hecho: false },
           { id: 's3', texto: 'Enviar a tu tutor con un toque', hecho: false },
         ],
-        hace: 'Recién asignada',
       };
-      return { ...estado, misiones: [nueva, ...estado.misiones] };
+      return { ...estado, misiones: [nueva, ...estado.misiones], eventos: [...estado.eventos, eventoDe('asignada', nueva)] };
     }
   }
 }

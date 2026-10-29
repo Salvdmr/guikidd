@@ -11,6 +11,7 @@ import { Ventana } from '@/components/ui/Ventana';
 import { useAviso } from '@/components/ui/Aviso';
 import { useFamilia } from '@/lib/familia';
 import { borrarPin } from '@/lib/pin';
+import { ganadoHoy } from '@/lib/estadisticas';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 
 import { palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens';
@@ -18,7 +19,7 @@ import { palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens
 /** Pantalla 7 — Inicio del tutor: resumen del día y aprobación con un toque. */
 export default function InicioTutor() {
   const router = useRouter();
-  const { tutor, ninos, misiones, misionesDe, enviar } = useFamilia();
+  const { tutor, ninos, misiones, misionesDe, eventos, enviar } = useFamilia();
   const aviso = useAviso();
   // Confirmación antes de borrar el progreso (acción que no se puede deshacer, WCAG 3.3.4).
   const [confirmarRestablecer, setConfirmarRestablecer] = useState(false);
@@ -84,12 +85,11 @@ export default function InicioTutor() {
       >
         <View style={styles.filaEntre}>
           <Text style={[textTutor.h3, { color: palette.blanco }]}>Resumen de hoy</Text>
-          <Text style={styles.actualizado}>● Actualizado hace 5 min</Text>
         </View>
         <View style={styles.cifras}>
           {/* Mismo formato en las tres: número solo arriba y etiqueta de dos líneas abajo. */}
           <CifraResumen valor={listas} linea1="Misiones" linea2="listas" />
-          <CifraResumen valor={minutosFamilia} linea1="Minutos" linea2="ganados" />
+          <CifraResumen valor={ganadoHoy(eventos)} linea1="Minutos" linea2="ganados hoy" />
           <CifraResumen valor={xpFamilia} linea1="XP" linea2="familiar" />
         </View>
         <View
@@ -233,15 +233,6 @@ const styles = StyleSheet.create({
     padding: space.md,
   },
   resumen: { borderRadius: radius.lg, padding: space.lg + 4, gap: space.md, ...sombra, shadowOpacity: 0.15 },
-  actualizado: {
-    ...textTutor.mini,
-    color: palette.blanco,
-    backgroundColor: palette.sombraClara,
-    paddingHorizontal: space.sm + 2,
-    paddingVertical: 2,
-    borderRadius: radius.pill,
-    overflow: 'hidden',
-  },
   cifras: { flexDirection: 'row', gap: space.sm + 2 },
   disponible: {
     flexDirection: 'row',

@@ -3,6 +3,7 @@ import { Icono } from '@/components/ui/Icono';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { useAccionesTutor } from '@/components/tutor/useAccionesTutor';
 import { avanceMision } from '@/lib/familia';
+import { tiempoRelativo } from '@/lib/tiempo';
 import { Mision, Nino } from '@/lib/datos';
 import { palette, radius, space, textTutor, touch } from '@/theme/tokens';
 
@@ -37,7 +38,7 @@ export function TarjetaMisionTutor({
             <Text style={[textTutor.h3, { color: palette.tinta }]}>{m.titulo}</Text>
             {mostrarNino && (
               <Text style={[textTutor.mini, { color: palette.gris }]}>
-                {nino.avatar} {nino.nombre} · {m.hace}
+                {nino.avatar} {nino.nombre} · {tiempoRelativo(m.actualizadaEn)}
               </Text>
             )}
           </View>
@@ -48,7 +49,7 @@ export function TarjetaMisionTutor({
       {m.estado === 'enviada' ? (
         <View style={styles.revisar}>
           <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>
-            {mostrarNino ? 'Requiere tu visto bueno' : `Requiere tu visto bueno · ${m.hace}`}
+            {mostrarNino ? 'Requiere tu visto bueno' : `Requiere tu visto bueno · ${tiempoRelativo(m.actualizadaEn)}`}
           </Text>
           {/*
             Dos botones del mismo tamaño con etiquetas cortas y paralelas, en una sola línea.

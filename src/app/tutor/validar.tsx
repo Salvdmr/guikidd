@@ -8,6 +8,7 @@ import { useAviso } from '@/components/ui/Aviso';
 import { EncabezadoTutor, IndicadorModoTutor, SegmentosTutor } from '@/components/tutor/Comunes';
 import { TarjetaMisionTutor } from '@/components/tutor/TarjetaMisionTutor';
 import { useFamilia } from '@/lib/familia';
+import { ganadoHoy } from '@/lib/estadisticas';
 
 import { palette, radius, space, textTutor, touch } from '@/theme/tokens';
 
@@ -21,14 +22,13 @@ type Filtro = 'pendientes' | 'aprobadas' | 'todas';
 export default function Validar() {
   const router = useRouter();
   const aviso = useAviso();
-  const { ninos, misiones, esEjemplo } = useFamilia();
+  const { ninos, misiones, eventos, esEjemplo } = useFamilia();
   const [filtro, setFiltro] = useState<Filtro>('pendientes');
   const [pendienteAyer, setPendienteAyer] = useState(true);
 
   const enviadas = misiones.filter((m) => m.estado === 'enviada');
   const aprobadas = misiones.filter((m) => m.estado === 'aprobada');
   const lista = filtro === 'pendientes' ? enviadas : filtro === 'aprobadas' ? aprobadas : misiones;
-  const minutosFamilia = Object.values(ninos).reduce((t, n) => t + n.minutos, 0);
 
   return (
     <Screen scroll conPestanas contenidoStyle={styles.contenido}>
@@ -39,7 +39,7 @@ export default function Validar() {
       {/* Resumen: dos cifras del mismo formato (número que cuenta + etiqueta de dos líneas) */}
       <View style={styles.resumen}>
         <Cifra valor={enviadas.length} linea1="por" linea2="aprobar" fondo={palette.ambarClaro} color={palette.ambarTexto} />
-        <Cifra valor={minutosFamilia} linea1="minutos ganados" linea2="en familia" fondo={palette.verdeClaro} color={palette.verdeOscuro} />
+        <Cifra valor={ganadoHoy(eventos)} linea1="minutos ganados" linea2="hoy en familia" fondo={palette.verdeClaro} color={palette.verdeOscuro} />
       </View>
 
       {/* Filtro en una sola fila, con partes del mismo ancho */}

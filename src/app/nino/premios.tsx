@@ -11,7 +11,9 @@ import { useAviso } from '@/components/ui/Aviso';
 import { Pastilla } from '@/components/nino/Pastilla';
 import { ResumenNivel } from '@/components/nino/ResumenNivel';
 import { useFamilia } from '@/lib/familia';
-import {APPS_OCIO, AppOcio, Mision } from '@/lib/datos';
+import { APPS_OCIO, AppOcio, Evento, Mision } from '@/lib/datos';
+import { Insignia as DatosInsignia, insigniasDe, rachaDe } from '@/lib/estadisticas';
+import { tiempoRelativo } from '@/lib/tiempo';
 import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 
 /**
@@ -21,22 +23,29 @@ import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens'
  */
 export default function Premios() {
   const aviso = useAviso();
-  const { tutor, ninoActivo: nino, misionesDe, enviar } = useFamilia();
+  const { tutor, ninoActivo: nino, misionesDe, eventos, enviar } = useFamilia();
   const [canjeVisible, setCanjeVisible] = useState(false);
+  const [insigniasVisible, setInsigniasVisible] = useState(false);
 
-  const misiones = misionesDe(nino.id);
-  const cumplidas = misiones.filter((m) => m.estado === 'aprobada').length;
-  // Actividad real: solo lo que el niño ya hizo (enviado o aprobado), lo aprobado primero.
-  const actividad = misiones
-    .filter((m) => m.estado === 'aprobada' || m.estado === 'enviada')
-    .sort((a, b) => (a.estado === b.estado ? 0 : a.estado === 'aprobada' ? -1 : 1));
+  // Todo sale de la bitácora: racha, insignias y actividad son reales.
+  const racha = rachaDe(eventos, nino.id);
+  const insignias = insigniasDe(eventos, nino.id, nino.xp);
+  const logradas = insignias.filter((i) => i.lograda);
+  // Junto a la racha: las últimas logradas o, si aún no hay, las más cercanas de conseguir.
+  const destacadas = (logradas.length > 0 ? logradas.slice(-2).reverse() : insignias.filter((i) => !i.lograda)).slice(0, 2);
+  // Actividad: lo que espera al tutor (arriba) y luego lo cumplido y el tiempo usado, de lo más nuevo a lo más viejo.
+  const esperando = misionesDe(nino.id).filter((m) => m.estado === 'enviada');
+  const historial = eventos
+    .filter((e) => e.ninoId === nino.id && (e.tipo === 'aprobada' || e.tipo === 'canje'))
+    .sort((a, b) => b.fecha.localeCompare(a.fecha))
+    .slice(0, 8);
 
   const canjear = (app: AppOcio) => {
     if (nino.minutos < app.costo) {
       aviso('💡', `Te faltan unos minutos. ¡Completa una misión rápida para recargar!`);
       return;
     }
-    enviar({ tipo: 'canjearMinutos', ninoId: nino.id, minutos: app.costo });
+    enviar({ tipo: 'canjearMinutos', ninoId: nino.id, minutos: app.costo, app: { nombre: app.nombre, icono: app.icono } });
     setCanjeVisible(false);
     aviso('🎮', `¡Disfruta ${app.nombre} por ${app.costo} min! Te quedan ${nino.minutos - app.costo} min.`);
   };
@@ -98,10 +107,12 @@ export default function Premios() {
             <Text style={[textNino.h2, { color: palette.tinta }]} accessibilityRole="header">
               Mis insignias
             </Text>
-            <Text style={[textNino.cuerpo, { color: palette.gris }]}>Tienes 4 de 12</Text>
+            <Text style={[textNino.cuerpo, { color: palette.gris }]}>
+              Tienes {logradas.length} de {insignias.length}
+            </Text>
           </View>
           <Pressable
-            onPress={() => aviso('🏅', 'Las insignias celebran tu esfuerzo y constancia cada semana.')}
+            onPress={() => setInsigniasVisible(true)}
             style={styles.enlace}
             accessibilityRole="button"
             accessibilityLabel="Ver todas las insignias"
@@ -111,9 +122,17 @@ export default function Premios() {
           </Pressable>
         </View>
         <View style={styles.insignias}>
-          <Insignia emoji="🔥" fondo={palette.ambarClaro} titulo={`${nino.rachaDias} días`} detalle="de racha" color={palette.ambarOscuro} />
-          <Insignia emoji="🚀" fondo={palette.lilaClaro} titulo={`${10 + cumplidas} misiones`} detalle="superadas" color={palette.lilaOscuro} />
-          <Insignia emoji="🌿" fondo={palette.esmeraldaClaro} titulo="Explorador" detalle="al aire libre" color={palette.esmeraldaOscuro} />
+          {/* La racha actual siempre va primero: se calcula con los días seguidos con misiones */}
+          <Insignia
+            emoji="🔥"
+            fondo={palette.ambarClaro}
+            titulo={racha === 1 ? '1 día' : `${racha} días`}
+            detalle="de racha"
+            color={palette.ambarOscuro}
+          />
+          {destacadas.map((i) => (
+            <TarjetaInsignia key={i.id} insignia={i} />
+          ))}
         </View>
       </View>
 
@@ -122,16 +141,49 @@ export default function Premios() {
         <Text style={[textNino.h2, { color: palette.tinta }]} accessibilityRole="header">
           Actividad reciente
         </Text>
-        {actividad.length === 0 ? (
+        {esperando.length === 0 && historial.length === 0 ? (
           <View style={styles.vacio}>
             <Text style={[textNino.cuerpo, styles.centro, { color: palette.tintaSuave }]}>
               Aún no terminas misiones. ¡Cuando envíes una, aparecerá aquí!
             </Text>
           </View>
         ) : (
-          actividad.map((m) => <FilaActividad key={m.id} mision={m} />)
+          <>
+            {esperando.map((m) => (
+              <FilaEsperando key={`m-${m.id}`} mision={m} tutorNombre={tutor.nombre} />
+            ))}
+            {historial.map((e) => (
+              <FilaEvento key={e.id} evento={e} />
+            ))}
+          </>
         )}
       </View>
+
+      {/* Ventana con todas las insignias y cómo conseguirlas */}
+      <Ventana visible={insigniasVisible} onCerrar={() => setInsigniasVisible(false)}>
+        <View style={[styles.seccionCabecera, { marginBottom: space.sm }]}>
+          <Text style={[textNino.h2, { color: palette.tinta, flexShrink: 1 }]} accessibilityRole="header">
+            Todas mis insignias
+          </Text>
+          <Pressable
+            onPress={() => setInsigniasVisible(false)}
+            style={styles.cerrar}
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar"
+            hitSlop={8}
+          >
+            <Icono nombre="cerrar" color={palette.tintaSuave} tamano={14} />
+          </Pressable>
+        </View>
+        <Text style={[textNino.cuerpo, { color: palette.gris, marginBottom: space.md }]}>
+          Las insignias celebran tu esfuerzo. Una vez que las ganas, son tuyas para siempre.
+        </Text>
+        <View style={{ gap: space.sm }}>
+          {insignias.map((i) => (
+            <FilaInsignia key={i.id} insignia={i} />
+          ))}
+        </View>
+      </Ventana>
 
       {/* Ventana para usar el tiempo */}
       <Ventana visible={canjeVisible} onCerrar={() => setCanjeVisible(false)}>
@@ -198,37 +250,118 @@ function Insignia(p: { emoji: string; fondo: string; titulo: string; detalle: st
   );
 }
 
-/** Estado de una actividad: ícono + texto (no solo color). */
-const ESTADO_ACTIVIDAD: Record<'aprobada' | 'enviada', { icono: NombreIcono; texto: string; color: string }> = {
-  aprobada: { icono: 'checkCirculo', texto: '¡Cumplida!', color: palette.esmeraldaOscuro },
-  enviada: { icono: 'espera', texto: 'Esperando a', color: palette.ambarOscuro }, // + nombre del tutor
-};
+/** Insignia calculada: lograda (con color) o por lograr (con candado y su avance). */
+function TarjetaInsignia({ insignia: i }: { insignia: DatosInsignia }) {
+  return (
+    <View
+      style={styles.insignia}
+      accessible
+      accessibilityLabel={`Insignia ${i.titulo}: ${i.lograda ? 'lograda' : `por lograr, ${i.avance}`}`}
+    >
+      <View style={[styles.insigniaCirculo, { backgroundColor: i.lograda ? palette.lilaClaro : palette.campo }]}>
+        <Text style={{ fontSize: 24, opacity: i.lograda ? 1 : 0.35 }}>{i.emoji}</Text>
+      </View>
+      <Text style={[textNino.cuerpoBold, styles.centro, { color: palette.tinta }]}>{i.titulo}</Text>
+      {i.lograda ? (
+        <Text style={[textNino.mini, styles.centro, { color: palette.lilaOscuro }]}>¡Lograda!</Text>
+      ) : (
+        <View style={styles.porLograr}>
+          <Icono nombre="candado" color={palette.gris} tamano={11} />
+          <Text style={[textNino.mini, { color: palette.gris }]}>{i.avance}</Text>
+        </View>
+      )}
+    </View>
+  );
+}
 
-/** Fila de actividad: ícono, título, estado y premios debajo (así nunca se salen de la tarjeta). */
-function FilaActividad({ mision: m }: { mision: Mision }) {
-  const { tutor } = useFamilia();
-  const base = ESTADO_ACTIVIDAD[m.estado === 'aprobada' ? 'aprobada' : 'enviada'];
-  const e = m.estado === 'aprobada' ? base : { ...base, texto: `Esperando a ${tutor.nombre}` };
+/** Fila de la lista completa de insignias: cómo se consigue y si ya está lograda. */
+function FilaInsignia({ insignia: i }: { insignia: DatosInsignia }) {
+  return (
+    <View
+      style={styles.filaInsignia}
+      accessible
+      accessibilityLabel={`${i.titulo}. ${i.meta}. ${i.lograda ? 'Lograda' : `Por lograr: ${i.avance}`}`}
+    >
+      <View style={[styles.insigniaCirculo, { marginBottom: 0, backgroundColor: i.lograda ? palette.lilaClaro : palette.campo }]}>
+        <Text style={{ fontSize: 22, opacity: i.lograda ? 1 : 0.35 }}>{i.emoji}</Text>
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={[textNino.cuerpoBold, { color: palette.tinta }]}>{i.titulo}</Text>
+        <Text style={[textNino.cuerpo, { color: palette.gris }]}>{i.meta}</Text>
+      </View>
+      {i.lograda ? (
+        <Icono nombre="checkCirculo" color={palette.esmeraldaOscuro} tamano={20} />
+      ) : (
+        <Text style={[textNino.mini, { color: palette.gris }]}>{i.avance}</Text>
+      )}
+    </View>
+  );
+}
+
+/** Misión que espera al tutor (arriba de la actividad). */
+function FilaEsperando({ mision: m, tutorNombre }: { mision: Mision; tutorNombre: string }) {
+  return (
+    <Fila
+      icono={m.icono}
+      titulo={m.titulo}
+      estado={{ icono: 'espera', texto: `Esperando a ${tutorNombre}`, color: palette.ambarOscuro }}
+      cuando={tiempoRelativo(m.actualizadaEn)}
+      premios={[`+${m.xp} XP`, `+${m.minutos} min`]}
+    />
+  );
+}
+
+/** Algo que ya pasó: misión cumplida o tiempo libre usado. */
+function FilaEvento({ evento: e }: { evento: Evento }) {
+  return e.tipo === 'canje' ? (
+    <Fila
+      icono={e.icono}
+      titulo={e.titulo}
+      estado={{ icono: 'juego', texto: `Usaste ${e.minutos} min`, color: palette.lilaOscuro }}
+      cuando={tiempoRelativo(e.fecha)}
+    />
+  ) : (
+    <Fila
+      icono={e.icono}
+      titulo={e.titulo}
+      estado={{ icono: 'checkCirculo', texto: '¡Cumplida!', color: palette.esmeraldaOscuro }}
+      cuando={tiempoRelativo(e.fecha)}
+      premios={[`+${e.xp} XP`, `+${e.minutos} min`]}
+    />
+  );
+}
+
+/** Fila de actividad: ícono, título, estado con ícono + texto, cuándo pasó y premios debajo. */
+function Fila(p: {
+  icono: string;
+  titulo: string;
+  estado: { icono: NombreIcono; texto: string; color: string };
+  cuando: string;
+  premios?: [string, string];
+}) {
   return (
     <View
       style={styles.actividad}
       accessible
-      accessibilityLabel={`${m.titulo}. ${e.texto}. ${m.xp} XP y ${m.minutos} minutos.`}
+      accessibilityLabel={`${p.titulo}. ${p.estado.texto}. ${p.cuando}.${p.premios ? ` ${p.premios.join(' y ')}.` : ''}`}
     >
       <View style={styles.actividadIcono}>
-        <Text style={{ fontSize: 22 }}>{m.icono}</Text>
+        <Text style={{ fontSize: 22 }}>{p.icono}</Text>
       </View>
       <View style={styles.actividadTextos}>
-        <Text style={[textNino.cuerpoBold, { color: palette.tinta }]}>{m.titulo}</Text>
+        <Text style={[textNino.cuerpoBold, { color: palette.tinta }]}>{p.titulo}</Text>
         <View style={styles.estado}>
-          <Icono nombre={e.icono} color={e.color} tamano={14} />
-          <Text style={[textNino.mini, { color: e.color }]}>{e.texto}</Text>
+          <Icono nombre={p.estado.icono} color={p.estado.color} tamano={14} />
+          <Text style={[textNino.mini, { color: p.estado.color }]}>{p.estado.texto}</Text>
+          <Text style={[textNino.mini, { color: palette.gris }]}>· {p.cuando}</Text>
         </View>
-        {/* Mismos colores que en toda la app: XP ámbar, minutos verde */}
-        <View style={styles.premios}>
-          <Pastilla tipo="xp" texto={`+${m.xp} XP`} />
-          <Pastilla tipo="minutos" texto={`+${m.minutos} min`} />
-        </View>
+        {p.premios && (
+          // Mismos colores que en toda la app: XP ámbar, minutos verde
+          <View style={styles.premios}>
+            <Pastilla tipo="xp" texto={p.premios[0]} />
+            <Pastilla tipo="minutos" texto={p.premios[1]} />
+          </View>
+        )}
       </View>
     </View>
   );
@@ -344,7 +477,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   actividadTextos: { flex: 1, gap: space.xs + 2 },
-  estado: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
+  estado: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs + 2 },
+  porLograr: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  filaInsignia: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.md,
+    borderRadius: radius.md,
+    backgroundColor: palette.fondo,
+  },
   premios: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs + 2 },
   cerrar: {
     width: 32,
