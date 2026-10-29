@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Screen } from '@/components/ui/Screen';
@@ -25,7 +24,6 @@ import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens'
  */
 export default function Premios() {
   const aviso = useAviso();
-  const router = useRouter();
   const { tutor, ninoActivo: nino, misionesDe, eventos, enviar } = useFamilia();
   const [canjeVisible, setCanjeVisible] = useState(false);
   const [insigniasVisible, setInsigniasVisible] = useState(false);
@@ -52,8 +50,6 @@ export default function Premios() {
     enviar({ tipo: 'canjearMinutos', ninoId: nino.id, minutos: app.costo, app: { nombre: app.nombre, icono: app.icono } });
     setCanjeVisible(false);
     aviso('🎮', `¡Disfruta ${app.nombre} por ${app.costo} min! Te quedan ${nino.minutos - app.costo} min.`);
-    // Abre el reloj: ahí ve cuánto le queda, puede pausar o sumar más.
-    router.navigate('/nino/tiempo');
   };
 
   return (

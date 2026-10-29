@@ -83,8 +83,7 @@ export default function LayoutNino() {
         {/* Pantallas sin botón en la barra (se llega desde las misiones). */}
         <Tabs.Screen name="mision/[id]" options={{ href: null }} />
         <Tabs.Screen name="celebracion" options={{ href: null }} />
-        <Tabs.Screen name="tiempo" options={{ href: null }} />
-      </Tabs>
+        </Tabs>
     </>
   );
 }
