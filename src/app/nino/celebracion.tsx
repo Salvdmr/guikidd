@@ -5,14 +5,19 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icono } from '@/components/ui/Icono';
 import { Flotar, Onda } from '@/components/ui/Animados';
-import { ProgressBar } from '@/components/ui/ProgressBar';
+import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
+import { ResumenNivel } from '@/components/nino/ResumenNivel';
 import { useFamilia } from '@/lib/familia';
-import { calcularNivel } from '@/lib/progreso';
 import { anunciar } from '@/lib/anunciar';
 import { TUTOR } from '@/lib/datos';
 import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 
-/** Pantalla 5 — Celebración: XP y minutos ganados con la misión. */
+/**
+ * Pantalla 5 — Celebración: lo que gana el niño con la misión.
+ * Mismas piezas que el resto del Modo Niño: XP en ámbar y minutos en verde (números que cuentan),
+ * el mismo resumen de nivel que Misiones y Premios, y el par de botones borde/relleno.
+ * La estrella flota y la onda brilla una sola vez (menos de 3 s); quietas con "Reducir movimiento".
+ */
 export default function Celebracion() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -32,148 +37,120 @@ export default function Celebracion() {
   if (!m) return <Redirect href="/nino" />;
 
   const aprobada = m.estado === 'aprobada';
-  const nivel = calcularNivel(nino.xp);
 
   return (
     <LinearGradient colors={[palette.lilaNiebla, palette.blanco, palette.ambarFondo]} style={{ flex: 1 }}>
       <SafeAreaView edges={['top']} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.contenido} showsVerticalScrollIndicator={false}>
-          <View style={styles.barra}>
-            <Pressable
-              onPress={() => router.navigate('/nino')}
-              style={styles.circuloBlanco}
-              accessibilityRole="button"
-              accessibilityLabel="Volver a misiones"
-            >
-              <Icono nombre="atras" color={palette.tintaSuave} tamano={14} />
-            </Pressable>
-            <Text style={[textNino.cuerpoBold, { color: palette.tintaSuave }]}>Recompensas</Text>
-            <View style={styles.avatar}>
-              <Text style={{ fontSize: 16 }}>{nino.avatar}</Text>
-            </View>
-          </View>
+          {/* Volver: mismo enlace que en Detalle de misión */}
+          <Pressable
+            onPress={() => router.navigate('/nino')}
+            style={styles.volver}
+            accessibilityRole="button"
+            accessibilityLabel="Volver a misiones"
+            hitSlop={8}
+          >
+            <Icono nombre="atras" color={palette.lilaOscuro} tamano={13} />
+            <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>Misiones</Text>
+          </Pressable>
 
           <View style={styles.centro}>
-            {/* Estrella animada */}
-            <View style={styles.estrellaCaja}>
+            {/* Estrella animada (decorativa) */}
+            <View style={styles.estrellaCaja} accessible={false} importantForAccessibility="no-hide-descendants">
               <Onda style={styles.onda} />
               <Flotar>
-                <LinearGradient
-                  colors={palette.estrella}
-                  start={{ x: 0, y: 1 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.estrella}
-                >
+                <LinearGradient colors={palette.estrella} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.estrella}>
                   <Text style={{ fontSize: 56 }}>⭐</Text>
                 </LinearGradient>
               </Flotar>
             </View>
 
             <Text style={[textNino.display, styles.textoCentro, { color: palette.tinta }]} accessibilityRole="header">
-              {aprobada ? '¡Misión Cumplida! 🌟' : '¡Casi lo logras! 🌟'}
+              {aprobada ? '¡Misión cumplida!' : '¡Muy bien!'}
             </Text>
-            <View style={styles.estado}>
-              {aprobada && <Icono nombre="checkCirculo" color={palette.esmeraldaOscuro} tamano={14} />}
-              <Text style={[textNino.etiqueta, styles.textoCentro, { color: palette.esmeraldaOscuro }]}>
-                {aprobada
-                  ? `${TUTOR.nombre} aprobó tu misión "${m.titulo}"`
-                  : `Vista previa: esto ganas cuando ${TUTOR.nombre} apruebe "${m.titulo}"`}
-              </Text>
-            </View>
-
-            <View style={styles.xp}>
-              <Text style={[textNino.h2, { color: palette.ambarMedio }]}>🎉 +{m.xp} XP</Text>
-              <Text style={[textNino.mini, { color: palette.gris }]}>{aprobada ? 'GANADOS' : 'EN CAMINO'}</Text>
-            </View>
-
-            <LinearGradient
-              colors={[palette.ambarMedio, palette.ambarOscuro]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.minutos}
-            >
-              <View style={styles.reloj}>
-                <Text style={{ fontSize: 30 }}>⏳</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[textNino.h2, { color: palette.blanco }]}>
-                  +{m.minutos} min de tiempo libre {aprobada ? 'ganado' : 'en camino'}
-                </Text>
-                <Text style={[textNino.etiqueta, { color: palette.blanco }]}>
-                  Canjéalos en tus juegos y apps favoritas cuando quieras.
-                </Text>
-              </View>
-            </LinearGradient>
-
-            <View style={styles.nivel}>
-              <View style={styles.filaEntre}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[textNino.cuerpoBold, { color: palette.tinta }]}>
-                    Nivel {nivel.nivel} — {nivel.nombre}
-                  </Text>
-                  {nivel.siguienteNombre && (
-                    <Text style={[textNino.etiqueta, { color: palette.gris }]}>
-                      Siguiente: {nivel.siguienteNombre} (Nivel {nivel.nivel + 1})
-                    </Text>
-                  )}
-                </View>
-                <Text style={[textNino.etiqueta, { color: palette.ambarMedio }]}>
-                  {nivel.xpSiguienteNivel ? `${nivel.xpActual} / ${nivel.xpSiguienteNivel} XP` : `${nivel.xpActual} XP`}
-                </Text>
-              </View>
-              <ProgressBar progreso={nivel.progreso} color={palette.lila} alto={12} etiquetaAccesible="Progreso de nivel" />
-            </View>
+            <Text style={[textNino.cuerpo, styles.textoCentro, { color: palette.tintaSuave }]}>
+              {aprobada ? `${TUTOR.nombre} aprobó ` : `Cuando ${TUTOR.nombre} apruebe `}
+              <Text style={{ fontFamily: textNino.cuerpoBold.fontFamily, color: palette.tinta }}>"{m.titulo}"</Text>
+              {aprobada ? '.' : ', esto es lo que ganas.'}
+            </Text>
           </View>
 
-          <Pressable
-            onPress={() => router.navigate('/nino/premios')}
-            style={styles.boton}
-            accessibilityRole="button"
+          {/* Premios: XP en ámbar y minutos en verde, como en toda la app. Los números cuentan. */}
+          <View
+            style={styles.premios}
+            accessible
+            accessibilityLabel={`${aprobada ? 'Ganaste' : 'Ganarás'} ${m.xp} XP y ${m.minutos} minutos de tiempo libre`}
           >
-            <Text style={[textNino.boton, { color: palette.blanco }]}>¡Genial, a disfrutar! 🚀</Text>
-          </Pressable>
+            <Premio valor={m.xp} unidad="XP" etiqueta="de experiencia" fondo={palette.ambarClaro} color={palette.ambarOscuro} />
+            <Premio valor={m.minutos} unidad="min" etiqueta="de tiempo libre" fondo={palette.esmeraldaClaro} color={palette.esmeraldaOscuro} />
+          </View>
+          <Text style={[textNino.cuerpo, styles.textoCentro, { color: palette.tintaSuave }]}>
+            {aprobada
+              ? 'Úsalos en tus juegos y videos favoritos cuando quieras.'
+              : `Te avisaremos cuando ${TUTOR.nombre} la apruebe.`}
+          </Text>
+
+          {/* Nivel: el mismo resumen que en Misiones y Premios */}
+          <View style={styles.tarjeta}>
+            <Text style={[textNino.h2, { color: palette.tinta }]} accessibilityRole="header">
+              Mi nivel
+            </Text>
+            <ResumenNivel xp={nino.xp} conMeta />
+          </View>
+
+          {/* Mismo par de botones que en toda la app */}
+          <View style={styles.acciones}>
+            <Pressable
+              onPress={() => router.navigate('/nino')}
+              style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
+              accessibilityRole="button"
+            >
+              <Icono nombre="misiones" color={palette.lilaOscuro} tamano={15} />
+              <Text style={[textNino.boton, { color: palette.lilaOscuro }]}>Misiones</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => router.navigate('/nino/premios')}
+              style={({ pressed }) => [styles.boton, styles.botonRelleno, pressed && { opacity: 0.85 }]}
+              accessibilityRole="button"
+              accessibilityLabel="Ver mis premios"
+            >
+              <Icono nombre="trofeo" color={palette.blanco} tamano={15} />
+              <Text style={[textNino.boton, { color: palette.blanco }]}>Mis premios</Text>
+            </Pressable>
+          </View>
         </ScrollView>
       </SafeAreaView>
     </LinearGradient>
   );
 }
 
+/** Premio grande: "+50 XP / de experiencia". El número cuenta desde 0. */
+function Premio(p: { valor: number; unidad: string; etiqueta: string; fondo: string; color: string }) {
+  return (
+    <View style={[styles.premio, { backgroundColor: p.fondo }]}>
+      <View style={styles.premioFila}>
+        <NumeroAnimado valor={p.valor} prefijo="+" style={[textNino.display, styles.premioNumero, { color: p.color }]} />
+        <Text style={[textNino.h3, { color: p.color }]}>{p.unidad}</Text>
+      </View>
+      <Text style={[textNino.etiqueta, styles.textoCentro, { color: p.color }]}>{p.etiqueta}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   contenido: {
     flexGrow: 1,
-    padding: space.xl,
+    padding: space.lg,
+    paddingBottom: space.xl,
     gap: space.lg,
     maxWidth: 560,
     width: '100%',
     alignSelf: 'center',
   },
-  barra: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  circuloBlanco: {
-    width: touch.min,
-    height: touch.min,
-    borderRadius: touch.min / 2,
-    backgroundColor: palette.blanco,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...sombra,
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: palette.lila,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  centro: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: space.md, paddingVertical: space.lg },
+  volver: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, minHeight: touch.min, alignSelf: 'flex-start' },
+  centro: { alignItems: 'center', gap: space.sm },
   estrellaCaja: { width: 128, height: 128, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
-  onda: {
-    position: 'absolute',
-    width: 128,
-    height: 128,
-    borderRadius: 64,
-    backgroundColor: palette.ondaEstrella,
-  },
+  onda: { position: 'absolute', width: 128, height: 128, borderRadius: 64, backgroundColor: palette.ondaEstrella },
   estrella: {
     width: 112,
     height: 112,
@@ -187,64 +164,41 @@ const styles = StyleSheet.create({
     shadowRadius: 20,
   },
   textoCentro: { textAlign: 'center' },
-  estado: {
-    flexDirection: 'row',
+  premios: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm + 2 },
+  premio: {
+    flexGrow: 1,
+    flexBasis: 140,
     alignItems: 'center',
-    gap: space.xs + 2,
-    backgroundColor: palette.esmeraldaFondo,
-    paddingHorizontal: space.md + 2,
-    paddingVertical: space.xs + 2,
-    borderRadius: radius.pill,
-    maxWidth: '100%',
+    gap: 2,
+    borderRadius: radius.md,
+    paddingVertical: space.lg,
+    paddingHorizontal: space.md,
   },
-  xp: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
+  premioFila: { flexDirection: 'row', alignItems: 'baseline', gap: space.xs + 2 },
+  premioNumero: { fontVariant: ['tabular-nums'] },
+  tarjeta: {
     backgroundColor: palette.blanco,
-    borderWidth: 2,
-    borderColor: palette.ambarBorde,
-    borderRadius: radius.pill,
-    paddingHorizontal: space.xl,
-    paddingVertical: space.sm,
-    ...sombra,
-  },
-  minutos: {
-    alignSelf: 'stretch',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.lg,
-    borderRadius: radius.lg,
-    padding: space.lg + 4,
-    marginTop: space.sm,
-    ...sombra,
-    shadowOpacity: 0.18,
-  },
-  reloj: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    backgroundColor: palette.sombraClara,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  nivel: {
-    alignSelf: 'stretch',
-    backgroundColor: palette.blanco,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: palette.borde,
-    borderRadius: 24,
     padding: space.lg,
-    gap: space.sm,
+    gap: space.md,
   },
-  filaEntre: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  acciones: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  // Botones de la app: mismo alto, borde de 2 px; miden lo que pide su texto y se apilan si no caben.
   boton: {
-    minHeight: touch.min + 12,
+    flexGrow: 1,
+    flexBasis: 'auto',
+    minHeight: touch.min + 4,
     borderRadius: radius.md,
-    backgroundColor: palette.lilaOscuro,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    ...sombra,
-    shadowOpacity: 0.18,
+    gap: space.sm,
+    paddingHorizontal: space.lg,
+    borderWidth: 2,
+    borderColor: palette.lilaOscuro,
   },
+  botonBorde: { backgroundColor: palette.blanco },
+  botonRelleno: { backgroundColor: palette.lilaOscuro },
 });
