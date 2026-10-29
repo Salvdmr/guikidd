@@ -4,6 +4,8 @@ import { Screen } from '@/components/ui/Screen';
 import { Icono } from '@/components/ui/Icono';
 import { EncabezadoTutor, EtiquetaTutor, IndicadorModoTutor } from '@/components/tutor/Comunes';
 import {PLANTILLAS, Plantilla } from '@/lib/datos';
+import { useAviso } from '@/components/ui/Aviso';
+import { abrirBancoWeb, webDisponible } from '@/lib/enlaceWeb';
 import { palette, radius, sombra, space, textTutor } from '@/theme/tokens';
 
 /**
@@ -13,6 +15,12 @@ import { palette, radius, sombra, space, textTutor } from '@/theme/tokens';
  */
 export default function Biblioteca() {
   const router = useRouter();
+  const aviso = useAviso();
+  // Banco de actividades de la web: al elegir una allá, vuelve a "Nueva misión" con ella cargada.
+  const abrirWeb = async () => {
+    const abierta = await abrirBancoWeb();
+    if (!abierta) aviso('🌐', 'La web de Guikidd todavía no está conectada. Pronto podrás traer más ideas desde ahí.');
+  };
   const { width, fontScale } = useWindowDimensions();
   const columnas = fontScale > 1.25 || width < 340 ? 1 : 2;
 
@@ -58,6 +66,24 @@ export default function Biblioteca() {
           <Text style={[textTutor.h3, { color: palette.tinta }]}>Crear misión personalizada</Text>
           <Text style={[textTutor.cuerpo, { color: palette.tintaSuave }]}>
             Define tu propio desafío, horario y recompensa.
+          </Text>
+        </View>
+        <Icono nombre="adelante" color={palette.verdeOscuro} tamano={14} />
+      </Pressable>
+
+      <Pressable
+        onPress={abrirWeb}
+        style={({ pressed }) => [styles.crear, pressed && { backgroundColor: palette.verdeSuave }]}
+        accessibilityRole="link"
+        accessibilityLabel={`Más ideas en la web de Guikidd. ${webDisponible() ? 'Banco de actividades seleccionadas.' : 'Muy pronto.'}`}
+      >
+        <View style={styles.crearIcono}>
+          <Icono nombre="nuevo" color={palette.blanco} tamano={18} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[textTutor.h3, { color: palette.tinta }]}>Más ideas en la web</Text>
+          <Text style={[textTutor.cuerpo, { color: palette.tintaSuave }]}>
+            {webDisponible() ? 'Banco de actividades seleccionadas por Guikidd.' : 'Muy pronto: banco de actividades de Guikidd.'}
           </Text>
         </View>
         <Icono nombre="adelante" color={palette.verdeOscuro} tamano={14} />

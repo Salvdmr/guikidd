@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { TextInputInstance } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Screen } from '@/components/ui/Screen';
 import { Icono } from '@/components/ui/Icono';
 import { Ventana } from '@/components/ui/Ventana';
+import { useAviso } from '@/components/ui/Aviso';
+import { TextoConCheck } from '@/components/ui/TextoConCheck';
 import { anunciar } from '@/lib/anunciar';
 import {
   ContadorCompacto,
@@ -18,6 +20,8 @@ import {
 } from '@/components/tutor/Comunes';
 import { Borrador, PASO_AVISAR, pasosSugeridos, useFamilia } from '@/lib/familia';
 import { useSesionTutor } from '@/lib/sesionTutor';
+import { Actividad, recomendadasPara } from '@/lib/actividades';
+import { abrirBancoWeb, actividadDesdeWeb, cerrarBancoWeb, webDisponible } from '@/lib/enlaceWeb';
 import { Categoria, Frecuencia, PLANTILLAS } from '@/lib/datos';
 import { colors, palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens';
 
@@ -60,6 +64,10 @@ function borradorInicial(plantilla: number | null, ninoId: string): Borrador {
  * Nueva misión: pantalla propia (se abre sobre el Modo Tutor) para crear una misión y asignarla.
  * Se llega desde "Nueva misión" (Inicio), desde una plantilla de la Biblioteca (?plantilla=2)
  * y desde "Asignar misión" en el desplegable de cada niño (?nino=mateo, ya elegido).
+ * También desde la web de Guikidd: al elegir una actividad allá, vuelve aquí con ?titulo=...&pasos=...
+ *
+ * Arriba, "Ideas para {niño}": actividades ya escritas que combinan con su edad y sus gustos.
+ * Un toque carga la actividad completa (nombre, pasos, duración y premio) y se puede ajustar.
  *
  * Detalla la misión completa: qué es, los pasos que seguirá el niño, a quién, cuánto dura y gana,
  * y cada cuánto. Abajo, una vista previa de cómo la verá el niño.
@@ -67,7 +75,8 @@ function borradorInicial(plantilla: number | null, ninoId: string): Borrador {
  */
 export default function NuevaMision() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ plantilla?: string; nino?: string }>();
+  const params = useLocalSearchParams<{ plantilla?: string; nino?: string; titulo?: string; pasos?: string }>();
+  const aviso = useAviso();
   const { ninos, ninoActivoId, enviar } = useFamilia();
   const { desbloqueado } = useSesionTutor();
 
@@ -82,6 +91,38 @@ export default function NuevaMision() {
   // Paso recién agregado: recibe el foco para escribirlo de inmediato.
   const [pasoNuevo, setPasoNuevo] = useState<number | null>(null);
   const camposPaso = useRef<(TextInputInstance | null)[]>([]);
+  // Actividad recomendada (o de la web) que se cargó en el formulario.
+  const [elegida, setElegida] = useState<string | null>(null);
+
+  // Carga una actividad completa; los pasos terminan siempre con "Avísale a tu tutor".
+  const aplicarActividad = (a: Actividad) => {
+    const propios = a.pasos.filter((p) => p !== PASO_AVISAR);
+    setB((prev) => ({
+      ...prev,
+      titulo: a.titulo,
+      subtitulo: a.descripcion,
+      categoria: a.categoria,
+      icono: a.icono,
+      duracion: a.duracion,
+      recompensa: a.minutos,
+      xp: xpPorRecompensa(a.minutos),
+      pasos: propios.length ? [...propios, PASO_AVISAR] : pasosSugeridos(a.titulo, a.duracion),
+    }));
+    setPasosPropios(true);
+    setElegida(a.id);
+    setErrores({});
+  };
+
+  // Vuelta desde la web: trae la actividad elegida allá en los parámetros del enlace.
+  useEffect(() => {
+    const desdeWeb = actividadDesdeWeb(params);
+    if (!desdeWeb) return;
+    cerrarBancoWeb();
+    aplicarActividad(desdeWeb);
+    aviso('🌐', `Trajimos "${desdeWeb.titulo}" desde la web. Revísala y asígnala.`);
+    // Solo cuando llega una actividad nueva por el enlace.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.titulo, params.pasos]);
   useEffect(() => {
     if (pasoNuevo === null) return;
     camposPaso.current[pasoNuevo]?.focus();
@@ -93,6 +134,16 @@ export default function NuevaMision() {
 
   const pasos = b.pasos ?? [];
   const nino = ninos[b.asignadaA];
+  const ideas = recomendadasPara(nino);
+
+  const elegirIdea = (a: Actividad) => {
+    aplicarActividad(a);
+    anunciar(`Cargaste ${a.titulo}. Puedes ajustarla antes de asignarla.`);
+  };
+  const abrirWeb = async () => {
+    const abierta = await abrirBancoWeb(nino);
+    if (!abierta) aviso('🌐', 'La web de Guikidd todavía no está conectada. Pronto podrás traer más ideas desde ahí.');
+  };
 
   const cambiar = (cambio: Partial<Borrador>) => {
     setB((prev) => {
@@ -148,6 +199,7 @@ export default function NuevaMision() {
     setAsignada(null);
     setB(borradorInicial(null, b.asignadaA));
     setPasosPropios(false);
+    setElegida(null);
     setErrores({});
   };
 
@@ -161,6 +213,52 @@ export default function NuevaMision() {
         volver={{ texto: 'Volver', onPress: volver }}
         mostrarModoNino={false}
       />
+
+      {/* Ideas recomendadas: actividades ya escritas según su edad y sus gustos */}
+      <View style={styles.ideas}>
+        <View style={{ gap: 2 }}>
+          <Text style={[textTutor.h3, { color: palette.tinta }]} accessibilityRole="header">
+            Ideas para {nino?.nombre}
+          </Text>
+          <Text style={[textTutor.mini, { color: palette.gris }]}>
+            {nino?.gustos?.length
+              ? `Según su edad y lo que le gusta. Toca una para cargarla.`
+              : `Según su edad. Toca una para cargarla.`}
+          </Text>
+        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.ideasFila}
+          style={styles.ideasScroll}
+        >
+          {ideas.map((a) => (
+            <TarjetaIdea
+              key={a.id}
+              actividad={a}
+              gusto={a.gustos.find((g) => nino?.gustos?.includes(g))}
+              elegida={elegida === a.id}
+              onPress={() => elegirIdea(a)}
+            />
+          ))}
+          {/* Banco de actividades de la web de Guikidd */}
+          <Pressable
+            onPress={abrirWeb}
+            style={({ pressed }) => [styles.idea, styles.ideaWeb, pressed && { opacity: 0.85 }]}
+            accessibilityRole="link"
+            accessibilityLabel="Más ideas en la web de Guikidd"
+            accessibilityHint={webDisponible() ? 'Abre el banco de actividades' : 'Todavía no está disponible'}
+          >
+            <View style={[styles.ideaIcono, { backgroundColor: palette.verdeOscuro }]}>
+              <Icono nombre="nuevo" color={palette.blanco} tamano={18} />
+            </View>
+            <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Más ideas en la web</Text>
+            <Text style={[textTutor.mini, { color: palette.tintaSuave }]}>
+              {webDisponible() ? 'Banco de actividades de Guikidd' : 'Muy pronto'}
+            </Text>
+          </Pressable>
+        </ScrollView>
+      </View>
 
       {/* 1. Qué misión es */}
       <SeccionTutor numero={1} titulo="¿Qué misión es?" bajada="Elige su tipo y ponle un nombre claro.">
@@ -422,6 +520,57 @@ export default function NuevaMision() {
   );
 }
 
+/** Tarjeta de una actividad recomendada: ícono, nombre, descripción, duración y premio. */
+function TarjetaIdea({
+  actividad: a,
+  gusto,
+  elegida,
+  onPress,
+}: {
+  actividad: Actividad;
+  /** Gusto del niño con el que combina (si hay). */
+  gusto?: string;
+  elegida: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.idea, elegida && styles.ideaElegida, pressed && { opacity: 0.85 }]}
+      accessibilityRole="button"
+      accessibilityState={{ selected: elegida }}
+      accessibilityLabel={`${a.titulo}. ${a.descripcion}. Dura ${a.duracion} minutos y gana ${a.minutos} minutos.${
+        gusto ? ` Le gusta ${gusto}.` : ''
+      }`}
+      accessibilityHint="Carga esta actividad en el formulario"
+    >
+      <View style={styles.ideaCabecera}>
+        <View style={styles.ideaIcono}>
+          <Text style={{ fontSize: 22 }}>{a.icono}</Text>
+        </View>
+        {elegida && (
+          <View style={styles.ideaMarca}>
+            <TextoConCheck color={palette.blanco} style={textTutor.mini}>
+              Cargada
+            </TextoConCheck>
+          </View>
+        )}
+      </View>
+      <Text style={[textTutor.etiqueta, { color: palette.tinta }]}>{a.titulo}</Text>
+      <Text style={[textTutor.mini, { color: palette.tintaSuave, flexGrow: 1 }]}>{a.descripcion}</Text>
+      {gusto && (
+        <Text style={[textTutor.mini, { color: palette.verdeOscuro }]}>
+          Le gusta: {gusto}
+        </Text>
+      )}
+      <View style={styles.premios}>
+        <EtiquetaTutor texto={`Dura ${a.duracion} min`} fondo={palette.campo} color={palette.tintaSuave} />
+        <EtiquetaTutor texto={`+${a.minutos} min`} fondo={palette.esmeraldaClaro} color={palette.esmeraldaOscuro} />
+      </View>
+    </Pressable>
+  );
+}
+
 /** Error junto al campo, anunciado a VoiceOver (WCAG 3.3.1). */
 function TextoError({ texto }: { texto: string }) {
   return (
@@ -435,6 +584,44 @@ const styles = StyleSheet.create({
   contenido: { gap: space.lg, paddingTop: space.md, paddingBottom: space.xl, maxWidth: 560 },
   centro: { textAlign: 'center' },
   grupo: { gap: space.xs + 2 },
+  ideas: { gap: space.md },
+  // La fila sale hasta el borde de la pantalla para que se note que se desliza.
+  ideasScroll: { marginHorizontal: -space.lg },
+  ideasFila: { gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.xs },
+  idea: {
+    width: 190,
+    gap: space.xs,
+    backgroundColor: palette.blanco,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: palette.borde,
+    padding: space.md,
+    ...sombra,
+  },
+  ideaElegida: { borderColor: palette.verdeOscuro, borderWidth: 2, backgroundColor: palette.verdeClaro },
+  ideaWeb: {
+    justifyContent: 'center',
+    borderStyle: 'dashed',
+    borderWidth: 1.5,
+    borderColor: palette.verdeOscuro,
+    backgroundColor: palette.verdeClaro,
+  },
+  ideaCabecera: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  ideaIcono: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    backgroundColor: palette.verdeClaro,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: space.xs,
+  },
+  ideaMarca: {
+    backgroundColor: palette.verdeOscuro,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.sm,
+    paddingVertical: 2,
+  },
   etiqueta: { ...textTutor.etiqueta, color: palette.tinta },
   categorias: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   chip: {
