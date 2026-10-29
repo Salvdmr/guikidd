@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { Screen } from '@/components/ui/Screen';
 import { IndicadorModoNino } from '@/components/nino/IndicadorModoNino';
 import { EncabezadoNino } from '@/components/nino/EncabezadoNino';
+import { TextoConCheck } from '@/components/ui/TextoConCheck';
 import { TiempoActivo } from '@/components/nino/TiempoActivo';
 import { Icono } from '@/components/ui/Icono';
 import { Flotar } from '@/components/ui/Animados';
@@ -149,9 +150,9 @@ function BotonFiltro({ activo, texto, onPress }: { activo: boolean; texto: strin
       style={[styles.filtro, activo ? styles.filtroActivo : styles.filtroInactivo]}
     >
       {/* El filtro elegido lleva ✓ además del color (WCAG 1.4.1). */}
-      <Text style={[textNino.etiqueta, { color: activo ? palette.blanco : palette.tintaSuave }]}>
-        {activo ? `✓ ${texto}` : texto}
-      </Text>
+      <TextoConCheck activo={activo} color={activo ? palette.blanco : palette.tintaSuave} style={textNino.etiqueta}>
+        {texto}
+      </TextoConCheck>
     </Pressable>
   );
 }

@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { TextoConCheck } from '@/components/ui/TextoConCheck';
 import { colors, modos, Modo, palette, space, textTutor, touch } from '@/theme/tokens';
 
 type Opcion<T extends string | number> = { valor: T; etiqueta: string };
@@ -54,9 +55,14 @@ export function OptionGroup<T extends string | number>({
               ]}
             >
               {/* La opción elegida lleva ✓ además del color (WCAG 1.4.1). */}
-              <Text style={[textTutor.etiqueta, { color: activo ? palette.blanco : colors.textoSecundario }]}>
-                {activo ? `✓${op.etiqueta}` : op.etiqueta}
-              </Text>
+              <TextoConCheck
+                activo={activo}
+                color={activo ? palette.blanco : colors.textoSecundario}
+                style={textTutor.etiqueta}
+                tamano={10}
+              >
+                {op.etiqueta}
+              </TextoConCheck>
             </Pressable>
           );
         })}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { LayoutAnimation, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icono } from '@/components/ui/Icono';
+import { TextoConCheck } from '@/components/ui/TextoConCheck';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Ventana } from '@/components/ui/Ventana';
 import { EditorMision } from '@/components/tutor/EditorMision';
@@ -115,7 +116,9 @@ export function TarjetaMisionTutor({
         </View>
       ) : m.estado === 'aprobada' ? (
         <View style={styles.aprobada}>
-          <Text style={[textTutor.etiqueta, { color: palette.esmeraldaOscuro }]}>✓ Aprobada</Text>
+          <TextoConCheck color={palette.esmeraldaOscuro} style={textTutor.etiqueta}>
+            Aprobada
+          </TextoConCheck>
           <Text style={[textTutor.etiqueta, { color: palette.esmeraldaOscuro }]}>+{m.xp} XP entregados</Text>
         </View>
       ) : hoyNoToca ? (

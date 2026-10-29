@@ -2,6 +2,7 @@ import { ReactNode, useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Icono } from '@/components/ui/Icono';
+import { TextoConCheck } from '@/components/ui/TextoConCheck';
 import { TarjetaMisionTutor } from '@/components/tutor/TarjetaMisionTutor';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { Mision, Nino } from '@/lib/datos';
@@ -88,9 +89,11 @@ export function DesplegableNino({ nino, misiones, abierto, onAlternar }: Props) 
                 ● {porAprobar} por aprobar
               </Text>
             ) : (
-              <Text style={[styles.estado, { backgroundColor: palette.esmeraldaClaro, color: palette.esmeraldaOscuro }]}>
-                ✓ Todo al día
-              </Text>
+              <View style={[styles.estadoPildora, { backgroundColor: palette.esmeraldaClaro }]}>
+                <TextoConCheck color={palette.esmeraldaOscuro} style={textTutor.etiqueta}>
+                  Todo al día
+                </TextoConCheck>
+              </View>
             )}
           </View>
 
@@ -213,6 +216,13 @@ const styles = StyleSheet.create({
   },
   emoji: { fontSize: 26 },
   textos: { flex: 1, gap: 2, alignItems: 'flex-start' },
+  estadoPildora: {
+    alignSelf: 'flex-start',
+    marginTop: space.xs,
+    paddingHorizontal: space.sm + 2,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+  },
   estado: {
     ...textTutor.etiqueta,
     marginTop: space.xs,

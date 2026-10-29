@@ -2,6 +2,7 @@ import { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Icono } from '@/components/ui/Icono';
+import { TextoConCheck } from '@/components/ui/TextoConCheck';
 import { IndicadorModo } from '@/components/ui/IndicadorModo';
 import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
 import { useFamilia } from '@/lib/familia';
@@ -26,9 +27,9 @@ export function FiltroTutor({
       style={[styles.filtro, activo ? styles.filtroActivo : styles.filtroInactivo]}
     >
       {/* El filtro elegido se marca con ✓ además del color (WCAG 1.4.1). */}
-      <Text style={[textTutor.etiqueta, { color: activo ? palette.blanco : palette.tintaSuave }]}>
-        {activo ? `✓ ${texto}` : texto}
-      </Text>
+      <TextoConCheck activo={activo} color={activo ? palette.blanco : palette.tintaSuave} style={textTutor.etiqueta}>
+        {texto}
+      </TextoConCheck>
     </Pressable>
   );
 }
@@ -139,9 +140,13 @@ export function SegmentosTutor<T extends string>({
             accessibilityLabel={o.texto}
             style={[styles.segmento, activo && styles.segmentoActivo]}
           >
-            <Text style={[textTutor.etiqueta, styles.segmentoTexto, { color: activo ? palette.blanco : palette.tintaSuave }]}>
-              {activo ? `✓ ${o.texto}` : o.texto}
-            </Text>
+            <TextoConCheck
+              activo={activo}
+              color={activo ? palette.blanco : palette.tintaSuave}
+              style={[textTutor.etiqueta, styles.segmentoTexto]}
+            >
+              {o.texto}
+            </TextoConCheck>
           </Pressable>
         );
       })}
@@ -297,9 +302,9 @@ export function ElegirNinoTutor({
             style={[styles.ninoElegir, elegido ? styles.ninoElegido : styles.ninoNormal]}
           >
             <Text style={{ fontSize: 24 }}>{n.avatar}</Text>
-            <Text style={[textTutor.etiqueta, { color: elegido ? palette.verdeOscuro : palette.tintaSuave }]}>
-              {elegido ? `✓ ${n.nombre}` : n.nombre}
-            </Text>
+            <TextoConCheck activo={elegido} color={elegido ? palette.verdeOscuro : palette.tintaSuave} style={textTutor.etiqueta}>
+              {n.nombre}
+            </TextoConCheck>
             <Text style={[textTutor.mini, { color: palette.gris }]}>{n.edad} años</Text>
           </Pressable>
         );
@@ -325,9 +330,9 @@ export function ElegirDiasTutor({ dias, onCambiar }: { dias: string[]; onCambiar
             accessibilityLabel={`Día ${d}`}
             style={[styles.dia, activo ? styles.diaActivo : styles.diaNormal]}
           >
-            <Text style={[textTutor.etiqueta, { color: activo ? palette.blanco : palette.tintaSuave }]}>
-              {activo ? `✓${d}` : d}
-            </Text>
+            <TextoConCheck activo={activo} color={activo ? palette.blanco : palette.tintaSuave} style={textTutor.etiqueta} tamano={10}>
+              {d}
+            </TextoConCheck>
           </Pressable>
         );
       })}
