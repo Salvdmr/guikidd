@@ -40,6 +40,8 @@ export type Mision = {
   /** Fecha y hora (ISO) del último cambio: con ella se calcula "Hace 5 min". */
   actualizadaEn: string;
   frecuencia: Frecuencia;
+  /** El tutor la devolvió con "Le falta": el niño ve un aviso amable con lo que falta. */
+  leFalta?: boolean;
   /** Días en que toca (L, M, Mi, J, V, S, D). Vacío si es "Una vez". */
   dias: string[];
   /** Día (clave "2026-10-29") al que corresponde el estado actual: sirve para renovarla cada día. */
@@ -48,7 +50,7 @@ export type Mision = {
   pendienteDesde?: string;
 };
 
-export type TipoEvento = 'enviada' | 'aprobada' | 'canje' | 'reprogramada' | 'asignada';
+export type TipoEvento = 'enviada' | 'aprobada' | 'canje' | 'reprogramada' | 'asignada' | 'devuelta';
 
 /**
  * Bitácora: cada acción importante queda registrada con su fecha y hora.

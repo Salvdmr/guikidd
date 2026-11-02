@@ -13,6 +13,7 @@ import { EditorMision } from '@/components/tutor/EditorMision';
 import { useAccionesTutor } from '@/components/tutor/useAccionesTutor';
 import { avanceMision, useFamilia } from '@/lib/familia';
 import { useSesionTutor } from '@/lib/sesionTutor';
+import { anunciar } from '@/lib/anunciar';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { tocaEn } from '@/lib/recurrencia';
 import { desdeDia, tiempoRelativo } from '@/lib/tiempo';
@@ -25,6 +26,7 @@ const EVENTO: Partial<Record<TipoEvento, { icono: NombreIcono; texto: (e: Evento
   enviada: { icono: 'espera', texto: () => 'La envió para revisar', color: palette.ambarOscuro },
   aprobada: { icono: 'checkCirculo', texto: (e) => `La aprobaste · +${e.minutos} min y +${e.xp} XP`, color: palette.esmeraldaOscuro },
   reprogramada: { icono: 'cambiar', texto: () => 'La reprogramaste', color: palette.tintaSuave },
+  devuelta: { icono: 'acuerdo', texto: () => 'Le dijiste que le faltaba un poco', color: palette.lilaOscuro },
 };
 
 /** Estado de la misión en palabras (mismo criterio que la tarjeta). */
@@ -34,6 +36,7 @@ function estadoDe(m: Mision): { texto: string; icono: NombreIcono; fondo: string
   if (m.pendienteDesde)
     return { texto: `Pendiente · ${desdeDia(m.pendienteDesde).toLowerCase()}`, icono: 'acuerdo', fondo: palette.coralClaro, color: palette.coralOscuro };
   if (!tocaEn(m, new Date())) return { texto: 'Hoy no toca', icono: 'calendario', fondo: palette.campo, color: palette.tintaSuave };
+  if (m.leFalta) return { texto: 'Le falta un poco', icono: 'acuerdo', fondo: palette.lilaClaro, color: palette.lilaOscuro };
   if (m.estado === 'en_curso') return { texto: 'En progreso', icono: 'play', fondo: palette.lilaClaro, color: palette.lilaOscuro };
   return { texto: 'Por empezar', icono: 'nuevo', fondo: palette.lilaClaro, color: palette.lilaOscuro };
 }
@@ -56,6 +59,9 @@ export default function DetalleMision() {
   const [editando, setEditando] = useState(false);
   const [montado, setMontado] = useState(false);
   const [confirmarEliminar, setConfirmarEliminar] = useState(false);
+  // Ventana "¿Qué le falta?": ids de los pasos que el tutor deja marcados como hechos.
+  const [faltaAbierta, setFaltaAbierta] = useState(false);
+  const [marcados, setMarcados] = useState<string[]>([]);
 
   if (!desbloqueado) return <Redirect href="/pin" />;
 
@@ -80,6 +86,22 @@ export default function DetalleMision() {
     .filter((e) => e.misionId === m.id && EVENTO[e.tipo])
     .sort((a, b) => b.fecha.localeCompare(a.fecha))
     .slice(0, 5);
+
+  const abrirFalta = () => {
+    // Parte con lo que ya está hecho; si la envió, todo viene marcado y el tutor desmarca lo que falta.
+    setMarcados(m.pasos.filter((p) => p.hecho).map((p) => p.id));
+    setFaltaAbierta(true);
+  };
+  const faltan = m.pasos.length - marcados.length;
+  const devolver = () => {
+    if (faltan === 0) {
+      anunciar('Desmarca al menos un paso que le falte.');
+      return;
+    }
+    enviar({ tipo: 'pedirCompletar', misionId: m.id, pasosHechos: marcados });
+    setFaltaAbierta(false);
+    aviso('🤝', `Listo: ${nino.nombre} verá que le ${faltan === 1 ? 'falta 1 paso' : `faltan ${faltan} pasos`}, sin perder nada.`);
+  };
 
   const animarAlto = () => {
     if (!reducido) {
@@ -144,22 +166,27 @@ export default function DetalleMision() {
         </View>
       </LinearGradient>
 
-      {/* Revisar: lo mismo que en la tarjeta, aquí con más contexto */}
-      {m.estado === 'enviada' && (
+      {/* ¿Cómo le fue? Aprobar o "Le falta" (sin castigo). Si ya está aprobada, no se muestra. */}
+      {m.estado !== 'aprobada' && (
         <View style={styles.revisar}>
-          <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>
-            {nino.nombre} la terminó · {tiempoRelativo(m.actualizadaEn)}
+          <Text style={[textTutor.h3, { color: palette.tinta }]} accessibilityRole="header">
+            {m.estado === 'enviada' ? `${nino.nombre} la terminó` : '¿Ya la hizo?'}
+          </Text>
+          <Text style={[textTutor.mini, { color: palette.tintaSuave }]}>
+            {m.estado === 'enviada'
+              ? `La envió ${tiempoRelativo(m.actualizadaEn).toLowerCase()}. Si le falta algo, devuélvesela sin perder nada.`
+              : 'Puedes aprobarla aunque no la haya enviado, por ejemplo si la viste hacerla.'}
           </Text>
           <View style={styles.acciones}>
             <Pressable
-              onPress={() => reprogramar(m)}
+              onPress={abrirFalta}
               style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
               accessibilityRole="button"
-              accessibilityLabel={`Reprogramar ${m.titulo}`}
-              accessibilityHint="Vuelve a quedar disponible, sin perder puntos."
+              accessibilityLabel={`Le falta para completar ${m.titulo}`}
+              accessibilityHint="Eliges qué pasos le faltan y vuelve a su lista"
             >
-              <Icono nombre="cambiar" color={palette.verdeOscuro} tamano={13} />
-              <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Reprogramar</Text>
+              <Icono nombre="acuerdo" color={palette.verdeOscuro} tamano={13} />
+              <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Le falta</Text>
             </Pressable>
             <Pressable
               onPress={() => aprobar(m)}
@@ -171,6 +198,18 @@ export default function DetalleMision() {
               <Text style={[textTutor.etiqueta, { color: palette.blanco }]}>Aprobar</Text>
             </Pressable>
           </View>
+          {m.estado === 'enviada' && (
+            <Pressable
+              onPress={() => reprogramar(m)}
+              style={styles.enlace}
+              accessibilityRole="button"
+              accessibilityLabel={`Reprogramar ${m.titulo} para otro momento`}
+              accessibilityHint="Vuelve a quedar disponible, sin perder puntos"
+            >
+              <Icono nombre="cambiar" color={palette.verdeOscuro} tamano={12} />
+              <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Mejor otro día: reprogramar</Text>
+            </Pressable>
+          )}
         </View>
       )}
 
@@ -260,6 +299,60 @@ export default function DetalleMision() {
         )}
       </View>
 
+      {/* "Le falta": el tutor marca lo que ya hizo; lo demás vuelve a su lista */}
+      <Ventana visible={faltaAbierta} onCerrar={() => setFaltaAbierta(false)}>
+        <View style={{ gap: space.md }}>
+          <Text style={[textTutor.h2, { color: palette.tinta }]} accessibilityRole="header">
+            ¿Qué le falta a {nino.nombre}?
+          </Text>
+          <Text style={[textTutor.cuerpo, { color: palette.tintaSuave }]}>
+            Deja marcado lo que ya hizo. Los pasos sin marcar vuelven a su lista; no pierde puntos.
+          </Text>
+          <View style={{ gap: space.xs }}>
+            {m.pasos.map((p, i) => {
+              const hecho = marcados.includes(p.id);
+              return (
+                <Pressable
+                  key={p.id}
+                  onPress={() => setMarcados((prev) => (hecho ? prev.filter((x) => x !== p.id) : [...prev, p.id]))}
+                  style={({ pressed }) => [styles.opcionPaso, pressed && { opacity: 0.85 }]}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: hecho }}
+                  accessibilityLabel={`Paso ${i + 1}: ${p.texto}. ${hecho ? 'Ya lo hizo' : 'Le falta'}`}
+                >
+                  <View style={[styles.pasoMarca, hecho && styles.pasoHecho]}>
+                    {hecho && <Icono nombre="check" color={palette.blanco} tamano={12} />}
+                  </View>
+                  <Text style={[textTutor.cuerpo, { color: palette.tinta, flex: 1 }]}>{p.texto}</Text>
+                  <Text style={[textTutor.mini, { color: hecho ? palette.esmeraldaOscuro : palette.lilaOscuro }]}>
+                    {hecho ? 'Hecho' : 'Le falta'}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={styles.acciones}>
+            <Pressable
+              onPress={() => setFaltaAbierta(false)}
+              style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
+              accessibilityRole="button"
+            >
+              <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Cancelar</Text>
+            </Pressable>
+            <Pressable
+              onPress={devolver}
+              style={({ pressed }) => [styles.boton, styles.botonRelleno, faltan === 0 && { opacity: 0.5 }, pressed && { opacity: 0.85 }]}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: faltan === 0 }}
+              accessibilityLabel={`Devolver a ${nino.nombre} con ${faltan} pasos por hacer`}
+            >
+              <Icono nombre="acuerdo" color={palette.blanco} tamano={13} />
+              <Text style={[textTutor.etiqueta, { color: palette.blanco }]}>Devolver a {nino.nombre}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Ventana>
+
       {/* Confirmación: eliminar no se puede deshacer (WCAG 3.3.4) */}
       <Ventana visible={confirmarEliminar} onCerrar={() => setConfirmarEliminar(false)}>
         <View style={{ gap: space.md }}>
@@ -342,6 +435,16 @@ const styles = StyleSheet.create({
   },
   pasoHecho: { backgroundColor: palette.verdeOscuro, borderColor: palette.verdeOscuro },
   evento: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  opcionPaso: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm + 2,
+    minHeight: touch.min,
+    paddingHorizontal: space.sm,
+    borderRadius: radius.sm,
+    backgroundColor: palette.fondo,
+  },
+  enlace: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs + 2, minHeight: touch.min },
   acciones: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   boton: {
     flexGrow: 1,

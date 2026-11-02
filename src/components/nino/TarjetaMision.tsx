@@ -88,6 +88,19 @@ export function TarjetaMision({ mision: m, onAbrir }: Props) {
         </View>
       </View>
 
+      {/* Si el tutor dijo "Le falta": aviso amable con cuántos pasos faltan (lila, nunca rojo) */}
+      {m.leFalta && m.estado !== 'enviada' && m.estado !== 'aprobada' && (
+        <View style={styles.leFalta}>
+          <Icono nombre="acuerdo" color={palette.lilaOscuro} tamano={14} />
+          <Text style={[textNino.mini, { color: palette.lilaOscuro, flex: 1 }]}>
+            {(() => {
+              const faltan = m.pasos.filter((p) => !p.hecho).length;
+              return `${tutor.nombre} dice que casi lo logras: ${faltan === 1 ? 'te falta 1 paso' : `te faltan ${faltan} pasos`}.`;
+            })()}
+          </Text>
+        </View>
+      )}
+
       {/* 3. Acciones: mismo par de botones en todas las tarjetas */}
       <View style={styles.acciones}>
         <Pressable
@@ -114,6 +127,15 @@ export function TarjetaMision({ mision: m, onAbrir }: Props) {
 }
 
 const styles = StyleSheet.create({
+  leFalta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    backgroundColor: palette.lilaClaro,
+    borderRadius: radius.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
   tarjeta: {
     backgroundColor: palette.blanco,
     borderRadius: 26,

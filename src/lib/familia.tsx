@@ -61,6 +61,8 @@ type Accion =
   | { tipo: 'deshacerEnvio'; misionId: number }
   | { tipo: 'aprobarMision'; misionId: number }
   | { tipo: 'reprogramarMision'; misionId: number }
+  /** "Le falta": vuelve al niño con solo estos pasos marcados como hechos (sin perder nada). */
+  | { tipo: 'pedirCompletar'; misionId: number; pasosHechos: string[] }
   | { tipo: 'canjearMinutos'; ninoId: string; minutos: number; app: { nombre: string; icono: string } }
   | { tipo: 'asignarMision'; borrador: Borrador }
   | { tipo: 'restablecer' }
@@ -322,6 +324,7 @@ function reducir(estado: Estado, accion: Accion): Estado {
           ...m,
           pasos: m.pasos.map((p) => ({ ...p, hecho: true })),
           estado: 'enviada',
+          leFalta: undefined,
           actualizadaEn: ahoraIso(),
         })),
         eventos: [...estado.eventos, eventoDe('enviada', mision)],
@@ -360,6 +363,7 @@ function reducir(estado: Estado, accion: Accion): Estado {
         misiones: cambiarMision(estado.misiones, mision.id, (m) => ({
           ...m,
           estado: 'aprobada',
+          leFalta: undefined,
           actualizadaEn: ahoraIso(),
         })),
         eventos: [...estado.eventos, eventoDe('aprobada', mision)],
@@ -379,6 +383,25 @@ function reducir(estado: Estado, accion: Accion): Estado {
           actualizadaEn: ahoraIso(),
         })),
         eventos: [...estado.eventos, eventoDe('reprogramada', mision)],
+      };
+    }
+
+    case 'pedirCompletar': {
+      // No punitivo: no se quitan puntos ni se reinicia; solo vuelven a quedar los pasos que faltan.
+      const mision = estado.misiones.find((m) => m.id === accion.misionId);
+      if (!mision || mision.estado === 'aprobada') return estado;
+      const hechos = new Set(accion.pasosHechos);
+      return {
+        ...estado,
+        misiones: cambiarMision(estado.misiones, mision.id, (m) => ({
+          ...m,
+          pasos: m.pasos.map((p) => ({ ...p, hecho: hechos.has(p.id) })),
+          estado: hechos.size > 0 ? 'en_curso' : 'disponible',
+          leFalta: true,
+          pendienteDesde: undefined,
+          actualizadaEn: ahoraIso(),
+        })),
+        eventos: [...estado.eventos, eventoDe('devuelta', mision)],
       };
     }
 
