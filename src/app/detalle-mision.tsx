@@ -10,6 +10,7 @@ import { Ventana } from '@/components/ui/Ventana';
 import { useAviso } from '@/components/ui/Aviso';
 import { EncabezadoTutor, EtiquetaTutor, IndicadorModoTutor } from '@/components/tutor/Comunes';
 import { EditorMision } from '@/components/tutor/EditorMision';
+import { ConversacionTutor } from '@/components/tutor/AyudaTutor';
 import { useAccionesTutor } from '@/components/tutor/useAccionesTutor';
 import { avanceMision, useFamilia } from '@/lib/familia';
 import { useSesionTutor } from '@/lib/sesionTutor';
@@ -165,6 +166,9 @@ export default function DetalleMision() {
           <EtiquetaTutor texto={`+${m.minutos} min`} fondo={palette.esmeraldaClaro} color={palette.esmeraldaOscuro} />
         </View>
       </LinearGradient>
+
+      {/* Si el niño pidió ayuda: la conversación y las respuestas rápidas */}
+      <ConversacionTutor mision={m} />
 
       {/* ¿Cómo le fue? Aprobar o "Le falta" (sin castigo). Si ya está aprobada, no se muestra. */}
       {m.estado !== 'aprobada' && (

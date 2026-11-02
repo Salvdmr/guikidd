@@ -7,6 +7,7 @@ import { Icono } from '@/components/ui/Icono';
 import { CifraResumen, EncabezadoTutor, IndicadorModoTutor } from '@/components/tutor/Comunes';
 import { DesplegableNino } from '@/components/tutor/DesplegableNino';
 import { FormularioHijo } from '@/components/tutor/FormularioHijo';
+import { AvisoAyudas } from '@/components/tutor/AyudaTutor';
 import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
 import { Ventana } from '@/components/ui/Ventana';
 import { useAviso } from '@/components/ui/Aviso';
@@ -119,6 +120,9 @@ export default function InicioTutor() {
           <NumeroAnimado valor={minutosFamilia} sufijo=" min" style={[textTutor.etiqueta, { color: palette.blanco }]} />
         </View>
       </LinearGradient>
+
+      {/* Pedidos de ayuda de los niños: lo más urgente, arriba */}
+      <AvisoAyudas />
 
       {/* Misiones de hoy: un desplegable por niño */}
       <View style={{ gap: space.md }}>

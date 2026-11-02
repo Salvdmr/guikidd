@@ -8,6 +8,7 @@ import { Icono, NombreIcono } from '@/components/ui/Icono';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Ventana } from '@/components/ui/Ventana';
 import { Pastilla } from '@/components/nino/Pastilla';
+import { AyudaMision } from '@/components/nino/AyudaMision';
 import { avanceMision, useFamilia } from '@/lib/familia';
 import { detenerVoz, leerEnVoz } from '@/lib/audioguia';
 import { anunciar } from '@/lib/anunciar';
@@ -158,6 +159,9 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
           );
         })}
       </View>
+
+      {/* Pedir ayuda al tutor (mientras no esté aprobada) */}
+      {m.estado !== 'aprobada' && <AyudaMision mision={m} />}
 
       {/* Dato explorador */}
       <View style={styles.dato}>

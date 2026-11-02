@@ -76,6 +76,23 @@ export type Evento = {
   duracion: number;
 };
 
+/**
+ * Mensaje de la conversación de ayuda de una misión (niño ↔ tutor).
+ * Va guardado con la familia; con Supabase se sincronizará entre teléfonos.
+ */
+export type MensajeAyuda = {
+  id: string;
+  misionId: number;
+  ninoId: string;
+  de: 'nino' | 'tutor';
+  texto: string;
+  /** Paso en que iba el niño al pedir ayuda ("Paso 2: Resolver los ejercicios"). */
+  paso?: string;
+  fecha: string;
+  /** El otro ya lo vio (el tutor, si lo escribió el niño; el niño, si lo escribió el tutor). */
+  leido: boolean;
+};
+
 export type Nino = {
   id: string;
   nombre: string;

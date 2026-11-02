@@ -1,6 +1,6 @@
 import { createContext, ReactNode, useContext, useEffect, useMemo, useReducer } from 'react';
 import { AppState } from 'react-native';
-import { Categoria, Evento, Frecuencia, historialDeEjemplo, Mision, misionesDeEjemplo, Nino, NINOS, TipoEvento } from '@/lib/datos';
+import { Categoria, Evento, Frecuencia, MensajeAyuda, historialDeEjemplo, Mision, misionesDeEjemplo, Nino, NINOS, TipoEvento } from '@/lib/datos';
 import { guardar, leerGuardado } from '@/lib/almacen';
 import { diasDeFrecuencia, esDeHoy, renovarMisiones } from '@/lib/recurrencia';
 import { claveDia } from '@/lib/tiempo';
@@ -31,6 +31,8 @@ type Estado = {
   tiempos: Record<string, TiempoLibre>;
   /** Actividades añadidas desde la web con "Añadir a la app" (la más nueva primero). */
   actividadesWeb: Actividad[];
+  /** Conversaciones de ayuda de las misiones ("Pedir ayuda a Ana"). */
+  ayudas: MensajeAyuda[];
   /** true mientras se usan los datos de ejemplo del prototipo (no una familia creada en el registro). */
   esEjemplo: boolean;
 };
@@ -65,6 +67,9 @@ type Accion =
   | { tipo: 'pedirCompletar'; misionId: number; pasosHechos: string[] }
   /** El niño abrió su premio (la celebración ya se mostró). */
   | { tipo: 'verPremio'; misionId: number }
+  | { tipo: 'enviarAyuda'; misionId: number; de: 'nino' | 'tutor'; texto: string; paso?: string }
+  /** Marca como leídos los mensajes de una misión que escribió el otro. */
+  | { tipo: 'leerAyuda'; misionId: number; lector: 'nino' | 'tutor' }
   | { tipo: 'canjearMinutos'; ninoId: string; minutos: number; app: { nombre: string; icono: string } }
   | { tipo: 'asignarMision'; borrador: Borrador }
   | { tipo: 'restablecer' }
@@ -97,6 +102,7 @@ function estadoDeEjemplo(): Estado {
     ninoActivoId: 'mateo',
     tiempos: {},
     actividadesWeb: [],
+    ayudas: [],
     esEjemplo: true,
   };
 }
@@ -155,7 +161,7 @@ function estadoInicial(): Estado {
   const estado = leerGuardado(esEstadoValido) ?? estadoDeEjemplo();
   // Al abrir, las misiones se ponen al día (renovar las diarias, marcar pendientes).
   // "tiempos" llegó después: lo guardado antes no lo trae y parte vacío.
-  return { ...estado, tiempos: estado.tiempos ?? {}, actividadesWeb: estado.actividadesWeb ?? [], misiones: renovarMisiones(estado.misiones, new Date()) };
+  return { ...estado, tiempos: estado.tiempos ?? {}, actividadesWeb: estado.actividadesWeb ?? [], ayudas: estado.ayudas ?? [], misiones: renovarMisiones(estado.misiones, new Date()) };
 }
 
 /** Tres pasos generales para una misión nueva: el tutor los puede cambiar en "Nueva misión". */
@@ -231,6 +237,7 @@ function reducir(estado: Estado, accion: Accion): Estado {
         ninoActivoId: nino.id,
         tiempos: {},
         actividadesWeb: [],
+        ayudas: [],
         esEjemplo: false,
       };
     }
@@ -387,6 +394,33 @@ function reducir(estado: Estado, accion: Accion): Estado {
           actualizadaEn: ahoraIso(),
         })),
         eventos: [...estado.eventos, eventoDe('reprogramada', mision)],
+      };
+    }
+
+    case 'enviarAyuda': {
+      const mision = estado.misiones.find((m) => m.id === accion.misionId);
+      const texto = accion.texto.trim().slice(0, 140);
+      if (!mision || !texto) return estado;
+      const nuevo: MensajeAyuda = {
+        id: `ayuda-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        misionId: mision.id,
+        ninoId: mision.ninoId,
+        de: accion.de,
+        texto,
+        paso: accion.paso,
+        fecha: ahoraIso(),
+        leido: false,
+      };
+      // Se guardan los últimos 200 mensajes de la familia.
+      return { ...estado, ayudas: [...estado.ayudas, nuevo].slice(-200) };
+    }
+
+    case 'leerAyuda': {
+      const delOtro = accion.lector === 'nino' ? 'tutor' : 'nino';
+      if (!estado.ayudas.some((a) => a.misionId === accion.misionId && a.de === delOtro && !a.leido)) return estado;
+      return {
+        ...estado,
+        ayudas: estado.ayudas.map((a) => (a.misionId === accion.misionId && a.de === delOtro ? { ...a, leido: true } : a)),
       };
     }
 
