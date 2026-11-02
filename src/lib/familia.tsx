@@ -63,6 +63,8 @@ type Accion =
   | { tipo: 'reprogramarMision'; misionId: number }
   /** "Le falta": vuelve al niño con solo estos pasos marcados como hechos (sin perder nada). */
   | { tipo: 'pedirCompletar'; misionId: number; pasosHechos: string[] }
+  /** El niño abrió su premio (la celebración ya se mostró). */
+  | { tipo: 'verPremio'; misionId: number }
   | { tipo: 'canjearMinutos'; ninoId: string; minutos: number; app: { nombre: string; icono: string } }
   | { tipo: 'asignarMision'; borrador: Borrador }
   | { tipo: 'restablecer' }
@@ -364,6 +366,8 @@ function reducir(estado: Estado, accion: Accion): Estado {
           ...m,
           estado: 'aprobada',
           leFalta: undefined,
+          // Los minutos y la XP ya entran al banco; el niño los "abre" en su celebración.
+          premioPorVer: true,
           actualizadaEn: ahoraIso(),
         })),
         eventos: [...estado.eventos, eventoDe('aprobada', mision)],
@@ -385,6 +389,12 @@ function reducir(estado: Estado, accion: Accion): Estado {
         eventos: [...estado.eventos, eventoDe('reprogramada', mision)],
       };
     }
+
+    case 'verPremio':
+      return {
+        ...estado,
+        misiones: cambiarMision(estado.misiones, accion.misionId, (m) => ({ ...m, premioPorVer: false })),
+      };
 
     case 'pedirCompletar': {
       // No punitivo: no se quitan puntos ni se reinicia; solo vuelven a quedar los pasos que faltan.

@@ -5,6 +5,7 @@ import { Screen } from '@/components/ui/Screen';
 import { IndicadorModoNino } from '@/components/nino/IndicadorModoNino';
 import { EncabezadoNino } from '@/components/nino/EncabezadoNino';
 import { TiempoActivo } from '@/components/nino/TiempoActivo';
+import { PremioPorAbrir } from '@/components/nino/PremioPorAbrir';
 import { Icono } from '@/components/ui/Icono';
 import { Flotar } from '@/components/ui/Animados';
 import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
@@ -48,6 +49,9 @@ export default function MisionesNino() {
         tituloAccesible={`¡Hola, ${nino.nombre}!`}
         bajada="¿Qué aventura completaremos hoy?"
       />
+
+      {/* Premio esperando: el tutor aprobó y falta abrirlo */}
+      <PremioPorAbrir />
 
       {/* Si está usando su tiempo libre, el reloj queda a un toque */}
       <TiempoActivo />

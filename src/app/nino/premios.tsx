@@ -12,6 +12,7 @@ import { Pastilla } from '@/components/nino/Pastilla';
 import { IconoCategoria } from '@/components/ui/IconoCategoria';
 import { ResumenNivel } from '@/components/nino/ResumenNivel';
 import { TiempoActivo } from '@/components/nino/TiempoActivo';
+import { PremioPorAbrir } from '@/components/nino/PremioPorAbrir';
 import { useFamilia } from '@/lib/familia';
 import { APPS_OCIO, AppOcio, Categoria, Evento, Mision } from '@/lib/datos';
 import { Insignia as DatosInsignia, insigniasDe, rachaDe } from '@/lib/estadisticas';
@@ -60,6 +61,7 @@ export default function Premios() {
       {/* Encabezado sutil: mismo diseño que en Misiones */}
       <EncabezadoNino titulo="Mis premios" bajada="Lo que ganaste con tus misiones." />
 
+      <PremioPorAbrir />
       <TiempoActivo />
 
       {/* Banco de tiempo libre */}

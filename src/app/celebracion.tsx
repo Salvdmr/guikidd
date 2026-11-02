@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -13,7 +13,11 @@ import { anunciar } from '@/lib/anunciar';
 import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 
 /**
- * Pantalla 5 — Celebración: lo que gana el niño con la misión.
+ * Pantalla 5 — Celebración: el niño recibe su premio cuando el tutor aprueba la misión.
+ * Tres momentos:
+ *  - Aún no la aprueba: "Cuando Ana la apruebe, esto es lo que ganas".
+ *  - Aprobada y sin abrir: "¡Ana aprobó tu misión!" con el botón "Abrir mi premio".
+ *  - Al abrirlo: los premios cuentan hacia arriba y su banco sube (45 → 75 min).
  * Mismas piezas que el resto del Modo Niño: XP en ámbar y minutos en verde (números que cuentan),
  * el mismo resumen de nivel que Misiones y Premios, y el par de botones borde/relleno.
  * La estrella flota y la onda brilla una sola vez (menos de 3 s); quietas con "Reducir movimiento".
@@ -21,22 +25,39 @@ import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens'
 export default function Celebracion() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { tutor, misiones, ninoActivo: nino } = useFamilia();
+  const { tutor, misiones, ninos, enviar } = useFamilia();
   const m = misiones.find((x) => String(x.id) === id);
+  const nino = m ? ninos[m.ninoId] : undefined;
+  // Premio por abrir: se muestra cerrado hasta que el niño lo toca.
+  const [abierto, setAbierto] = useState(() => !m?.premioPorVer);
+  // Solo si lo abre ahora el banco "sube"; si vuelve a mirar un premio ya abierto, se muestra quieto.
+  const [abrioAhora, setAbrioAhora] = useState(false);
+  const porAbrir = !!m && m.estado !== 'enviada' && !!m.premioPorVer && !abierto;
 
   // Anuncia el premio al llegar (WCAG 4.1.3). Va antes del "return" porque los hooks no pueden ser condicionales.
   useEffect(() => {
     if (!m) return;
     anunciar(
-      m.estado === 'aprobada'
-        ? `¡Misión cumplida! Ganaste ${m.xp} XP y ${m.minutos} minutos de tiempo libre.`
-        : `Cuando ${tutor.nombre} apruebe tu misión, ganarás ${m.xp} XP y ${m.minutos} minutos.`,
+      porAbrir
+        ? `¡${tutor.nombre} aprobó tu misión! Toca abrir mi premio.`
+        : m.estado === 'aprobada' || m.premioPorVer === false
+          ? `¡Misión cumplida! Ganaste ${m.xp} XP y ${m.minutos} minutos de tiempo libre.`
+          : `Cuando ${tutor.nombre} apruebe tu misión, ganarás ${m.xp} XP y ${m.minutos} minutos.`,
     );
-  }, [m?.id, m?.estado]);
+    // Solo al llegar y al abrir el premio.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [m?.id, abierto]);
 
-  if (!m) return <Redirect href="/nino" />;
+  if (!m || !nino) return <Redirect href="/nino" />;
 
-  const aprobada = m.estado === 'aprobada';
+  // Aprobada (aunque al día siguiente una diaria vuelva a "disponible", el premio sigue siendo suyo).
+  const aprobada = m.estado === 'aprobada' || m.premioPorVer !== undefined;
+
+  const abrirPremio = () => {
+    enviar({ tipo: 'verPremio', misionId: m.id });
+    setAbierto(true);
+    setAbrioAhora(true);
+  };
 
   return (
     <LinearGradient colors={[palette.lilaNiebla, palette.blanco, palette.ambarFondo]} style={{ flex: 1 }}>
@@ -66,14 +87,28 @@ export default function Celebracion() {
             </View>
 
             <Text style={[textNino.display, styles.textoCentro, { color: palette.tinta }]} accessibilityRole="header">
-              {aprobada ? '¡Misión cumplida!' : '¡Muy bien!'}
+              {porAbrir ? `¡${tutor.nombre} aprobó tu misión!` : aprobada ? '¡Misión cumplida!' : '¡Muy bien!'}
             </Text>
             <Text style={[textNino.cuerpo, styles.textoCentro, { color: palette.tintaSuave }]}>
-              {aprobada ? `${tutor.nombre} aprobó ` : `Cuando ${tutor.nombre} apruebe `}
+              {porAbrir ? 'Por ' : aprobada ? `${tutor.nombre} aprobó ` : `Cuando ${tutor.nombre} apruebe `}
               <Text style={{ fontFamily: textNino.cuerpoBold.fontFamily, color: palette.tinta }}>"{m.titulo}"</Text>
-              {aprobada ? '.' : ', esto es lo que ganas.'}
+              {porAbrir ? '. ¡Tu premio te espera!' : aprobada ? '.' : ', esto es lo que ganas.'}
             </Text>
           </View>
+
+          {porAbrir ? (
+            // Premio cerrado: un solo botón grande para abrirlo
+            <Pressable
+              onPress={abrirPremio}
+              style={({ pressed }) => [styles.abrir, pressed && { transform: [{ scale: 0.98 }] }]}
+              accessibilityRole="button"
+              accessibilityLabel="Abrir mi premio"
+            >
+              <Icono nombre="trofeo" color={palette.blanco} tamano={22} />
+              <Text style={[textNino.boton, { color: palette.blanco, fontSize: 20 }]}>Abrir mi premio</Text>
+            </Pressable>
+          ) : (
+            <>
 
           {/* Premios: XP en ámbar y minutos en verde, como en toda la app. Los números cuentan. */}
           <View
@@ -84,13 +119,24 @@ export default function Celebracion() {
             <Premio valor={m.xp} unidad="XP" etiqueta="de experiencia" fondo={palette.ambarClaro} color={palette.ambarOscuro} />
             <Premio valor={m.minutos} unidad="min" etiqueta="de tiempo libre" fondo={palette.esmeraldaClaro} color={palette.esmeraldaOscuro} />
           </View>
+          {/* Al abrirlo: el banco sube con los minutos nuevos */}
+          {aprobada && abierto && (
+            <View style={styles.banco} accessible accessibilityLabel={`Tu banco de tiempo libre ahora tiene ${nino.minutos} minutos`}>
+              <Text style={[textNino.etiqueta, { color: palette.esmeraldaOscuro }]}>Tu banco de tiempo libre</Text>
+              <BancoQueSube hasta={nino.minutos} suma={m.minutos} animar={abrioAhora} />
+            </View>
+          )}
           <Text style={[textNino.cuerpo, styles.textoCentro, { color: palette.tintaSuave }]}>
             {aprobada
               ? 'Úsalos en tus juegos y videos favoritos cuando quieras.'
               : `Te avisaremos cuando ${tutor.nombre} la apruebe.`}
           </Text>
+            </>
+          )}
 
-          {/* Nivel: el mismo resumen que en Misiones y Premios */}
+          {/* Nivel y botones: solo cuando ya no hay un premio cerrado (para no competir con "Abrir") */}
+          {!porAbrir && (
+            <>
           <View style={styles.tarjeta}>
             <Text style={[textNino.h2, { color: palette.tinta }]} accessibilityRole="header">
               Mi nivel
@@ -118,10 +164,23 @@ export default function Celebracion() {
               <Text style={[textNino.boton, { color: palette.blanco }]}>Mis premios</Text>
             </Pressable>
           </View>
+            </>
+          )}
         </ScrollView>
       </SafeAreaView>
     </LinearGradient>
   );
+}
+
+/** Banco que sube: parte en lo que tenía antes y cuenta hasta lo que tiene ahora. */
+function BancoQueSube({ hasta, suma, animar }: { hasta: number; suma: number; animar: boolean }) {
+  const [valor, setValor] = useState(animar ? Math.max(0, hasta - suma) : hasta);
+  useEffect(() => {
+    // Un instante después de abrir, para que se vea subir.
+    const t = setTimeout(() => setValor(hasta), 450);
+    return () => clearTimeout(t);
+  }, [hasta]);
+  return <NumeroAnimado valor={valor} sufijo=" min" duracion={1200} style={[textNino.display, { color: palette.esmeraldaOscuro, fontVariant: ['tabular-nums'] }]} />;
 }
 
 /** Premio grande: "+50 XP / de experiencia". El número cuenta desde 0. */
@@ -176,6 +235,26 @@ const styles = StyleSheet.create({
   },
   premioFila: { flexDirection: 'row', alignItems: 'baseline', gap: space.xs + 2 },
   premioNumero: { fontVariant: ['tabular-nums'] },
+  abrir: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+    minHeight: touch.min + 20,
+    borderRadius: radius.md,
+    backgroundColor: palette.lilaOscuro,
+    ...sombra,
+    shadowOpacity: 0.2,
+  },
+  banco: {
+    alignItems: 'center',
+    gap: 2,
+    backgroundColor: palette.esmeraldaFondo,
+    borderWidth: 1,
+    borderColor: palette.esmeraldaBorde,
+    borderRadius: radius.md,
+    paddingVertical: space.md,
+  },
   tarjeta: {
     backgroundColor: palette.blanco,
     borderRadius: 24,

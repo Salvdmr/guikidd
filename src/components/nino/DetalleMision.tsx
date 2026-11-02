@@ -177,7 +177,7 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
             <Icono nombre="espera" color={palette.ambarOscuro} tamano={18} />
             <Text style={[textNino.h3, { color: palette.ambarProfundo }]}>Esperando a {tutor.nombre}</Text>
           </View>
-          <Text style={[textNino.cuerpo, { color: palette.tintaSuave }]}>Cuando {tutor.nombre} la apruebe, ganas:</Text>
+          <Text style={[textNino.cuerpo, { color: palette.tintaSuave }]}>Cuando {tutor.nombre} la apruebe, abrirás tu premio:</Text>
           <View style={styles.premiosIzquierda}>
             <Pastilla tipo="xp" texto={`+${m.xp} XP`} />
             <Pastilla tipo="minutos" texto={`+${m.minutos} min`} />
@@ -223,10 +223,6 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
         visible={enviadaVisible}
         mision={m}
         onCerrar={() => setEnviadaVisible(false)}
-        onVerPremio={() => {
-          setEnviadaVisible(false);
-          router.replace({ pathname: '/celebracion', params: { id: String(m.id) } });
-        }}
         onVolver={() => {
           setEnviadaVisible(false);
           router.navigate('/nino');
@@ -242,14 +238,12 @@ function VentanaEnviada({
   visible,
   mision: m,
   onCerrar,
-  onVerPremio,
   onVolver,
   onDeshacer,
 }: {
   visible: boolean;
   mision: Mision;
   onCerrar: () => void;
-  onVerPremio: () => void;
   onVolver: () => void;
   onDeshacer: () => void;
 }) {
@@ -284,20 +278,12 @@ function VentanaEnviada({
         <View style={styles.acciones}>
           <Pressable
             onPress={onVolver}
-            style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
-            accessibilityRole="button"
-          >
-            <Icono nombre="misiones" color={palette.lilaOscuro} tamano={15} />
-            <Text style={[textNino.boton, { color: palette.lilaOscuro }]}>Misiones</Text>
-          </Pressable>
-          <Pressable
-            onPress={onVerPremio}
             style={({ pressed }) => [styles.boton, styles.botonRelleno, pressed && { opacity: 0.85 }]}
             accessibilityRole="button"
-            accessibilityLabel="Ver mi premio"
+            accessibilityLabel="Volver a mis misiones"
           >
-            <Icono nombre="trofeo" color={palette.blanco} tamano={15} />
-            <Text style={[textNino.boton, { color: palette.blanco }]}>Ver premio</Text>
+            <Icono nombre="misiones" color={palette.blanco} tamano={15} />
+            <Text style={[textNino.boton, { color: palette.blanco }]}>Elegir otra aventura</Text>
           </Pressable>
         </View>
 

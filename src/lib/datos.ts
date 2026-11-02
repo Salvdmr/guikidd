@@ -40,6 +40,8 @@ export type Mision = {
   /** Fecha y hora (ISO) del último cambio: con ella se calcula "Hace 5 min". */
   actualizadaEn: string;
   frecuencia: Frecuencia;
+  /** El tutor la aprobó y el niño todavía no abre su premio (lo verá en Misiones y en Mis premios). */
+  premioPorVer?: boolean;
   /** El tutor la devolvió con "Le falta": el niño ve un aviso amable con lo que falta. */
   leFalta?: boolean;
   /** Días en que toca (L, M, Mi, J, V, S, D). Vacío si es "Una vez". */
