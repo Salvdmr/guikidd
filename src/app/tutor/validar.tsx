@@ -91,9 +91,18 @@ export default function Validar() {
               if (!nino) return null;
               return (
                 <View key={m.id} style={styles.pendiente}>
-                  <Text style={[textTutor.h3, { color: palette.tinta }]}>
-                    {m.icono} {m.titulo}
-                  </Text>
+                  {/* Tocar la misión abre su detalle */}
+                  <Pressable
+                    onPress={() => router.push({ pathname: '/detalle-mision', params: { id: String(m.id) } })}
+                    style={({ pressed }) => [styles.pendienteTitulo, pressed && { opacity: 0.7 }]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${m.titulo}. Ver el detalle`}
+                  >
+                    <Text style={[textTutor.h3, { color: palette.tinta, flexShrink: 1 }]}>
+                      {m.icono} {m.titulo}
+                    </Text>
+                    <Icono nombre="adelante" color={palette.verdeOscuro} tamano={12} />
+                  </Pressable>
                   <Text style={[textTutor.mini, { color: palette.gris }]}>
                     {nino.avatar} {nino.nombre} · {desdeDia(m.pendienteDesde as string)}
                   </Text>
@@ -184,6 +193,7 @@ const styles = StyleSheet.create({
     padding: space.lg,
     gap: space.md,
   },
+  pendienteTitulo: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: touch.min },
   pendiente: {
     gap: space.xs,
     backgroundColor: palette.blanco,

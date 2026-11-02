@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { LayoutAnimation, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Icono } from '@/components/ui/Icono';
 import { IconoCategoria } from '@/components/ui/IconoCategoria';
 import { TextoConCheck } from '@/components/ui/TextoConCheck';
@@ -32,6 +33,9 @@ export function TarjetaMisionTutor({
   /** En listas con varios niños (Validar) se muestra "Mateo · Hace 15 min" bajo el título. */
   mostrarNino?: boolean;
 }) {
+  const router = useRouter();
+  // Tocar la misión (su cabecera o "Ver detalle") abre la pantalla de detalle.
+  const verDetalle = () => router.push({ pathname: '/detalle-mision', params: { id: String(m.id) } });
   const { aprobar, reprogramar } = useAccionesTutor();
   const { enviar } = useFamilia();
   const reducido = useReducedMotion();
@@ -63,7 +67,13 @@ export function TarjetaMisionTutor({
 
   return (
     <View style={styles.tarjeta}>
-      <View style={styles.filaEntre}>
+      <Pressable
+        onPress={verDetalle}
+        style={({ pressed }) => [styles.filaEntre, pressed && { opacity: 0.7 }]}
+        accessibilityRole="button"
+        accessibilityLabel={`${m.titulo}. ${frecuencia}. Gana ${m.minutos} minutos`}
+        accessibilityHint="Abre el detalle de la misión"
+      >
         <View style={[styles.fila, { flexShrink: 1 }]}>
           <IconoCategoria icono={m.icono} categoria={m.categoria} tamano={40} />
           <View style={{ flexShrink: 1 }}>
@@ -80,7 +90,7 @@ export function TarjetaMisionTutor({
           </View>
         </View>
         <Text style={styles.minutos}>+{m.minutos} min</Text>
-      </View>
+      </Pressable>
 
       {m.estado === 'enviada' ? (
         <View style={styles.revisar}>
@@ -152,6 +162,15 @@ export function TarjetaMisionTutor({
 
       {/* Gestión: editar y eliminar, discretos (enlaces de 48 px) */}
       <View style={styles.gestion}>
+        <Pressable
+          onPress={verDetalle}
+          style={[styles.enlace, { marginRight: 'auto' }]}
+          accessibilityRole="button"
+          accessibilityLabel={`Ver el detalle de ${m.titulo}`}
+        >
+          <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Ver detalle</Text>
+          <Icono nombre="adelante" color={palette.verdeOscuro} tamano={12} />
+        </Pressable>
         {m.estado !== 'aprobada' || m.frecuencia !== 'Una vez' ? (
           <Pressable
             onPress={alternarEditor}

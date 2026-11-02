@@ -16,7 +16,7 @@ const xpPorRecompensa = (minutos: number) => minutos * 2 + 10;
 const limitar = (n: number) => Math.max(5, Math.min(90, n));
 
 /** El formulario parte con los datos actuales de la misión (sigue siendo del mismo niño). */
-function borradorDe(m: Mision): Borrador {
+function borradorDe(m: Mision, conPasos: boolean): Borrador {
   return {
     titulo: m.titulo,
     subtitulo: m.subtitulo,
@@ -28,13 +28,19 @@ function borradorDe(m: Mision): Borrador {
     xp: m.xp,
     frecuencia: m.frecuencia,
     dias: m.frecuencia === 'Diaria' && m.dias.length > 0 ? m.dias : ['L', 'M', 'Mi', 'J', 'V'],
+    // Solo si se editan los pasos (pantalla de detalle); si no, la misión los conserva tal cual.
+    ...(conPasos ? { pasos: m.pasos.map((p) => p.texto) } : {}),
   };
 }
+
+const MAX_PASOS = 6;
 
 /**
  * Panel de edición que se despliega DENTRO de la tarjeta de la misión.
  * Pensado para padres con poco tiempo: solo nombre, duración y recompensa (en una fila) y frecuencia.
  * No pregunta "¿A quién?": ya estás dentro del desplegable de ese niño.
+ * Con conPasos (pantalla de detalle) también se editan los pasos; los que no cambian conservan
+ * si el niño ya los había hecho.
  *
  * Animación: entra bajando y aparece con un leve rebote; al cerrar se desvanece hacia arriba y
  * recién entonces avisa con onSalida (la tarjeta lo desmonta). Con "Reducir movimiento" no se anima.
@@ -44,8 +50,11 @@ export function EditorMision({
   abierto,
   onCerrar,
   onSalida,
+  conPasos = false,
 }: {
   mision: Mision;
+  /** Mostrar también los pasos para editarlos. */
+  conPasos?: boolean;
   /** false = el panel debe salir (corre la animación de salida). */
   abierto: boolean;
   /** Cancelar o Guardar: le pide a la tarjeta que lo cierre. */
@@ -56,7 +65,9 @@ export function EditorMision({
   const { enviar } = useFamilia();
   const aviso = useAviso();
   const reducido = useReducedMotion();
-  const [b, setB] = useState<Borrador>(() => borradorDe(mision));
+  const [b, setB] = useState<Borrador>(() => borradorDe(mision, conPasos));
+  const pasos = b.pasos ?? [];
+  const cambiarPasos = (nuevos: string[]) => cambiar({ pasos: nuevos });
   const [error, setError] = useState<string | null>(null);
   const cambiar = (cambio: Partial<Borrador>) => {
     setB((prev) => ({ ...prev, ...cambio }));
@@ -100,6 +111,7 @@ export function EditorMision({
     let problema: string | null = null;
     if (b.titulo.trim().length < 3) problema = 'Escribe un nombre de al menos 3 letras.';
     else if (b.frecuencia === 'Diaria' && b.dias.length === 0) problema = 'Elige al menos un día de la semana.';
+    else if (conPasos && !pasos.some((p) => p.trim())) problema = 'Escribe al menos un paso.';
     if (problema) {
       setError(problema);
       anunciar(problema);
@@ -184,6 +196,54 @@ export function EditorMision({
           {b.frecuencia === 'Diaria' && <ElegirDiasTutor dias={b.dias} onCambiar={(dias) => cambiar({ dias })} />}
         </View>
 
+        {/* Pasos (solo en la pantalla de detalle) */}
+        {conPasos && (
+          <View style={styles.grupo}>
+            <Text style={styles.etiqueta}>Pasos a seguir</Text>
+            {pasos.map((paso, i) => (
+              <View key={i} style={styles.paso}>
+                <View style={styles.pasoNumero} accessible={false}>
+                  <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>{i + 1}</Text>
+                </View>
+                <TextInput
+                  value={paso}
+                  onChangeText={(t) => cambiarPasos(pasos.map((p, j) => (j === i ? t.replace(/\n/g, ' ') : p)))}
+                  placeholder="Escribe el paso"
+                  placeholderTextColor={palette.gris}
+                  style={[styles.campo, { flex: 1 }]}
+                  accessibilityLabel={`Paso ${i + 1}`}
+                  multiline
+                  scrollEnabled={false}
+                  submitBehavior="blurAndSubmit"
+                  returnKeyType="done"
+                  maxLength={60}
+                />
+                <Pressable
+                  onPress={() => cambiarPasos(pasos.filter((_, j) => j !== i))}
+                  disabled={pasos.length === 1}
+                  style={({ pressed }) => [styles.quitar, pasos.length === 1 && { opacity: 0.4 }, pressed && { opacity: 0.7 }]}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: pasos.length === 1 }}
+                  accessibilityLabel={`Quitar el paso ${i + 1}`}
+                >
+                  <Icono nombre="basura" color={palette.coralOscuro} tamano={16} />
+                </Pressable>
+              </View>
+            ))}
+            {pasos.length < MAX_PASOS && (
+              <Pressable
+                onPress={() => cambiarPasos([...pasos, ''])}
+                style={({ pressed }) => [styles.agregarPaso, pressed && { backgroundColor: palette.verdeSuave }]}
+                accessibilityRole="button"
+                accessibilityLabel="Agregar un paso"
+              >
+                <Icono nombre="mas" color={palette.verdeOscuro} tamano={14} />
+                <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Agregar paso</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+
         {error && (
           <Text style={[textTutor.etiqueta, { color: colors.error }]} accessibilityRole="alert">
             {error}
@@ -256,6 +316,28 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 12,
     textAlignVertical: 'top',
+  },
+  paso: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  pasoNumero: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: palette.verdeClaro,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quitar: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },
+  agregarPaso: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+    minHeight: touch.min,
+    borderRadius: radius.sm,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: palette.verdeOscuro,
+    backgroundColor: palette.verdeClaro,
   },
   contadores: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   premios: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs + 2 },

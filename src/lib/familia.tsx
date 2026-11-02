@@ -183,6 +183,15 @@ function camposDeBorrador(b: Borrador) {
   };
 }
 
+/** Pasos nuevos a partir de los textos editados: un paso con el mismo texto conserva su "hecho". */
+function pasosEditados(antes: Mision['pasos'], textos: string[]): Mision['pasos'] {
+  const marca = Date.now();
+  return textos
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .map((texto, i) => antes.find((p) => p.texto === texto) ?? { id: `s${marca}-${i}`, texto, hecho: false });
+}
+
 function cambiarMision(misiones: Mision[], id: number, cambio: (m: Mision) => Mision) {
   return misiones.map((m) => (m.id === id ? cambio(m) : m));
 }
@@ -262,6 +271,8 @@ function reducir(estado: Estado, accion: Accion): Estado {
           return {
             ...m,
             ...camposDeBorrador(b),
+            // Si se editaron los pasos, los que siguen iguales conservan si ya estaban hechos.
+            ...(b.pasos ? { pasos: pasosEditados(m.pasos, b.pasos) } : {}),
             ninoId: b.asignadaA,
             // Si pasa a otro niño, empieza de cero para él.
             ...(cambiaDeNino
