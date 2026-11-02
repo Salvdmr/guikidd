@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { LayoutAnimation, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Screen } from '@/components/ui/Screen';
 import { IndicadorModoNino } from '@/components/nino/IndicadorModoNino';
 import { EncabezadoNino } from '@/components/nino/EncabezadoNino';
-import { TextoConCheck } from '@/components/ui/TextoConCheck';
 import { TiempoActivo } from '@/components/nino/TiempoActivo';
 import { Icono } from '@/components/ui/Icono';
 import { Flotar } from '@/components/ui/Animados';
@@ -15,30 +14,29 @@ import { ResumenNivel } from '@/components/nino/ResumenNivel';
 import { useAbrirSelectorNino } from '@/components/nino/SelectorNino';
 import { useFamilia } from '@/lib/familia';
 import { calcularNivel } from '@/lib/progreso';
+import { useReducedMotion } from '@/lib/useReducedMotion';
+import { Mision } from '@/lib/datos';
 import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
-
-type Filtro = 'todas' | 'en_curso';
 
 /** Pantalla 2 — Misiones del niño. */
 export default function MisionesNino() {
   const router = useRouter();
   const abrirSelector = useAbrirSelectorNino();
-  const { ninoActivo: nino, misionesDeHoy, misionActivaDe } = useFamilia();
-  const [filtro, setFiltro] = useState<Filtro>('todas');
+  const { tutor, ninoActivo: nino, misionesDeHoy } = useFamilia();
 
   // Solo lo que le toca hoy (más lo enviado y lo pendiente): menos carga para el niño.
   const misiones = misionesDeHoy(nino.id);
-  const enCurso = misiones.filter((m) => m.estado === 'en_curso' || m.estado === 'enviada');
   // Tarjeta grande: la misión en curso o, si no hay, la próxima por empezar. No depende del orden.
   const destacada =
     misiones.find((m) => m.estado === 'en_curso') ?? misiones.find((m) => m.estado === 'disponible');
-  // La destacada no se repite en la lista de abajo.
-  const visibles = (filtro === 'en_curso' ? enCurso : misiones).filter((m) => m.id !== destacada?.id);
-  const activa = misionActivaDe(nino.id);
+  // A la vista solo lo que puede hacer ahora; lo que espera al tutor y lo cumplido va plegado abajo.
+  const paraHoy = misiones.filter((m) => (m.estado === 'disponible' || m.estado === 'en_curso') && m.id !== destacada?.id);
+  const esperando = misiones.filter((m) => m.estado === 'enviada');
+  const cumplidas = misiones.filter((m) => m.estado === 'aprobada');
   const nivel = calcularNivel(nino.xp);
 
   const abrir = (id: number) =>
-    router.push({ pathname: '/nino/mision/[id]', params: { id: String(id) } });
+    router.push({ pathname: '/mision-nino', params: { id: String(id) } });
 
   return (
     <Screen scroll conPestanas contenidoStyle={styles.contenido}>
@@ -89,78 +87,80 @@ export default function MisionesNino() {
 
       {destacada && <MisionEnCurso key={destacada.id} mision={destacada} onAbrir={() => abrir(destacada.id)} />}
 
-      {/* Filtros */}
-      <View style={styles.filtros} accessibilityRole="tablist">
-        <BotonFiltro activo={filtro === 'todas'} texto={`Todas (${misiones.length})`} onPress={() => setFiltro('todas')} />
-        <BotonFiltro
-          activo={filtro === 'en_curso'}
-          texto={`En curso (${enCurso.length})`}
-          onPress={() => setFiltro('en_curso')}
-        />
-      </View>
-
-      {/* Lista */}
+      {/* Para hoy: solo lo que puede hacer ahora */}
       <View style={styles.lista}>
-        {visibles.length === 0 && (
+        <Text style={[textNino.h2, { color: palette.tinta }]} accessibilityRole="header">
+          {destacada ? 'Más para hoy' : 'Para hoy'}
+        </Text>
+        {paraHoy.length === 0 ? (
           <Text style={[textNino.cuerpo, styles.vacio]}>
-            {destacada?.estado === 'en_curso'
-              ? 'Tu misión en curso está arriba. ¡Tú puedes!'
-              : 'No tienes más misiones aquí. ¡Elige una aventura!'}
+            {destacada ? '¡Empieza por tu aventura de arriba! Tú puedes.' : 'Ya no te quedan misiones por hacer hoy. ¡Bien hecho!'}
           </Text>
+        ) : (
+          paraHoy.map((m) => <TarjetaMision key={m.id} mision={m} onAbrir={() => abrir(m.id)} />)
         )}
-        {visibles.map((m) => (
-          <TarjetaMision key={m.id} mision={m} onAbrir={() => abrir(m.id)} />
-        ))}
       </View>
 
-      {/* Mini reproductor de la misión activa */}
-      {activa && (
-        <Pressable
-          onPress={() => abrir(activa.id)}
-          style={styles.mini}
-          accessibilityRole="button"
-          accessibilityLabel={`En progreso: ${activa.titulo}`}
-        >
-          <View style={styles.marca}>
-            <View style={styles.miniIcono}>
-              <Text style={{ fontSize: 17 }}>{activa.icono}</Text>
-            </View>
-            <View style={{ flexShrink: 1 }}>
-              <Text style={[textNino.mini, { color: palette.lilaOscuro, letterSpacing: 0.6 }]}>● EN PROGRESO</Text>
-              <Text style={[textNino.cuerpoBold, { color: palette.tinta }]} numberOfLines={1}>
-                {activa.titulo}
-              </Text>
-            </View>
-          </View>
-          <View style={styles.miniFlecha}>
-            <Icono nombre="adelante" color={palette.lilaOscuro} tamano={12} />
-          </View>
-        </Pressable>
+      {/* Lo demás, plegado: no compite con lo que toca hacer */}
+      {esperando.length > 0 && (
+        <Plegable titulo={`Esperando a ${tutor.nombre}`} icono="espera" color={palette.ambarOscuro} misiones={esperando} onAbrir={abrir} />
+      )}
+      {cumplidas.length > 0 && (
+        <Plegable titulo="Cumplidas hoy" icono="checkCirculo" color={palette.esmeraldaOscuro} misiones={cumplidas} onAbrir={abrir} />
       )}
     </Screen>
   );
 }
 
-function BotonFiltro({ activo, texto, onPress }: { activo: boolean; texto: string; onPress: () => void }) {
+/** Franja plegada ("Cumplidas hoy (2)"): se abre con un toque para ver esas misiones. */
+function Plegable({
+  titulo,
+  icono,
+  color,
+  misiones,
+  onAbrir,
+}: {
+  titulo: string;
+  icono: 'espera' | 'checkCirculo';
+  color: string;
+  misiones: Mision[];
+  onAbrir: (id: number) => void;
+}) {
+  const reducido = useReducedMotion();
+  const [abierto, setAbierto] = useState(false);
+  const alternar = () => {
+    if (!reducido) {
+      LayoutAnimation.configureNext(
+        LayoutAnimation.create(240, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity),
+      );
+    }
+    setAbierto((v) => !v);
+  };
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="tab"
-      accessibilityState={{ selected: activo }}
-      style={[styles.filtro, activo ? styles.filtroActivo : styles.filtroInactivo]}
-    >
-      {/* El filtro elegido lleva ✓ además del color (WCAG 1.4.1). */}
-      <TextoConCheck activo={activo} color={activo ? palette.blanco : palette.tintaSuave} style={textNino.etiqueta}>
-        {texto}
-      </TextoConCheck>
-    </Pressable>
+    <View style={styles.lista}>
+      <Pressable
+        onPress={alternar}
+        style={({ pressed }) => [styles.plegable, pressed && { opacity: 0.85 }]}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: abierto }}
+        accessibilityLabel={`${titulo}: ${misiones.length} ${misiones.length === 1 ? 'misión' : 'misiones'}`}
+        accessibilityHint={abierto ? 'Oculta estas misiones' : 'Muestra estas misiones'}
+      >
+        <Icono nombre={icono} color={color} tamano={16} />
+        <Text style={[textNino.etiqueta, { color, flex: 1 }]}>
+          {titulo} ({misiones.length})
+        </Text>
+        <View style={[styles.plegableFlecha, abierto && { transform: [{ rotate: '90deg' }] }]}>
+          <Icono nombre="adelante" color={palette.tintaSuave} tamano={12} />
+        </View>
+      </Pressable>
+      {abierto && misiones.map((m) => <TarjetaMision key={m.id} mision={m} onAbrir={() => onAbrir(m.id)} />)}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   contenido: { gap: space.lg, paddingTop: space.md, paddingBottom: space.xl, maxWidth: 560 },
-  filaEntre: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
-  marca: { flexDirection: 'row', alignItems: 'center', gap: space.sm + 2, flexShrink: 1 },
   energia: {
     gap: space.md,
     backgroundColor: palette.blanco,
@@ -185,38 +185,25 @@ const styles = StyleSheet.create({
   cifra: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.sm },
   minutos: { color: palette.tinta, fontVariant: ['tabular-nums'] },
   separador: { height: 1, backgroundColor: palette.ambarSuave },
-  filtros: { flexDirection: 'row', gap: space.sm },
-  filtro: { minHeight: touch.min, paddingHorizontal: space.lg, borderRadius: radius.pill, justifyContent: 'center' },
-  filtroActivo: { backgroundColor: palette.lilaOscuro },
-  filtroInactivo: { backgroundColor: palette.blanco, borderWidth: 1, borderColor: palette.bordeControl },
-  lista: { gap: space.md + 2 },
-  vacio: { color: palette.gris, textAlign: 'center', paddingVertical: space.xl },
-  mini: {
+  lista: { gap: space.md },
+  plegable: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: palette.blanco,
-    borderWidth: 2,
-    borderColor: palette.lilaSuave,
+    gap: space.sm,
+    minHeight: touch.min + 4,
+    paddingHorizontal: space.md,
     borderRadius: radius.md,
-    padding: space.md,
-    gap: space.md,
-    ...sombra,
+    backgroundColor: palette.blanco,
+    borderWidth: 1,
+    borderColor: palette.borde,
   },
-  miniIcono: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    backgroundColor: palette.lila,
+  plegableFlecha: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: palette.campo,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  miniFlecha: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: palette.lilaClaro,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  vacio: { color: palette.gris, textAlign: 'center', paddingVertical: space.xl },
 });

@@ -8,5 +8,5 @@ export default function EnCurso() {
   const mision = misionActivaDe(ninoActivo.id);
 
   if (!mision) return <Redirect href="/nino" />;
-  return <DetalleMision mision={mision} />;
+  return <DetalleMision mision={mision} enPestana />;
 }

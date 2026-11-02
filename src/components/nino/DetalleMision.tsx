@@ -28,7 +28,7 @@ const ESTADOS: Record<EstadoMision, { icono: NombreIcono; texto: string; fondo: 
  * premios con pastillas (XP ámbar, minutos verde) y botones borde/relleno.
  * El niño puede DESHACER el envío mientras el tutor no lo haya revisado.
  */
-export function DetalleMision({ mision: m }: { mision: Mision }) {
+export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision; /** Dentro de la pestaña "En curso" (la barra ya cuida el borde de abajo). */ enPestana?: boolean }) {
   const router = useRouter();
   const { tutor, enviar } = useFamilia();
   const [enviadaVisible, setEnviadaVisible] = useState(false);
@@ -56,7 +56,7 @@ export function DetalleMision({ mision: m }: { mision: Mision }) {
   };
 
   return (
-    <Screen scroll conPestanas contenidoStyle={styles.contenido}>
+    <Screen scroll conPestanas={enPestana} contenidoStyle={styles.contenido}>
       <IndicadorModoNino />
 
       {/* Barra superior: volver a la izquierda y estado a la derecha */}
@@ -225,7 +225,7 @@ export function DetalleMision({ mision: m }: { mision: Mision }) {
         onCerrar={() => setEnviadaVisible(false)}
         onVerPremio={() => {
           setEnviadaVisible(false);
-          router.push({ pathname: '/nino/celebracion', params: { id: String(m.id) } });
+          router.replace({ pathname: '/celebracion', params: { id: String(m.id) } });
         }}
         onVolver={() => {
           setEnviadaVisible(false);
