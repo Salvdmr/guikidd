@@ -20,11 +20,14 @@ import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens'
 export function EstandarteExplorador({
   titulo,
   onPress,
+  onAvatar,
 }: {
   /** Texto grande: "¡Hola, Mateo!" o solo el nombre. */
   titulo: string;
   /** Si se indica, toda la franja se puede tocar. */
   onPress?: () => void;
+  /** Si se indica, tocar el avatar lo lleva a su perfil. */
+  onAvatar?: () => void;
 }) {
   const reducido = useReducedMotion();
   const abrirSelector = useAbrirSelectorNino();
@@ -126,9 +129,20 @@ export function EstandarteExplorador({
           },
         ]}
         accessible={false}
-        importantForAccessibility="no-hide-descendants"
+        importantForAccessibility={onAvatar ? 'auto' : 'no-hide-descendants'}
       >
-        <Text style={styles.emoji}>{nino.avatar}</Text>
+        {onAvatar ? (
+          <Pressable
+            onPress={onAvatar}
+            style={({ pressed }) => [styles.avatarToque, pressed && { transform: [{ scale: 0.94 }] }]}
+            accessibilityRole="button"
+            accessibilityLabel="Abrir mi perfil"
+          >
+            <Text style={styles.emoji}>{nino.avatar}</Text>
+          </Pressable>
+        ) : (
+          <Text style={styles.emoji}>{nino.avatar}</Text>
+        )}
       </Animated.View>
 
       <Pressable
@@ -181,6 +195,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 10,
   },
+  avatarToque: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },
   emoji: { fontSize: 74 },
   cambiar: {
     position: 'absolute',

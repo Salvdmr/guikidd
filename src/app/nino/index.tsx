@@ -37,7 +37,11 @@ export default function MisionesNino() {
       <IndicadorModoNino />
 
       {/* Su personaje: reemplaza al saludo y a "Tu energía digital"; un toque abre sus premios */}
-      <EstandarteExplorador titulo={`¡Hola, ${nino.nombre}!`} onPress={() => router.navigate('/nino/premios')} />
+      <EstandarteExplorador
+        titulo={`¡Hola, ${nino.nombre}!`}
+        onPress={() => router.navigate('/nino/premios')}
+        onAvatar={() => router.navigate('/nino/perfil')}
+      />
 
       {/* Premio esperando: el tutor aprobó y falta abrirlo */}
       <PremioPorAbrir />
