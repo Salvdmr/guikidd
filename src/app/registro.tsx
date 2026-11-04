@@ -10,6 +10,7 @@ import { EncabezadoTutor, SeccionTutor } from '@/components/tutor/Comunes';
 import { SelectorAvatar } from '@/components/ui/SelectorAvatar';
 import { SelectorGustos } from '@/components/ui/SelectorGustos';
 import { useFamilia } from '@/lib/familia';
+import { borrarFoto } from '@/lib/fotoNino';
 import { esPinValido, guardarPin } from '@/lib/pin';
 import { useSesionTutor } from '@/lib/sesionTutor';
 import { anunciar } from '@/lib/anunciar';
@@ -27,7 +28,7 @@ type Errores = Partial<Record<'nombre' | 'correo' | 'hijo' | 'edad' | 'avatar' |
  */
 export default function Registro() {
   const router = useRouter();
-  const { esEjemplo, enviar } = useFamilia();
+  const { esEjemplo, tutor, ninos, enviar } = useFamilia();
   const { desbloquear } = useSesionTutor();
 
   const [nombre, setNombre] = useState('');
@@ -83,6 +84,9 @@ export default function Registro() {
     setEnviando(true);
     try {
       await guardarPin(pin);
+      // La familia real reemplaza a la de ejemplo: sus fotos no se quedan en el teléfono.
+      Object.values(ninos).forEach((n) => n.foto && borrarFoto(n.foto));
+      if (tutor.foto) borrarFoto(tutor.foto);
       enviar({ tipo: 'crearFamilia', tutorNombre: nombre, nino: { nombre: hijo, edad: edad as number, avatar: avatar as string, gustos } });
       // Quien acaba de crear el PIN es el adulto: entra al Modo Tutor sin volver a escribirlo.
       desbloquear();

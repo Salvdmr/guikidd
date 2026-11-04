@@ -4,7 +4,8 @@ import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Screen } from '@/components/ui/Screen';
 import { Icono } from '@/components/ui/Icono';
-import { CifraResumen, EncabezadoTutor, IndicadorModoTutor } from '@/components/tutor/Comunes';
+import { CifraResumen, IndicadorModoTutor } from '@/components/tutor/Comunes';
+import { PerfilTutor } from '@/components/tutor/PerfilTutor';
 import { DesplegableNino } from '@/components/tutor/DesplegableNino';
 import { FormularioHijo } from '@/components/tutor/FormularioHijo';
 import { AvisoAyudas } from '@/components/tutor/AyudaTutor';
@@ -67,24 +68,7 @@ export default function InicioTutor() {
     <Screen scroll conPestanas contenidoStyle={styles.contenido}>
       <IndicadorModoTutor />
 
-      <EncabezadoTutor
-        titulo={`¡Hola, ${tutor.nombre}! 👋`}
-        tituloAccesible={`¡Hola, ${tutor.nombre}!`}
-        bajada="¿Qué hábitos gestionamos hoy?"
-        accion={
-          pendientes > 0 ? (
-            <Pressable
-              onPress={() => router.navigate('/tutor/validar')}
-              style={styles.pendientes}
-              accessibilityRole="button"
-              accessibilityLabel={`${pendientes} misiones por aprobar`}
-            >
-              <View style={styles.punto} />
-              <Text style={[textTutor.etiqueta, { color: palette.ambarTexto }]}>{pendientes} por aprobar</Text>
-            </Pressable>
-          ) : undefined
-        }
-      />
+      <PerfilTutor pendientes={pendientes} />
 
       {/* Mensaje positivo */}
       <View style={styles.mensaje}>
@@ -229,6 +213,7 @@ export default function InicioTutor() {
               onPress={() => {
                 // Las fotos de los niños no se quedan en el teléfono al volver a los datos de ejemplo.
                 Object.values(ninos).forEach((n) => n.foto && borrarFoto(n.foto));
+                if (tutor.foto) borrarFoto(tutor.foto);
                 enviar({ tipo: 'restablecer' });
                 borrarPin(); // Vuelve el PIN de ejemplo (1234).
                 setConfirmarRestablecer(false);
@@ -251,17 +236,6 @@ export default function InicioTutor() {
 const styles = StyleSheet.create({
   contenido: { gap: space.lg, paddingTop: space.md, paddingBottom: space.xl, maxWidth: 560 },
   filaEntre: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
-  pendientes: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.xs + 2,
-    backgroundColor: palette.ambarClaro,
-    paddingHorizontal: space.md,
-    minHeight: touch.min,
-    borderRadius: radius.pill,
-  },
-  punto: { width: 8, height: 8, borderRadius: 4, backgroundColor: palette.ambar },
   mensaje: {
     flexDirection: 'row',
     alignItems: 'center',

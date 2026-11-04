@@ -16,7 +16,7 @@ import type { Actividad } from '@/lib/actividades';
  * Fase 3: este estado se sincronizará con Supabase.
  */
 
-export type Tutor = { nombre: string };
+export type Tutor = { nombre: string; foto?: FotoNino };
 
 /** Datos nuevos de un hijo o hija (registro y "Agregar hijo"). */
 export type NinoNuevo = { nombre: string; edad: number; avatar: string; gustos?: string[] };
@@ -72,6 +72,7 @@ type Accion =
   | { tipo: 'verPremio'; misionId: number }
   | { tipo: 'cambiarGustos'; ninoId: string; gustos: string[] }
   | { tipo: 'cambiarImagenNino'; ninoId: string; avatar: string; foto?: FotoNino }
+  | { tipo: 'cambiarFotoTutor'; foto?: FotoNino }
   | { tipo: 'proponerMision'; ninoId: string; titulo: string; categoria: Categoria; icono: string; actividadId?: string }
   /** Aceptar con un toque: se crea la misión con valores simples (o los de la idea elegida). */
   | { tipo: 'aceptarPropuesta'; propuestaId: string }
@@ -421,6 +422,9 @@ function reducir(estado: Estado, accion: Accion): Estado {
       if (!nino) return estado;
       return { ...estado, ninos: { ...estado.ninos, [nino.id]: { ...nino, avatar: accion.avatar, foto: accion.foto } } };
     }
+
+    case 'cambiarFotoTutor':
+      return { ...estado, tutor: { ...estado.tutor, foto: accion.foto } };
 
     case 'proponerMision': {
       const titulo = accion.titulo.replace(/\s+/g, ' ').trim().slice(0, 40);

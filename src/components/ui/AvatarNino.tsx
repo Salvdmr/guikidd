@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleProp, StyleSheet, Text, TextStyle, View } from 'react-native';
 import { uriFoto } from '@/lib/fotoNino';
 import { FotoNino } from '@/lib/datos';
 
@@ -12,12 +12,15 @@ export function AvatarNino({
   nino,
   tamano,
   uri,
+  estiloTexto,
 }: {
   nino: { avatar: string; foto?: FotoNino };
   /** Lado en puntos. */
   tamano: number;
   /** Solo para el editor: la foto con cambios aún sin guardar. */
   uri?: string;
+  /** Para mostrar una inicial en vez de un personaje (perfil del tutor). */
+  estiloTexto?: StyleProp<TextStyle>;
 }) {
   const archivo = nino.foto?.archivo;
   const direccion = useMemo(() => (nino.foto && !uri ? uriFoto(nino.foto) : null), [archivo]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -25,6 +28,7 @@ export function AvatarNino({
   const f = nino.foto;
 
   if (!fuente || !f) {
+    if (estiloTexto) return <Text style={estiloTexto}>{nino.avatar}</Text>;
     return <Text style={{ fontSize: Math.round(tamano * 0.6), lineHeight: Math.round(tamano * 0.8) }}>{nino.avatar}</Text>;
   }
   return (

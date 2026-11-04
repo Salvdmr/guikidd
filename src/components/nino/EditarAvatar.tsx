@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
 import { Icono, NombreIcono } from '@/components/ui/Icono';
 import { AvatarNino } from '@/components/ui/AvatarNino';
 import { Ventana } from '@/components/ui/Ventana';
@@ -8,7 +7,7 @@ import { useAviso } from '@/components/ui/Aviso';
 import { useFamilia } from '@/lib/familia';
 import { anunciar } from '@/lib/anunciar';
 import { PIN_EJEMPLO, verificarPin } from '@/lib/pin';
-import { AJUSTE_INICIAL, borrarFoto, guardarFoto, limiteMovimiento, uriFoto, ZOOM_MAX } from '@/lib/fotoNino';
+import { AJUSTE_INICIAL, borrarFoto, elegirFotoGaleria, limiteMovimiento, uriFoto, ZOOM_MAX } from '@/lib/fotoNino';
 import { AVATARES, FotoNino } from '@/lib/datos';
 import { palette, radius, space, textNino, touch } from '@/theme/tokens';
 
@@ -19,6 +18,13 @@ const ESPERA_S = 30;
 const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'borrar'] as const;
 const TAMANO_EDITOR = 200;
 const PASO_MOVER = 0.1;
+/** El editor se usa en los dos modos: lila para el niño, verde para el tutor. */
+const TEMAS = {
+  nino: { fuerte: palette.lilaOscuro, claro: palette.lilaClaro, suave: palette.lilaSuave, borde: palette.ambarBorde },
+  tutor: { fuerte: palette.verdeOscuro, claro: palette.verdeClaro, suave: palette.verdeSuave, borde: palette.verdeOscuro },
+};
+type Tema = keyof typeof TEMAS;
+
 const limitar = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 
 /**
@@ -63,15 +69,9 @@ export function EditarAvatar({ visible, onCerrar }: { visible: boolean; onCerrar
   const abrirGaleria = () => {
     onCerrar();
     setTimeout(async () => {
-      const resultado = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: 'images',
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.8,
-      });
-      if (resultado.canceled || !resultado.assets?.[0]) return;
       try {
-        const foto = await guardarFoto(resultado.assets[0].uri, nino.id);
+        const foto = await elegirFotoGaleria(nino.id);
+        if (!foto) return;
         if (nino.foto) borrarFoto(nino.foto);
         enviar({ tipo: 'cambiarImagenNino', ninoId: nino.id, avatar: nino.avatar, foto });
         aviso('📷', '¡Tu foto quedó lista!');
@@ -189,7 +189,7 @@ export function EditarAvatar({ visible, onCerrar }: { visible: boolean; onCerrar
   );
 }
 
-function Cabecera({ titulo, onCerrar, onVolver }: { titulo: string; onCerrar?: () => void; onVolver?: () => void }) {
+export function Cabecera({ titulo, onCerrar, onVolver }: { titulo: string; onCerrar?: () => void; onVolver?: () => void }) {
   return (
     <View style={styles.cabecera}>
       {onVolver && (
@@ -209,22 +209,35 @@ function Cabecera({ titulo, onCerrar, onVolver }: { titulo: string; onCerrar?: (
   );
 }
 
-function Opcion({ icono, texto, detalle, onPress }: { icono: NombreIcono; texto: string; detalle?: string; onPress: () => void }) {
+export function Opcion({
+  icono,
+  texto,
+  detalle,
+  onPress,
+  tema = 'nino',
+}: {
+  icono: NombreIcono;
+  texto: string;
+  detalle?: string;
+  onPress: () => void;
+  tema?: Tema;
+}) {
+  const c = TEMAS[tema];
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.opcion, pressed && { backgroundColor: palette.lilaSuave }]}
+      style={({ pressed }) => [styles.opcion, { backgroundColor: pressed ? c.suave : c.claro, borderColor: c.suave }]}
       accessibilityRole="button"
       accessibilityLabel={detalle ? `${texto}. ${detalle}` : texto}
     >
       <View style={styles.opcionIcono}>
-        <Icono nombre={icono} color={palette.lilaOscuro} tamano={16} />
+        <Icono nombre={icono} color={c.fuerte} tamano={16} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[textNino.cuerpoBold, { color: palette.tinta }]}>{texto}</Text>
         {detalle && <Text style={[textNino.mini, { color: palette.gris }]}>{detalle}</Text>}
       </View>
-      <Icono nombre="adelante" color={palette.lilaOscuro} tamano={13} />
+      <Icono nombre="adelante" color={c.fuerte} tamano={13} />
     </Pressable>
   );
 }
@@ -325,7 +338,8 @@ function PinTutor({
 }
 
 /** Editor: acercar, mover y girar. No cambia el archivo: guarda el ajuste y se puede volver a editar. */
-function EditorFoto({
+export function EditorFoto({
+  tema = 'nino',
   nino,
   foto,
   ajuste,
@@ -333,6 +347,7 @@ function EditorFoto({
   onVolver,
   onGuardar,
 }: {
+  tema?: Tema;
   nino: { avatar: string };
   foto: FotoNino;
   ajuste: typeof AJUSTE_INICIAL;
@@ -340,6 +355,7 @@ function EditorFoto({
   onVolver: () => void;
   onGuardar: () => void;
 }) {
+  const c = TEMAS[tema];
   const uri = useMemo(() => uriFoto(foto) ?? undefined, [foto]);
   const actual = useRef(ajuste);
   actual.current = ajuste;
@@ -383,7 +399,7 @@ function EditorFoto({
     <View style={styles.seccion}>
       <Cabecera titulo="Editar mi foto" onVolver={onVolver} />
       <View style={styles.centrado}>
-        <View style={styles.editorCirculo} {...arrastre.panHandlers} accessible accessibilityLabel="Vista previa de tu foto">
+        <View style={[styles.editorCirculo, { borderColor: c.borde }]} {...arrastre.panHandlers} accessible accessibilityLabel="Vista previa de tu foto">
           <AvatarNino nino={{ avatar: nino.avatar, foto: { ...foto, ...ajuste } }} tamano={TAMANO_EDITOR} uri={uri} />
         </View>
       </View>
@@ -392,33 +408,33 @@ function EditorFoto({
       </Text>
 
       <View style={styles.controles}>
-        <Control icono="menos" etiqueta="Alejar" texto="Alejar" onPress={() => zoomCon(-0.2)} disabled={ajuste.zoom <= 1} />
-        <Control icono="mas" etiqueta="Acercar" texto="Acercar" onPress={() => zoomCon(0.2)} disabled={ajuste.zoom >= ZOOM_MAX} />
-        <Control icono="girar" etiqueta="Girar" texto="Girar" onPress={() => cambiar({ giro: (ajuste.giro + 90) % 360 })} />
+        <Control tema={tema} icono="menos" etiqueta="Alejar" texto="Alejar" onPress={() => zoomCon(-0.2)} disabled={ajuste.zoom <= 1} />
+        <Control tema={tema} icono="mas" etiqueta="Acercar" texto="Acercar" onPress={() => zoomCon(0.2)} disabled={ajuste.zoom >= ZOOM_MAX} />
+        <Control tema={tema} icono="girar" etiqueta="Girar" texto="Girar" onPress={() => cambiar({ giro: (ajuste.giro + 90) % 360 })} />
       </View>
       <View style={styles.controles}>
         <Text style={[textNino.etiqueta, styles.mover, { color: palette.tintaSuave }]} accessible={false}>
           Mover
         </Text>
-        <Control icono="atras" etiqueta="Mover a la izquierda" onPress={() => mover(-PASO_MOVER, 0)} disabled={!puedeMover} />
-        <Control icono="arriba" etiqueta="Mover hacia arriba" onPress={() => mover(0, -PASO_MOVER)} disabled={!puedeMover} />
-        <Control icono="abajo" etiqueta="Mover hacia abajo" onPress={() => mover(0, PASO_MOVER)} disabled={!puedeMover} />
-        <Control icono="adelante" etiqueta="Mover a la derecha" onPress={() => mover(PASO_MOVER, 0)} disabled={!puedeMover} />
+        <Control tema={tema} icono="atras" etiqueta="Mover a la izquierda" onPress={() => mover(-PASO_MOVER, 0)} disabled={!puedeMover} />
+        <Control tema={tema} icono="arriba" etiqueta="Mover hacia arriba" onPress={() => mover(0, -PASO_MOVER)} disabled={!puedeMover} />
+        <Control tema={tema} icono="abajo" etiqueta="Mover hacia abajo" onPress={() => mover(0, PASO_MOVER)} disabled={!puedeMover} />
+        <Control tema={tema} icono="adelante" etiqueta="Mover a la derecha" onPress={() => mover(PASO_MOVER, 0)} disabled={!puedeMover} />
       </View>
 
       <View style={styles.acciones}>
         <Pressable
           onPress={() => onCambiar(AJUSTE_INICIAL)}
-          style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
+          style={({ pressed }) => [styles.boton, styles.botonBorde, { borderColor: c.fuerte }, pressed && { opacity: 0.85 }]}
           accessibilityRole="button"
           accessibilityLabel="Deshacer los cambios de la foto"
         >
-          <Icono nombre="deshacer" color={palette.lilaOscuro} tamano={15} />
-          <Text style={[textNino.boton, { color: palette.lilaOscuro }]}>Deshacer</Text>
+          <Icono nombre="deshacer" color={c.fuerte} tamano={15} />
+          <Text style={[textNino.boton, { color: c.fuerte }]}>Deshacer</Text>
         </Pressable>
         <Pressable
           onPress={onGuardar}
-          style={({ pressed }) => [styles.boton, styles.botonRelleno, pressed && { opacity: 0.85 }]}
+          style={({ pressed }) => [styles.boton, { backgroundColor: c.fuerte, borderColor: c.fuerte }, pressed && { opacity: 0.85 }]}
           accessibilityRole="button"
           accessibilityLabel="Guardar mi foto"
         >
@@ -431,29 +447,32 @@ function EditorFoto({
 }
 
 function Control({
+  tema,
   icono,
   etiqueta,
   texto,
   onPress,
   disabled,
 }: {
+  tema: Tema;
   icono: NombreIcono;
   etiqueta: string;
   texto?: string;
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const c = TEMAS[tema];
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [styles.control, !!texto && styles.controlConTexto, disabled && { opacity: 0.4 }, pressed && { backgroundColor: palette.lilaSuave }]}
+      style={({ pressed }) => [styles.control, { backgroundColor: pressed ? c.suave : c.claro }, !!texto && styles.controlConTexto, disabled && { opacity: 0.4 }]}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
       accessibilityLabel={etiqueta}
     >
-      <Icono nombre={icono} color={palette.lilaOscuro} tamano={16} />
-      {texto && <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>{texto}</Text>}
+      <Icono nombre={icono} color={c.fuerte} tamano={16} />
+      {texto && <Text style={[textNino.etiqueta, { color: c.fuerte }]}>{texto}</Text>}
     </Pressable>
   );
 }

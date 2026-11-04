@@ -1,4 +1,5 @@
 import { File, Paths } from 'expo-file-system';
+import * as ImagePicker from 'expo-image-picker';
 import { FotoNino } from '@/lib/datos';
 
 /**
@@ -17,6 +18,18 @@ export async function guardarFoto(uri: string, ninoId: string): Promise<FotoNino
   const archivo = `foto-${ninoId}-${Date.now()}.jpg`;
   await new File(uri).copy(new File(Paths.document, archivo));
   return { archivo, ...AJUSTE_INICIAL };
+}
+
+/** Abre la galería y guarda la foto elegida. Devuelve null si se canceló. */
+export async function elegirFotoGaleria(dueno: string): Promise<FotoNino | null> {
+  const resultado = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: 'images',
+    allowsEditing: true,
+    aspect: [1, 1],
+    quality: 0.8,
+  });
+  if (resultado.canceled || !resultado.assets?.[0]) return null;
+  return guardarFoto(resultado.assets[0].uri, dueno);
 }
 
 /** Dirección de la foto, o null si el archivo ya no está (entonces se muestra su personaje). */
