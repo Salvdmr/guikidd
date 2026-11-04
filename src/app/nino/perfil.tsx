@@ -221,26 +221,28 @@ export default function Perfil() {
         )}
       </View>
 
-      {/* 3. Lo que me gusta */}
+      {/* 3. Sus actividades favoritas: "Cambiar" solo aparece si ya eligió (si no, basta el botón grande) */}
       <View style={styles.seccion}>
         <View style={styles.cabecera}>
           <Text style={[textNino.h2, { color: palette.tinta, flexShrink: 1 }]} accessibilityRole="header">
-            Lo que me gusta
+            ¿Cuál es tu actividad favorita?
           </Text>
-          <Pressable
-            onPress={() => setEditandoGustos(true)}
-            style={styles.enlace}
-            accessibilityRole="button"
-            accessibilityLabel="Cambiar lo que me gusta"
-          >
-            <Icono nombre="lapiz" color={palette.lilaOscuro} tamano={13} />
-            <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>Cambiar</Text>
-          </Pressable>
+          {gustos.length > 0 && (
+            <Pressable
+              onPress={() => setEditandoGustos(true)}
+              style={styles.enlace}
+              accessibilityRole="button"
+              accessibilityLabel="Cambiar mis actividades favoritas"
+            >
+              <Icono nombre="lapiz" color={palette.lilaOscuro} tamano={13} />
+              <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>Cambiar</Text>
+            </Pressable>
+          )}
         </View>
         {gustos.length === 0 ? (
           <Pressable onPress={() => setEditandoGustos(true)} style={styles.vacio} accessibilityRole="button">
             <Icono nombre="mas" color={palette.lilaOscuro} tamano={15} />
-            <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>Cuéntanos qué te gusta</Text>
+            <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>Elegir mis favoritas</Text>
           </Pressable>
         ) : (
           <View style={styles.burbujas}>
@@ -251,10 +253,10 @@ export default function Perfil() {
         )}
       </View>
 
-      {/* Mis favoritas: salen solas de lo que más ha hecho */}
+      {/* Las que más ha hecho: salen solas de la bitácora */}
       <View style={styles.seccion}>
         <Text style={[textNino.h2, { color: palette.tinta }]} accessibilityRole="header">
-          Mis favoritas
+          Las que más haces
         </Text>
         {favoritas.length === 0 ? (
           <Text style={[textNino.cuerpo, { color: palette.gris }]}>
@@ -308,10 +310,10 @@ export default function Perfil() {
       <Ventana visible={editandoGustos} onCerrar={() => setEditandoGustos(false)}>
         <View style={{ gap: space.md }}>
           <Text style={[textNino.h2, { color: palette.tinta }]} accessibilityRole="header">
-            ¿Qué te gusta?
+            ¿Cuál es tu actividad favorita?
           </Text>
           <Text style={[textNino.cuerpo, { color: palette.tintaSuave }]}>
-            Toca todo lo que quieras. Así {tutor.nombre} verá ideas que te encanten.
+            Puedes elegir varias. Así {tutor.nombre} verá ideas que te encanten.
           </Text>
           <View style={styles.burbujas}>
             {GUSTOS.map((g) => {
