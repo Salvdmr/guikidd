@@ -129,6 +129,8 @@ export type Insignia = {
   lograda: boolean;
   /** Avance hacia la meta ("2 de 3"). */
   avance: string;
+  valor: number;
+  objetivo: number;
 };
 
 /** Las insignias, calculadas desde la bitácora. Celebran el esfuerzo (nunca se pierden). */
@@ -145,6 +147,8 @@ export function insigniasDe(eventos: Evento[], ninoId: string, xp: number): Insi
     meta: texto,
     lograda: valor >= objetivo,
     avance: `${Math.min(valor, objetivo)} de ${objetivo}`,
+    valor: Math.min(valor, objetivo),
+    objetivo,
   });
   return [
     meta('primera', '🌱', 'Primera misión', 'Termina tu primera misión', aprobadas.length, 1),

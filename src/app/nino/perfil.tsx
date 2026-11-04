@@ -11,8 +11,8 @@ import { Ventana } from '@/components/ui/Ventana';
 import { IndicadorModoNino } from '@/components/nino/IndicadorModoNino';
 import { EstandarteExplorador } from '@/components/nino/EstandarteExplorador';
 import { EditarAvatar } from '@/components/nino/EditarAvatar';
+import { ImagenInsignia, VentanaInsignia } from '@/components/nino/Logros';
 import { useFamilia } from '@/lib/familia';
-import { leerEnVoz } from '@/lib/audioguia';
 import { cumplidasDe, favoritasDe, Insignia, insigniasDe, rachaDe } from '@/lib/estadisticas';
 import { Categoria, GUSTOS, PropuestaMision } from '@/lib/datos';
 import { colorCategoria, palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
@@ -64,11 +64,6 @@ export default function Perfil() {
       enviar({ tipo: 'verPropuestas', ninoId: nino.id });
     }, [enviar, nino.id]),
   );
-
-  const abrirInsignia = (i: Insignia) => {
-    setInsigniaAbierta(i);
-    leerEnVoz(i.lograda ? `${i.titulo}. ¡La lograste! ${i.meta}.` : `${i.titulo}. ${i.meta}. Llevas ${i.avance}.`);
-  };
 
   return (
     <Screen scroll conPestanas contenidoStyle={styles.contenido}>
@@ -124,13 +119,24 @@ export default function Perfil() {
 
       {/* 2. Mis logros */}
       <View style={styles.seccion}>
-        <View style={{ gap: 2 }}>
-          <Text style={[textNino.h2, { color: palette.tinta }]} accessibilityRole="header">
-            Mis logros
-          </Text>
-          <Text style={[textNino.cuerpo, { color: palette.gris }]}>
-            Tienes {logradas} de {insignias.length}. Son tuyas para siempre.
-          </Text>
+        <View style={styles.cabecera}>
+          <View style={{ gap: 2, flex: 1 }}>
+            <Text style={[textNino.h2, { color: palette.tinta }]} accessibilityRole="header">
+              Mis logros
+            </Text>
+            <Text style={[textNino.cuerpo, { color: palette.gris }]}>
+              Tienes {logradas} de {insignias.length}. Son tuyas para siempre.
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => router.push('/mis-logros')}
+            style={styles.enlace}
+            accessibilityRole="button"
+            accessibilityLabel="Ver todos mis logros y trofeos"
+          >
+            <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>Ver todos</Text>
+            <Icono nombre="adelante" color={palette.lilaOscuro} tamano={12} />
+          </Pressable>
         </View>
         <ScrollView
           horizontal
@@ -141,14 +147,12 @@ export default function Perfil() {
           {ordenadas.map((i) => (
             <Pressable
               key={i.id}
-              onPress={() => abrirInsignia(i)}
+              onPress={() => setInsigniaAbierta(i)}
               style={({ pressed }) => [styles.insignia, !i.lograda && styles.insigniaPendiente, pressed && { transform: [{ scale: 0.96 }] }]}
               accessibilityRole="button"
               accessibilityLabel={`${i.titulo}: ${i.lograda ? 'lograda' : `por lograr, ${i.avance}`}. Toca para saber más`}
             >
-              <View style={[styles.insigniaCirculo, { backgroundColor: i.lograda ? palette.ambarClaro : palette.campo }]}>
-                <Text style={{ fontSize: 28, opacity: i.lograda ? 1 : 0.35 }}>{i.emoji}</Text>
-              </View>
+              <ImagenInsignia insignia={i} tamano={56} />
               <Text style={[textNino.etiqueta, styles.centro, { color: palette.tinta }]} numberOfLines={2}>
                 {i.titulo}
               </Text>
@@ -238,29 +242,7 @@ export default function Perfil() {
       <EditarAvatar visible={editandoImagen} onCerrar={() => setEditandoImagen(false)} />
 
       {/* Insignia en grande: cómo se gana (también se escucha) */}
-      <Ventana visible={insigniaAbierta !== null} onCerrar={() => setInsigniaAbierta(null)}>
-        {insigniaAbierta && (
-          <View style={styles.ventana}>
-            <View style={[styles.insigniaGrande, { backgroundColor: insigniaAbierta.lograda ? palette.ambarClaro : palette.campo }]}>
-              <Text style={{ fontSize: 56, opacity: insigniaAbierta.lograda ? 1 : 0.35 }}>{insigniaAbierta.emoji}</Text>
-            </View>
-            <Text style={[textNino.h1, styles.centro, { color: palette.tinta }]} accessibilityRole="header">
-              {insigniaAbierta.titulo}
-            </Text>
-            <Text style={[textNino.cuerpo, styles.centro, { color: palette.tintaSuave }]}>{insigniaAbierta.meta}</Text>
-            {insigniaAbierta.lograda ? (
-              <TextoConCheck color={palette.esmeraldaOscuro} style={textNino.etiqueta}>
-                ¡La lograste!
-              </TextoConCheck>
-            ) : (
-              <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>Llevas {insigniaAbierta.avance}</Text>
-            )}
-            <Pressable onPress={() => setInsigniaAbierta(null)} style={styles.botonRelleno} accessibilityRole="button">
-              <Text style={[textNino.boton, { color: palette.blanco }]}>¡Genial!</Text>
-            </Pressable>
-          </View>
-        )}
-      </Ventana>
+      <VentanaInsignia insignia={insigniaAbierta} onCerrar={() => setInsigniaAbierta(null)} />
 
       {/* Elegir gustos */}
       <Ventana visible={editandoGustos} onCerrar={() => setEditandoGustos(false)}>
@@ -398,7 +380,6 @@ const styles = StyleSheet.create({
     ...sombra,
   },
   insigniaPendiente: { backgroundColor: palette.fondo, shadowOpacity: 0, elevation: 0, borderWidth: 1, borderColor: palette.borde },
-  insigniaCirculo: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   avance: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   proxima: {
     flexDirection: 'row',
@@ -441,8 +422,6 @@ const styles = StyleSheet.create({
     padding: space.md,
     ...sombra,
   },
-  ventana: { alignItems: 'center', gap: space.md },
-  insigniaGrande: { width: 112, height: 112, borderRadius: 56, alignItems: 'center', justifyContent: 'center' },
   botonRelleno: {
     alignSelf: 'stretch',
     alignItems: 'center',

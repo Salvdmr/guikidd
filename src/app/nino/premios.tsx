@@ -107,12 +107,12 @@ export default function Premios() {
         <ResumenNivel xp={nino.xp} conMeta />
       </View>
 
-      {/* Las insignias viven en el perfil: aquí solo el resumen y el camino hacia allá */}
+      {/* Aquí solo el resumen: las insignias y trofeos tienen su propia pantalla */}
       <Pressable
-        onPress={() => router.navigate('/nino/perfil')}
+        onPress={() => router.push('/mis-logros')}
         style={({ pressed }) => [styles.logros, pressed && { opacity: 0.85 }]}
         accessibilityRole="button"
-        accessibilityLabel={`Mis logros: tienes ${logradas.length} de ${insignias.length} insignias y ${racha} días de racha. Abrir mi perfil`}
+        accessibilityLabel={`Mis logros: tienes ${logradas.length} de ${insignias.length} insignias y ${racha} días de racha. Ver mis logros`}
       >
         <View style={[styles.insigniaCirculo, { backgroundColor: palette.ambarClaro, marginBottom: 0 }]}>
           <Text style={{ fontSize: 24 }}>🔥</Text>
