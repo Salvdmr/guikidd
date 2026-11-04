@@ -90,32 +90,34 @@ function SelectorNino({ visible, onCerrar }: { visible: boolean; onCerrar: () =>
         ))}
       </View>
 
-      {/* Para el adulto: discreto. Modo Tutor sigue pidiendo el PIN. */}
-      <View style={styles.pie}>
-        <Pressable
-          onPress={() => {
-            onCerrar();
-            router.replace('/');
-          }}
-          style={({ pressed }) => [styles.enlace, pressed && { opacity: 0.7 }]}
-          accessibilityRole="button"
-        >
-          <Icono nombre="casa" color={palette.tintaSuave} tamano={14} />
-          <Text style={[textNino.etiqueta, { color: palette.tintaSuave }]}>Inicio</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => {
-            onCerrar();
-            router.replace('/tutor');
-          }}
-          style={({ pressed }) => [styles.enlace, pressed && { opacity: 0.7 }]}
-          accessibilityRole="button"
-          accessibilityHint="Pide el PIN"
-        >
-          <Icono nombre="candado" color={palette.verdeOscuro} tamano={13} />
-          <Text style={[textNino.etiqueta, { color: palette.verdeOscuro }]}>Modo Tutor</Text>
-        </Pressable>
-      </View>
+      {/* Para el adulto: tarjetita centrada con el verde del tutor. Sigue pidiendo el PIN. */}
+      <Pressable
+        onPress={() => {
+          onCerrar();
+          router.replace('/tutor');
+        }}
+        style={({ pressed }) => [styles.tutor, pressed && { transform: [{ scale: 0.97 }] }]}
+        accessibilityRole="button"
+        accessibilityLabel="Modo Tutor"
+        accessibilityHint="Pide el PIN"
+      >
+        <View style={styles.tutorIcono}>
+          <Icono nombre="candado" color={palette.blanco} tamano={13} />
+        </View>
+        <Text style={[textNino.etiqueta, { color: palette.verdeOscuro }]}>Modo Tutor</Text>
+      </Pressable>
+
+      <Pressable
+        onPress={() => {
+          onCerrar();
+          router.replace('/');
+        }}
+        style={({ pressed }) => [styles.enlace, pressed && { opacity: 0.7 }]}
+        accessibilityRole="button"
+      >
+        <Icono nombre="casa" color={palette.tintaSuave} tamano={14} />
+        <Text style={[textNino.etiqueta, { color: palette.tintaSuave }]}>Inicio</Text>
+      </Pressable>
     </Ventana>
   );
 }
@@ -251,12 +253,34 @@ const styles = StyleSheet.create({
   },
   emoji: { fontSize: 42 },
   centro: { textAlign: 'center' },
-  pie: { flexDirection: 'row', justifyContent: 'space-between', gap: space.sm },
+  tutor: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    minHeight: touch.min + 4,
+    paddingLeft: space.sm,
+    paddingRight: space.lg,
+    borderRadius: radius.pill,
+    borderWidth: 2,
+    borderColor: palette.tutorTarjetaBorde,
+    backgroundColor: palette.verdeClaro,
+  },
+  tutorIcono: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: palette.verdeOscuro,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   enlace: {
+    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.xs + 2,
     minHeight: touch.min,
-    paddingHorizontal: space.sm,
+    paddingHorizontal: space.md,
+    marginTop: space.xs,
   },
 });
