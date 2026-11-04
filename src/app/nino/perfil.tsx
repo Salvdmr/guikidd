@@ -1,21 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Screen } from '@/components/ui/Screen';
 import { Icono, NombreIcono } from '@/components/ui/Icono';
 import { IconoCategoria } from '@/components/ui/IconoCategoria';
 import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
-import { ProgressBar } from '@/components/ui/ProgressBar';
 import { TextoConCheck } from '@/components/ui/TextoConCheck';
 import { Ventana } from '@/components/ui/Ventana';
 import { IndicadorModoNino } from '@/components/nino/IndicadorModoNino';
-import { useAbrirSelectorNino } from '@/components/nino/SelectorNino';
+import { EstandarteExplorador } from '@/components/nino/EstandarteExplorador';
 import { useFamilia } from '@/lib/familia';
 import { leerEnVoz } from '@/lib/audioguia';
 import { cumplidasDe, favoritasDe, Insignia, insigniasDe, rachaDe } from '@/lib/estadisticas';
-import { calcularNivel } from '@/lib/progreso';
-import { useReducedMotion } from '@/lib/useReducedMotion';
 import { Categoria, GUSTOS, PropuestaMision } from '@/lib/datos';
 import { colorCategoria, palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 
@@ -45,13 +42,10 @@ const COLOR_GUSTO: Record<string, Categoria> = {
  */
 export default function Perfil() {
   const router = useRouter();
-  const abrirSelector = useAbrirSelectorNino();
-  const reducido = useReducedMotion();
   const { ninoActivo: nino, eventos, propuestas, tutor, enviar } = useFamilia();
   const [insigniaAbierta, setInsigniaAbierta] = useState<Insignia | null>(null);
   const [editandoGustos, setEditandoGustos] = useState(false);
 
-  const nivel = calcularNivel(nino.xp);
   const insignias = insigniasDe(eventos, nino.id, nino.xp);
   // Primero las ganadas; después las que faltan, para que siempre se vea lo logrado.
   const ordenadas = [...insignias].sort((a, b) => Number(b.lograda) - Number(a.lograda));
@@ -69,16 +63,6 @@ export default function Perfil() {
     }, [enviar, nino.id]),
   );
 
-  // El avatar da un salto al entrar o al cambiar de niño.
-  const salto = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    if (reducido) return;
-    salto.setValue(0.6);
-    const a = Animated.spring(salto, { toValue: 1, friction: 4, tension: 90, useNativeDriver: true });
-    a.start();
-    return () => a.stop();
-  }, [nino.id, reducido, salto]);
-
   const abrirInsignia = (i: Insignia) => {
     setInsigniaAbierta(i);
     leerEnVoz(i.lograda ? `${i.titulo}. ¡La lograste! ${i.meta}.` : `${i.titulo}. ${i.meta}. Llevas ${i.avance}.`);
@@ -88,45 +72,13 @@ export default function Perfil() {
     <Screen scroll conPestanas contenidoStyle={styles.contenido}>
       <IndicadorModoNino />
 
-      {/* 1. Mi tarjeta de explorador */}
-      <LinearGradient
-        colors={[palette.lilaHeroInicio, palette.lilaHeroFin]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.hero}
-      >
-        <View style={styles.heroFila}>
-          <Animated.View style={[styles.avatar, { transform: [{ scale: salto }] }]} accessible={false}>
-            <Text style={{ fontSize: 40 }}>{nino.avatar}</Text>
-          </Animated.View>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[textNino.display, { color: palette.blanco }]} accessibilityRole="header">
-              {nino.nombre}
-            </Text>
-            <Text style={[textNino.etiqueta, { color: palette.blanco }]}>
-              Nivel {nivel.nivel} · {nivel.nombre}
-            </Text>
-          </View>
-        </View>
-
-        <View accessible accessibilityLabel={`Tienes ${nivel.xpActual} XP${nivel.xpSiguienteNivel ? ` de ${nivel.xpSiguienteNivel}` : ''}`} style={{ gap: space.xs }}>
-          <ProgressBar progreso={nivel.progreso} color={palette.ambarBorde} fondo={palette.sombraClara} alto={10} etiquetaAccesible="Avance de tu nivel" />
-          <Text style={[textNino.mini, { color: palette.blanco }]}>
-            {nivel.xpSiguienteNivel ? `${nivel.xpActual} de ${nivel.xpSiguienteNivel} XP` : `${nivel.xpActual} XP`}
-          </Text>
-        </View>
-
-        <View style={styles.cifras}>
-          <Cifra valor={cumplidasDe(eventos, nino.id)} texto="misiones" />
-          <Cifra valor={rachaDe(eventos, nino.id)} texto="días de racha" />
-          <Cifra valor={logradas} texto="insignias" />
-        </View>
-
-        <Pressable onPress={abrirSelector} style={styles.cambiar} accessibilityRole="button" accessibilityLabel="Cambiar de niño">
-          <Icono nombre="cambiar" color={palette.blanco} tamano={14} />
-          <Text style={[textNino.etiqueta, { color: palette.blanco }]}>Cambiar niño</Text>
-        </Pressable>
-      </LinearGradient>
+      {/* 1. Su personaje (el mismo de Misiones) y sus cifras */}
+      <EstandarteExplorador titulo={nino.nombre} />
+      <View style={styles.cifras}>
+        <Cifra valor={cumplidasDe(eventos, nino.id)} texto="misiones" />
+        <Cifra valor={rachaDe(eventos, nino.id)} texto="días de racha" />
+        <Cifra valor={logradas} texto="insignias" />
+      </View>
 
       {/* 4. Proponer una misión: lo más invitador, arriba */}
       <Pressable
@@ -357,8 +309,8 @@ export default function Perfil() {
 function Cifra({ valor, texto }: { valor: number; texto: string }) {
   return (
     <View style={styles.cifra} accessible accessibilityLabel={`${valor} ${texto}`}>
-      <NumeroAnimado valor={valor} style={[textNino.h1, { color: palette.blanco, fontVariant: ['tabular-nums'] }]} />
-      <Text style={[textNino.mini, styles.centro, { color: palette.blanco }]}>{texto}</Text>
+      <NumeroAnimado valor={valor} style={[textNino.h1, { color: palette.lilaOscuro, fontVariant: ['tabular-nums'] }]} />
+      <Text style={[textNino.mini, styles.centro, { color: palette.tintaSuave }]}>{texto}</Text>
     </View>
   );
 }
@@ -399,26 +351,15 @@ function FilaIdea({ idea: p, tutorNombre }: { idea: PropuestaMision; tutorNombre
 const styles = StyleSheet.create({
   contenido: { gap: space.lg, paddingTop: space.md, paddingBottom: space.xl, maxWidth: 560 },
   centro: { textAlign: 'center' },
-  hero: { borderRadius: 28, padding: space.lg, gap: space.md, ...sombra },
-  heroFila: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  avatar: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: palette.blanco,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   cifras: { flexDirection: 'row', gap: space.sm },
   cifra: {
     flex: 1,
     alignItems: 'center',
-    backgroundColor: palette.sombraClara,
+    backgroundColor: palette.blanco,
     borderRadius: radius.md,
     paddingVertical: space.sm + 2,
     paddingHorizontal: space.xs,
   },
-  cambiar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs + 2, minHeight: touch.min },
   proponer: {
     flexDirection: 'row',
     alignItems: 'center',

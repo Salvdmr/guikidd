@@ -57,6 +57,12 @@ export const palette = {
   estrella: ['#FBBF24', '#FEF08A'] as const,
   ondaEstrella: 'rgba(252, 211, 77, 0.45)',
 
+  // Estandarte del explorador (franja oscura bajo la cinta). Blanco sobre la franja ≥ 12:1.
+  estandarteFranja: '#2E2A5C',
+  estandarteFranjaFin: '#1E1B3F',
+  estandarteTitulo: '#D9D4FF', // ≥ 8:1 sobre la franja
+  blancoTenue: 'rgba(255, 255, 255, 0.2)', // pista de barras sobre fondos oscuros
+
   // Neutros (escala "slate" del prototipo, ajustada para contraste AA)
   fondo: '#F8F9FC', // fondo de la app
   campo: '#F1F5F9', // campos de texto y pistas de barras

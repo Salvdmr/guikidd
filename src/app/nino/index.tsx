@@ -3,26 +3,20 @@ import { LayoutAnimation, Pressable, StyleSheet, Text, View } from 'react-native
 import { useRouter } from 'expo-router';
 import { Screen } from '@/components/ui/Screen';
 import { IndicadorModoNino } from '@/components/nino/IndicadorModoNino';
-import { EncabezadoNino } from '@/components/nino/EncabezadoNino';
+import { EstandarteExplorador } from '@/components/nino/EstandarteExplorador';
 import { TiempoActivo } from '@/components/nino/TiempoActivo';
 import { PremioPorAbrir } from '@/components/nino/PremioPorAbrir';
 import { Icono } from '@/components/ui/Icono';
-import { Flotar } from '@/components/ui/Animados';
-import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
 import { TarjetaMision } from '@/components/nino/TarjetaMision';
 import { MisionEnCurso } from '@/components/nino/MisionEnCurso';
-import { ResumenNivel } from '@/components/nino/ResumenNivel';
-import { useAbrirSelectorNino } from '@/components/nino/SelectorNino';
 import { useFamilia } from '@/lib/familia';
-import { calcularNivel } from '@/lib/progreso';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { Mision } from '@/lib/datos';
-import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
+import { palette, radius, space, textNino, touch } from '@/theme/tokens';
 
 /** Pantalla 2 — Misiones del niño. */
 export default function MisionesNino() {
   const router = useRouter();
-  const abrirSelector = useAbrirSelectorNino();
   const { tutor, ninoActivo: nino, misionesDeHoy } = useFamilia();
 
   // Solo lo que le toca hoy (más lo enviado y lo pendiente): menos carga para el niño.
@@ -34,7 +28,6 @@ export default function MisionesNino() {
   const paraHoy = misiones.filter((m) => (m.estado === 'disponible' || m.estado === 'en_curso') && m.id !== destacada?.id);
   const esperando = misiones.filter((m) => m.estado === 'enviada');
   const cumplidas = misiones.filter((m) => m.estado === 'aprobada');
-  const nivel = calcularNivel(nino.xp);
 
   const abrir = (id: number) =>
     router.push({ pathname: '/mision-nino', params: { id: String(id) } });
@@ -43,51 +36,14 @@ export default function MisionesNino() {
     <Screen scroll conPestanas contenidoStyle={styles.contenido}>
       <IndicadorModoNino />
 
-      {/* Encabezado sutil: mismo diseño que el del tutor (sin logo, "Cambiar niño" discreto) */}
-      <EncabezadoNino
-        titulo={`¡Hola, ${nino.nombre}! 🚀`}
-        tituloAccesible={`¡Hola, ${nino.nombre}!`}
-        bajada="¿Qué aventura completaremos hoy?"
-      />
+      {/* Su personaje: reemplaza al saludo y a "Tu energía digital"; un toque abre sus premios */}
+      <EstandarteExplorador titulo={`¡Hola, ${nino.nombre}!`} onPress={() => router.navigate('/nino/premios')} />
 
       {/* Premio esperando: el tutor aprobó y falta abrirlo */}
       <PremioPorAbrir />
 
       {/* Si está usando su tiempo libre, el reloj queda a un toque */}
       <TiempoActivo />
-
-      {/*
-        Tu energía digital, en dos franjas apiladas para que nada se monte (WCAG 1.4.10):
-        arriba los minutos ganados; abajo el nivel, la XP y su barra de progreso.
-      */}
-      <Pressable
-        onPress={() => router.navigate('/nino/premios')}
-        style={({ pressed }) => [styles.energia, pressed && { opacity: 0.9 }]}
-        accessibilityRole="button"
-        accessibilityLabel={`Tu energía digital: ${nino.minutos} minutos ganados. Nivel ${nivel.nivel}, ${nivel.nombre}. ${
-          nivel.xpSiguienteNivel ? `${nivel.xpActual} de ${nivel.xpSiguienteNivel} XP` : `${nivel.xpActual} XP`
-        }.`}
-        accessibilityHint="Abre tus premios"
-      >
-        {/* Franja 1: minutos ganados */}
-        <View style={styles.energiaFila}>
-          <Flotar style={styles.moneda}>
-            <Text style={{ fontSize: 26 }}>🪙</Text>
-          </Flotar>
-          <View style={styles.energiaTextos}>
-            <Text style={styles.sobretitulo}>TU ENERGÍA DIGITAL</Text>
-            <View style={styles.cifra}>
-              <NumeroAnimado valor={nino.minutos} style={[textNino.display, styles.minutos]} />
-              <Text style={[textNino.etiqueta, { color: palette.ambarMedio }]}>min ganados</Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.separador} />
-
-        {/* Franja 2: nivel y experiencia (mismo resumen que en Premios) */}
-        <ResumenNivel xp={nino.xp} />
-      </Pressable>
 
       {destacada && <MisionEnCurso key={destacada.id} mision={destacada} onAbrir={() => abrir(destacada.id)} />}
 
@@ -165,30 +121,6 @@ function Plegable({
 
 const styles = StyleSheet.create({
   contenido: { gap: space.lg, paddingTop: space.md, paddingBottom: space.xl, maxWidth: 560 },
-  energia: {
-    gap: space.md,
-    backgroundColor: palette.blanco,
-    borderRadius: 24,
-    borderWidth: 2,
-    borderColor: palette.ambarSuave,
-    padding: space.lg,
-    ...sombra,
-  },
-  moneda: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: palette.ambarClaro,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  energiaFila: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  energiaTextos: { flex: 1 },
-  sobretitulo: { ...textNino.mini, color: palette.ambarOscuro, letterSpacing: 0.6 },
-  // Número y "min ganados" en la misma línea base; si no caben, "min ganados" baja.
-  cifra: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.sm },
-  minutos: { color: palette.tinta, fontVariant: ['tabular-nums'] },
-  separador: { height: 1, backgroundColor: palette.ambarSuave },
   lista: { gap: space.md },
   plegable: {
     flexDirection: 'row',
