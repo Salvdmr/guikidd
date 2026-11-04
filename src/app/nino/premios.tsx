@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { LayoutAnimation, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Screen } from '@/components/ui/Screen';
 import { IndicadorModoNino } from '@/components/nino/IndicadorModoNino';
@@ -17,7 +17,8 @@ import { PremioPorAbrir } from '@/components/nino/PremioPorAbrir';
 import { useFamilia } from '@/lib/familia';
 import { APPS_OCIO, AppOcio, Categoria, Evento, Mision } from '@/lib/datos';
 import { insigniasDe, rachaDe } from '@/lib/estadisticas';
-import { tiempoRelativo } from '@/lib/tiempo';
+import { claveDia, diasAtras, nombreDia, tiempoRelativo } from '@/lib/tiempo';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 
 /**
@@ -41,7 +42,7 @@ export default function Premios() {
     // Un canje que devolvió todos sus minutos ("Terminé antes" de inmediato) no se muestra.
     .filter((e) => e.ninoId === nino.id && (e.tipo === 'aprobada' || (e.tipo === 'canje' && e.minutos > 0)))
     .sort((a, b) => b.fecha.localeCompare(a.fecha))
-    .slice(0, 8);
+    .slice(0, 30);
 
   const canjear = (app: AppOcio) => {
     if (nino.minutos < app.costo) {
@@ -125,11 +126,11 @@ export default function Premios() {
         <Icono nombre="adelante" color={palette.lilaOscuro} tamano={14} />
       </Pressable>
 
-      {/* Actividad reciente: solo lo que ya hizo */}
+      {/* Lo que espera al tutor queda a la vista; lo demás, guardado en el historial desplegable */}
       <View style={styles.seccion}>
-        <Text style={[textNino.h2, { color: palette.tinta }]} accessibilityRole="header">
-          Actividad reciente
-        </Text>
+        {esperando.map((m) => (
+          <FilaEsperando key={`m-${m.id}`} mision={m} tutorNombre={tutor.nombre} />
+        ))}
         {esperando.length === 0 && historial.length === 0 ? (
           <View style={styles.vacio}>
             <Text style={[textNino.cuerpo, styles.centro, { color: palette.tintaSuave }]}>
@@ -137,14 +138,7 @@ export default function Premios() {
             </Text>
           </View>
         ) : (
-          <>
-            {esperando.map((m) => (
-              <FilaEsperando key={`m-${m.id}`} mision={m} tutorNombre={tutor.nombre} />
-            ))}
-            {historial.map((e) => (
-              <FilaEvento key={e.id} evento={e} />
-            ))}
-          </>
+          historial.length > 0 && <Historial eventos={historial} />
         )}
       </View>
 
@@ -214,24 +208,96 @@ function FilaEsperando({ mision: m, tutorNombre }: { mision: Mision; tutorNombre
   );
 }
 
-/** Algo que ya pasó: misión cumplida o tiempo libre usado. */
-function FilaEvento({ evento: e }: { evento: Evento }) {
-  return e.tipo === 'canje' ? (
-    <Fila
-      icono={e.icono}
-      titulo={e.titulo}
-      estado={{ icono: 'juego', texto: `Usaste ${e.minutos} min`, color: palette.lilaOscuro }}
-      cuando={tiempoRelativo(e.fecha)}
-    />
-  ) : (
-    <Fila
-      icono={e.icono}
-      categoria={e.categoria}
-      titulo={e.titulo}
-      estado={{ icono: 'checkCirculo', texto: '¡Cumplida!', color: palette.esmeraldaOscuro }}
-      cuando={tiempoRelativo(e.fecha)}
-      premios={[`+${e.xp} XP`, `+${e.minutos} min`]}
-    />
+/** "Hoy", "Ayer" o "Lunes 27 oct.". */
+function nombreDelDia(fecha: Date, ahora = new Date()) {
+  const clave = claveDia(fecha);
+  if (clave === claveDia(ahora)) return 'Hoy';
+  if (clave === claveDia(diasAtras(ahora, 1))) return 'Ayer';
+  return `${nombreDia(fecha)} ${fecha.toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}`;
+}
+
+/**
+ * Mi historial: plegado por defecto para no recargar la pantalla. Al abrirlo muestra lo cumplido
+ * y el tiempo usado, agrupado por día, en filas compactas. Se abre suave (sin animar con "Reducir movimiento").
+ */
+function Historial({ eventos }: { eventos: Evento[] }) {
+  const reducido = useReducedMotion();
+  const [abierto, setAbierto] = useState(false);
+  const alternar = () => {
+    if (!reducido) {
+      LayoutAnimation.configureNext(
+        LayoutAnimation.create(240, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity),
+      );
+    }
+    setAbierto((v) => !v);
+  };
+
+  const dias: { clave: string; nombre: string; eventos: Evento[] }[] = [];
+  for (const e of eventos) {
+    const fecha = new Date(e.fecha);
+    const clave = claveDia(fecha);
+    const ultimo = dias[dias.length - 1];
+    if (ultimo?.clave === clave) ultimo.eventos.push(e);
+    else dias.push({ clave, nombre: nombreDelDia(fecha), eventos: [e] });
+  }
+
+  return (
+    <View style={styles.seccion}>
+      <Pressable
+        onPress={alternar}
+        style={({ pressed }) => [styles.historial, pressed && { opacity: 0.85 }]}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: abierto }}
+        accessibilityLabel={`Mi historial: ${eventos.length} actividades`}
+        accessibilityHint={abierto ? 'Oculta tu historial' : 'Muestra tu historial'}
+      >
+        <View style={styles.historialIcono}>
+          <Icono nombre="calendario" color={palette.lilaOscuro} tamano={16} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[textNino.h3, { color: palette.tinta }]}>Mi historial</Text>
+          <Text style={[textNino.mini, { color: palette.gris }]}>
+            {eventos.length === 1 ? '1 actividad' : `${eventos.length} actividades`}
+          </Text>
+        </View>
+        <View style={[styles.historialFlecha, abierto && { transform: [{ rotate: '90deg' }] }]}>
+          <Icono nombre="adelante" color={palette.tintaSuave} tamano={12} />
+        </View>
+      </Pressable>
+
+      {abierto &&
+        dias.map((d) => (
+          <View key={d.clave} style={{ gap: space.xs + 2 }}>
+            <Text style={[textNino.etiqueta, { color: palette.tintaSuave }]} accessibilityRole="header">
+              {d.nombre}
+            </Text>
+            <View style={styles.dia}>
+              {d.eventos.map((e, i) => (
+                <FilaHistorial key={e.id} evento={e} conLinea={i > 0} />
+              ))}
+            </View>
+          </View>
+        ))}
+    </View>
+  );
+}
+
+/** Algo que ya pasó, en una fila compacta: misión cumplida o tiempo libre usado. */
+function FilaHistorial({ evento: e, conLinea }: { evento: Evento; conLinea: boolean }) {
+  const canje = e.tipo === 'canje';
+  const estado = canje ? `Usaste ${e.minutos} min` : `¡Cumplida! +${e.minutos} min`;
+  const color = canje ? palette.lilaOscuro : palette.esmeraldaOscuro;
+  return (
+    <View style={[styles.filaHistorial, conLinea && styles.filaLinea]} accessible accessibilityLabel={`${e.titulo}. ${estado}`}>
+      <IconoCategoria icono={e.icono} categoria={canje ? undefined : e.categoria} tamano={40} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[textNino.etiqueta, { color: palette.tinta }]}>{e.titulo}</Text>
+        <View style={styles.estado}>
+          <Icono nombre={canje ? 'juego' : 'checkCirculo'} color={color} tamano={13} />
+          <Text style={[textNino.mini, { color, flexShrink: 1 }]}>{estado}</Text>
+        </View>
+      </View>
+    </View>
   );
 }
 
@@ -374,6 +440,42 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  historial: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: touch.min + 12,
+    backgroundColor: palette.blanco,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: palette.borde,
+    padding: space.md,
+  },
+  historialIcono: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    backgroundColor: palette.lilaClaro,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  historialFlecha: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: palette.campo,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dia: {
+    backgroundColor: palette.blanco,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: palette.borde,
+    paddingHorizontal: space.md,
+  },
+  filaHistorial: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm + 2 },
+  filaLinea: { borderTopWidth: 1, borderTopColor: palette.campo },
   actividadTextos: { flex: 1, gap: space.xs + 2 },
   estado: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs + 2 },
   premios: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs + 2 },
