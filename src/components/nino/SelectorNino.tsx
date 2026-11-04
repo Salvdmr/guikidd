@@ -1,16 +1,18 @@
-import { createContext, ReactNode, useCallback, useContext, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ventana } from '@/components/ui/Ventana';
 import { Icono } from '@/components/ui/Icono';
 import { useFamilia } from '@/lib/familia';
+import { leerEnVoz } from '@/lib/audioguia';
 import { calcularNivel } from '@/lib/progreso';
-
-import { palette, radius, space, textNino, touch } from '@/theme/tokens';
+import { useReducedMotion } from '@/lib/useReducedMotion';
+import { Nino } from '@/lib/datos';
+import { colorCategoria, palette, radius, space, textNino, touch } from '@/theme/tokens';
 
 /**
- * Ventana "¿Quién eres hoy?" para cambiar de niño dentro del modo niño.
- * Se abre desde la pestaña Perfil, el botón con el nombre del niño y su avatar.
+ * Ventana "¿Quién eres hoy?" para cambiar de niño: se elige como un personaje de juego.
+ * Se abre desde "Cambiar niño". Solo avatar, nombre y nivel: los detalles están en cada pantalla.
  */
 
 const SelectorContext = createContext<() => void>(() => {});
@@ -31,95 +33,74 @@ export function SelectorNinoProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** Color de cada personaje, para reconocerse incluso sin leer bien. */
+const COLORES = [colorCategoria.Cognitiva, colorCategoria.Física, colorCategoria.Creativa, colorCategoria.Social, colorCategoria.Hogar];
+
 function SelectorNino({ visible, onCerrar }: { visible: boolean; onCerrar: () => void }) {
   const router = useRouter();
-  const { tutor, ninos, ninoActivoId, misionesDeHoy, enviar } = useFamilia();
-
+  const reducido = useReducedMotion();
+  const { ninos, ninoActivoId, enviar } = useFamilia();
   const lista = useMemo(() => Object.values(ninos), [ninos]);
+  // Evita elegir dos veces mientras el avatar da su salto.
+  const eligiendo = useRef(false);
+  useEffect(() => {
+    if (visible) eligiendo.current = false;
+  }, [visible]);
 
   const elegir = (id: string) => {
-    enviar({ tipo: 'elegirNino', ninoId: id });
-    onCerrar();
-    // El cambio lo muestra el indicador del Modo Niño (animado y anunciado a VoiceOver).
-    router.navigate('/nino');
+    if (eligiendo.current) return;
+    eligiendo.current = true;
+    if (id === ninoActivoId) {
+      onCerrar();
+      return;
+    }
+    leerEnVoz(`¡Hola, ${ninos[id].nombre}!`);
+    const seguir = () => {
+      enviar({ tipo: 'elegirNino', ninoId: id });
+      onCerrar();
+      // El cambio lo muestra el indicador del Modo Niño (animado y anunciado a VoiceOver).
+      router.navigate('/nino');
+    };
+    // Un instante para ver el salto del avatar (de inmediato con "Reducir movimiento").
+    if (reducido) seguir();
+    else setTimeout(seguir, 350);
   };
 
   return (
     <Ventana visible={visible} onCerrar={onCerrar}>
       <View style={styles.encabezado}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.sobretitulo}>PERFILES FAMILIARES</Text>
-          <Text style={[textNino.h2, styles.titulo]} accessibilityRole="header">
-            ¿Quién eres hoy? 👦👧
-          </Text>
-        </View>
-        <Pressable
-          onPress={onCerrar}
-          style={styles.cerrar}
-          accessibilityRole="button"
-          accessibilityLabel="Cerrar"
-          hitSlop={8}
-        >
+        <Text style={[textNino.h1, { color: palette.tinta, flex: 1 }]} accessibilityRole="header">
+          ¿Quién eres hoy?
+        </Text>
+        <Pressable onPress={onCerrar} style={styles.cerrar} accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={8}>
           <Icono nombre="cerrar" color={palette.gris} tamano={14} />
         </Pressable>
       </View>
-      <Text style={[textNino.etiqueta, styles.descripcion]}>
-        Cada niño tiene sus propias misiones sincronizadas con {tutor.nombre}, sus minutos ganados y su
-        propio nivel de aventura:
-      </Text>
 
-      <View style={styles.lista}>
-        {lista.map((n) => {
-          const elegido = n.id === ninoActivoId;
-          const misiones = misionesDeHoy(n.id);
-          const enCurso = misiones.filter((m) => m.estado === 'en_curso').length;
-          const esperando = misiones.filter((m) => m.estado === 'enviada').length;
-          const nivel = calcularNivel(n.xp).nivel;
-          return (
-            <Pressable
-              key={n.id}
-              onPress={() => elegir(n.id)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: elegido }}
-              accessibilityLabel={`${n.nombre}, ${n.edad} años, nivel ${nivel}, ${n.minutos} minutos`}
-              style={[styles.fila, elegido ? styles.filaElegida : styles.filaNormal]}
-            >
-              <View style={[styles.avatar, elegido && { backgroundColor: palette.lila }]}>
-                <Text style={styles.emoji}>{n.avatar}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <View style={styles.nombreFila}>
-                  <Text style={[textNino.h3, { color: palette.tinta }]}>{n.nombre}</Text>
-                  <Text style={styles.edad}>{n.edad} años</Text>
-                </View>
-                <Text style={[textNino.etiqueta, { color: palette.tintaSuave }]}>
-                  Nivel {nivel} • <Text style={{ color: palette.ambarMedio }}>⏱️ {n.minutos} min</Text>
-                </Text>
-                <Text style={[textNino.mini, { color: palette.gris }]}>
-                  {misiones.length} misiones • {enCurso} en curso • {esperando} esperando a {tutor.nombre}
-                </Text>
-              </View>
-              {elegido ? (
-                <View style={styles.marca}>
-                  <Icono nombre="check" color={palette.blanco} tamano={13} />
-                </View>
-              ) : (
-                <Text style={styles.elegir}>Elegir</Text>
-              )}
-            </Pressable>
-          );
-        })}
+      <View style={styles.cuadricula}>
+        {lista.map((n, i) => (
+          <Personaje
+            key={n.id}
+            nino={n}
+            indice={i}
+            elegido={n.id === ninoActivoId}
+            reducido={reducido}
+            onElegir={() => elegir(n.id)}
+          />
+        ))}
       </View>
 
+      {/* Para el adulto: discreto. Modo Tutor sigue pidiendo el PIN. */}
       <View style={styles.pie}>
         <Pressable
           onPress={() => {
             onCerrar();
             router.replace('/');
           }}
-          style={[styles.botonPie, { backgroundColor: palette.campo }]}
+          style={({ pressed }) => [styles.enlace, pressed && { opacity: 0.7 }]}
           accessibilityRole="button"
         >
+          <Icono nombre="casa" color={palette.tintaSuave} tamano={14} />
           <Text style={[textNino.etiqueta, { color: palette.tintaSuave }]}>Inicio</Text>
         </Pressable>
         <Pressable
@@ -127,30 +108,106 @@ function SelectorNino({ visible, onCerrar }: { visible: boolean; onCerrar: () =>
             onCerrar();
             router.replace('/tutor');
           }}
-          style={[styles.botonPie, { backgroundColor: palette.verdeClaro }]}
+          style={({ pressed }) => [styles.enlace, pressed && { opacity: 0.7 }]}
           accessibilityRole="button"
+          accessibilityHint="Pide el PIN"
         >
-          <Text style={[textNino.etiqueta, { color: palette.verdeOscuro }]}>🌱 Modo Tutor</Text>
+          <Icono nombre="candado" color={palette.verdeOscuro} tamano={13} />
+          <Text style={[textNino.etiqueta, { color: palette.verdeOscuro }]}>Modo Tutor</Text>
         </Pressable>
       </View>
     </Ventana>
   );
 }
 
+/** Tarjeta de un niño: entra con un rebote (una tras otra) y el avatar salta al tocarla. Toda es el botón. */
+function Personaje({
+  nino: n,
+  indice,
+  elegido,
+  reducido,
+  onElegir,
+}: {
+  nino: Nino;
+  indice: number;
+  elegido: boolean;
+  reducido: boolean;
+  onElegir: () => void;
+}) {
+  const t = COLORES[indice % COLORES.length];
+  const nivel = calcularNivel(n.xp).nivel;
+  const entrada = useRef(new Animated.Value(reducido ? 1 : 0)).current;
+  const salto = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (reducido) {
+      entrada.setValue(1);
+      return;
+    }
+    const a = Animated.spring(entrada, { toValue: 1, delay: indice * 70, friction: 6, tension: 90, useNativeDriver: true });
+    a.start();
+    return () => a.stop();
+  }, [reducido, indice, entrada]);
+
+  const tocar = () => {
+    if (!reducido) {
+      salto.setValue(0);
+      Animated.sequence([
+        Animated.timing(salto, { toValue: 1, duration: 140, useNativeDriver: true }),
+        Animated.spring(salto, { toValue: 0, friction: 4, tension: 140, useNativeDriver: true }),
+      ]).start();
+    }
+    onElegir();
+  };
+
+  return (
+    <Animated.View
+      style={[
+        styles.personajeCaja,
+        {
+          opacity: entrada,
+          transform: [{ scale: entrada.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }],
+        },
+      ]}
+    >
+      <Pressable
+        onPress={tocar}
+        style={({ pressed }) => [
+          styles.personaje,
+          { backgroundColor: t.fondo, borderColor: elegido ? palette.lilaOscuro : t.borde },
+          elegido && styles.personajeElegido,
+          pressed && { transform: [{ scale: 0.97 }] },
+        ]}
+        accessibilityRole="button"
+        accessibilityState={{ selected: elegido }}
+        accessibilityLabel={`${n.nombre}, ${n.edad} años, nivel ${nivel}${elegido ? '. Eres tú ahora' : ''}`}
+      >
+        {/* Marca del activo: check además del borde (no solo color) */}
+        {elegido && (
+          <View style={styles.marca}>
+            <Icono nombre="check" color={palette.blanco} tamano={13} />
+          </View>
+        )}
+        <Animated.View
+          style={[
+            styles.avatar,
+            { transform: [{ translateY: salto.interpolate({ inputRange: [0, 1], outputRange: [0, -14] }) }] },
+          ]}
+          accessible={false}
+        >
+          <Text style={styles.emoji}>{n.avatar}</Text>
+        </Animated.View>
+        <Text style={[textNino.h3, styles.centro, { color: palette.tinta }]} numberOfLines={1}>
+          {n.nombre}
+        </Text>
+        <Text style={[textNino.mini, styles.centro, { color: t.texto }]}>Nivel {nivel}</Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
-  encabezado: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, marginBottom: space.sm },
-  sobretitulo: {
-    ...textNino.mini,
-    alignSelf: 'flex-start',
-    color: palette.lilaOscuro,
-    backgroundColor: palette.lilaClaro,
-    paddingHorizontal: space.sm + 2,
-    paddingVertical: 2,
-    borderRadius: radius.pill,
-    overflow: 'hidden',
-    letterSpacing: 0.5,
-  },
-  titulo: { color: palette.tinta, marginTop: space.xs },
+  encabezado: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.lg },
   cerrar: {
     width: 32,
     height: 32,
@@ -159,68 +216,47 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  descripcion: { color: palette.gris, marginBottom: space.md },
-  lista: { gap: space.sm + 2, marginBottom: space.lg },
-  fila: {
-    flexDirection: 'row',
+  // Dos por fila; si queda una sola en la última fila, ocupa todo el ancho.
+  cuadricula: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginBottom: space.md },
+  personajeCaja: { flexGrow: 1, flexBasis: 130 },
+  personaje: {
     alignItems: 'center',
-    gap: space.md,
-    padding: space.md + 2,
-    borderRadius: radius.md,
+    gap: 2,
+    borderRadius: 24,
     borderWidth: 2,
-    minHeight: touch.min,
-  },
-  filaElegida: { borderColor: palette.lila, backgroundColor: palette.lilaClaro },
-  filaNormal: { borderColor: palette.borde, backgroundColor: palette.blanco },
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: palette.campo,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emoji: { fontSize: 26 },
-  nombreFila: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  edad: {
-    ...textNino.mini,
-    color: palette.gris,
-    backgroundColor: palette.blanco,
-    borderWidth: 1,
-    borderColor: palette.borde,
-    borderRadius: radius.pill,
+    paddingVertical: space.lg,
     paddingHorizontal: space.sm,
-    overflow: 'hidden',
-  },
-  marca: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: palette.lila,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  elegir: {
-    ...textNino.etiqueta,
-    color: palette.lilaOscuro,
-    backgroundColor: palette.lilaClaro,
-    paddingHorizontal: space.md + 2,
-    paddingVertical: space.xs + 2,
-    borderRadius: radius.sm,
-    overflow: 'hidden',
-  },
-  pie: {
-    flexDirection: 'row',
-    gap: space.sm,
-    paddingTop: space.md,
-    borderTopWidth: 1,
-    borderTopColor: palette.campo,
-  },
-  botonPie: {
-    flex: 1,
     minHeight: touch.min,
-    borderRadius: radius.sm,
+  },
+  personajeElegido: { borderWidth: 3 },
+  marca: {
+    position: 'absolute',
+    top: space.sm,
+    right: space.sm,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: palette.lilaOscuro,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  avatar: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: palette.blanco,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: space.sm,
+  },
+  emoji: { fontSize: 42 },
+  centro: { textAlign: 'center' },
+  pie: { flexDirection: 'row', justifyContent: 'space-between', gap: space.sm },
+  enlace: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs + 2,
+    minHeight: touch.min,
+    paddingHorizontal: space.sm,
   },
 });
