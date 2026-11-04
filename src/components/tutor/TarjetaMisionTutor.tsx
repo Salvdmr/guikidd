@@ -80,7 +80,7 @@ export function TarjetaMisionTutor({
             <Text style={[textTutor.h3, { color: palette.tinta }]}>{m.titulo}</Text>
             {mostrarNino && (
               <Text style={[textTutor.mini, { color: palette.gris }]}>
-                {nino.avatar} {nino.nombre} · {tiempoRelativo(m.actualizadaEn)}
+                {nino.foto ? '' : `${nino.avatar} `}{nino.nombre} · {tiempoRelativo(m.actualizadaEn)}
               </Text>
             )}
             <View style={styles.frecuencia}>

@@ -108,6 +108,17 @@ export type MensajeAyuda = {
   leido: boolean;
 };
 
+/** Foto de perfil del niño: el archivo en el teléfono y cómo se encuadra en el círculo. */
+export type FotoNino = {
+  archivo: string;
+  zoom: number;
+  /** Desplazamiento como fracción del tamaño del círculo. */
+  x: number;
+  y: number;
+  /** Giro en grados (0, 90, 180, 270). */
+  giro: number;
+};
+
 export type Nino = {
   id: string;
   nombre: string;
@@ -118,6 +129,8 @@ export type Nino = {
   minutos: number;
   /** Lo que le gusta (ver GUSTOS): ayuda al tutor a elegir misiones que lo motiven. Opcional. */
   gustos?: string[];
+  /** Foto de la galería (aprobada con el PIN del tutor). Si no hay, se muestra su personaje. */
+  foto?: FotoNino;
 };
 
 export type AppOcio = { id: string; nombre: string; icono: string; categoria: string; costo: number };

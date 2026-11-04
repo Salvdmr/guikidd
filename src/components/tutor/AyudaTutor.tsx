@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Icono } from '@/components/ui/Icono';
+import { AvatarNino } from '@/components/ui/AvatarNino';
 import { useAviso } from '@/components/ui/Aviso';
 import { useFamilia } from '@/lib/familia';
 import { tiempoRelativo } from '@/lib/tiempo';
@@ -39,7 +40,7 @@ export function AvisoAyudas() {
             accessibilityLabel={`${nino.nombre} pide ayuda en ${m.titulo}: ${a.texto}. Responder`}
           >
             <View style={styles.avisoIcono}>
-              <Text style={{ fontSize: 22 }}>{nino.avatar}</Text>
+              <AvatarNino nino={nino} tamano={44} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[textTutor.etiqueta, { color: palette.lilaOscuro }]}>

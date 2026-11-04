@@ -13,7 +13,7 @@ export function IndicadorModoNino() {
       titulo="Modo Niño"
       detalle={`¡Hola, ${ninoActivo.nombre}!`}
       perfil={ninoActivo.id}
-      avatar={ninoActivo.avatar}
+      avatar={ninoActivo.foto ? undefined : ninoActivo.avatar}
     />
   );
 }

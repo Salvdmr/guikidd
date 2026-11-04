@@ -104,7 +104,7 @@ export default function Validar() {
                     <Icono nombre="adelante" color={palette.verdeOscuro} tamano={12} />
                   </Pressable>
                   <Text style={[textTutor.mini, { color: palette.gris }]}>
-                    {nino.avatar} {nino.nombre} · {desdeDia(m.pendienteDesde as string)}
+                    {nino.foto ? '' : `${nino.avatar} `}{nino.nombre} · {desdeDia(m.pendienteDesde as string)}
                   </Text>
                   {/* Mismo par de botones que en Misiones: secundario con borde y principal relleno */}
                   <View style={styles.acciones}>

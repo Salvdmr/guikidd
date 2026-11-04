@@ -2,10 +2,12 @@ import { ReactNode, useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Icono } from '@/components/ui/Icono';
+import { AvatarNino } from '@/components/ui/AvatarNino';
 import { TextoConCheck } from '@/components/ui/TextoConCheck';
 import { IndicadorModo } from '@/components/ui/IndicadorModo';
 import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
 import { useFamilia } from '@/lib/familia';
+import type { FotoNino } from '@/lib/datos';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { palette, radius, space, textTutor, touch } from '@/theme/tokens';
 
@@ -323,7 +325,7 @@ export function ElegirNinoTutor({
   valor,
   onCambiar,
 }: {
-  ninos: { id: string; nombre: string; edad: number; avatar: string }[];
+  ninos: { id: string; nombre: string; edad: number; avatar: string; foto?: FotoNino }[];
   valor: string;
   onCambiar: (id: string) => void;
 }) {
@@ -340,7 +342,7 @@ export function ElegirNinoTutor({
             accessibilityLabel={`${n.nombre}, ${n.edad} años`}
             style={[styles.ninoElegir, elegido ? styles.ninoElegido : styles.ninoNormal]}
           >
-            <Text style={{ fontSize: 24 }}>{n.avatar}</Text>
+            <AvatarNino nino={n} tamano={40} />
             <TextoConCheck activo={elegido} color={elegido ? palette.verdeOscuro : palette.tintaSuave} style={textTutor.etiqueta}>
               {n.nombre}
             </TextoConCheck>

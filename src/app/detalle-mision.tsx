@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Screen } from '@/components/ui/Screen';
 import { Icono, NombreIcono } from '@/components/ui/Icono';
 import { IconoCategoria } from '@/components/ui/IconoCategoria';
+import { AvatarNino } from '@/components/ui/AvatarNino';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Ventana } from '@/components/ui/Ventana';
 import { useAviso } from '@/components/ui/Aviso';
@@ -150,7 +151,7 @@ export default function DetalleMision() {
             <Text style={[textTutor.etiqueta, { color: palette.tintaSuave }]}>{frecuencia}</Text>
           </View>
           <View style={[styles.estado, { backgroundColor: palette.blancoVelado }]}>
-            <Text style={{ fontSize: 14 }}>{nino.avatar}</Text>
+            <AvatarNino nino={nino} tamano={20} />
             <Text style={[textTutor.etiqueta, { color: palette.tintaSuave }]}>{nino.nombre}</Text>
           </View>
         </View>

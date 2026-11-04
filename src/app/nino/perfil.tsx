@@ -10,6 +10,7 @@ import { TextoConCheck } from '@/components/ui/TextoConCheck';
 import { Ventana } from '@/components/ui/Ventana';
 import { IndicadorModoNino } from '@/components/nino/IndicadorModoNino';
 import { EstandarteExplorador } from '@/components/nino/EstandarteExplorador';
+import { EditarAvatar } from '@/components/nino/EditarAvatar';
 import { useFamilia } from '@/lib/familia';
 import { leerEnVoz } from '@/lib/audioguia';
 import { cumplidasDe, favoritasDe, Insignia, insigniasDe, rachaDe } from '@/lib/estadisticas';
@@ -45,6 +46,7 @@ export default function Perfil() {
   const { ninoActivo: nino, eventos, propuestas, tutor, enviar } = useFamilia();
   const [insigniaAbierta, setInsigniaAbierta] = useState<Insignia | null>(null);
   const [editandoGustos, setEditandoGustos] = useState(false);
+  const [editandoImagen, setEditandoImagen] = useState(false);
 
   const insignias = insigniasDe(eventos, nino.id, nino.xp);
   // Primero las ganadas; después las que faltan, para que siempre se vea lo logrado.
@@ -73,7 +75,7 @@ export default function Perfil() {
       <IndicadorModoNino />
 
       {/* 1. Su personaje (el mismo de Misiones) y sus cifras */}
-      <EstandarteExplorador titulo={nino.nombre} />
+      <EstandarteExplorador titulo={nino.nombre} editable onAvatar={() => setEditandoImagen(true)} />
       <View style={styles.cifras}>
         <Cifra valor={cumplidasDe(eventos, nino.id)} texto="misiones" />
         <Cifra valor={rachaDe(eventos, nino.id)} texto="días de racha" />
@@ -232,6 +234,8 @@ export default function Perfil() {
           ))
         )}
       </View>
+
+      <EditarAvatar visible={editandoImagen} onCerrar={() => setEditandoImagen(false)} />
 
       {/* Insignia en grande: cómo se gana (también se escucha) */}
       <Ventana visible={insigniaAbierta !== null} onCerrar={() => setInsigniaAbierta(null)}>

@@ -9,6 +9,8 @@ import { ColorValue } from 'react-native';
 const ICONOS = {
   atras: { ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' },
   adelante: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
+  arriba: { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' },
+  abajo: { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' },
   flechaAtras: { ios: 'arrow.left', android: 'arrow_back', web: 'arrow_back' },
   check: { ios: 'checkmark', android: 'check', web: 'check' },
   checkCirculo: { ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' },
@@ -28,6 +30,8 @@ const ICONOS = {
   mas: { ios: 'plus', android: 'add', web: 'add' },
   menos: { ios: 'minus', android: 'remove', web: 'remove' },
   lapiz: { ios: 'pencil', android: 'edit', web: 'edit' },
+  foto: { ios: 'photo', android: 'image', web: 'image' },
+  girar: { ios: 'rotate.right', android: 'rotate_right', web: 'rotate_right' },
   acuerdo: { ios: 'heart.fill', android: 'favorite', web: 'favorite' },
   espera: { ios: 'hourglass', android: 'hourglass_empty', web: 'hourglass_empty' },
   nuevo: { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' },

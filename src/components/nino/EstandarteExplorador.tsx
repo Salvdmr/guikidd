@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Icono } from '@/components/ui/Icono';
 import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { AvatarNino } from '@/components/ui/AvatarNino';
 import { EscenaNivel } from '@/components/nino/EscenaNivel';
 import { useAbrirSelectorNino } from '@/components/nino/SelectorNino';
 import { useFamilia } from '@/lib/familia';
@@ -21,6 +22,7 @@ export function EstandarteExplorador({
   titulo,
   onPress,
   onAvatar,
+  editable = false,
 }: {
   /** Texto grande: "¡Hola, Mateo!" o solo el nombre. */
   titulo: string;
@@ -28,6 +30,8 @@ export function EstandarteExplorador({
   onPress?: () => void;
   /** Si se indica, tocar el avatar lo lleva a su perfil. */
   onAvatar?: () => void;
+  /** En su perfil: tocar el avatar cambia su imagen (lleva un lápiz). */
+  editable?: boolean;
 }) {
   const reducido = useReducedMotion();
   const abrirSelector = useAbrirSelectorNino();
@@ -136,12 +140,17 @@ export function EstandarteExplorador({
             onPress={onAvatar}
             style={({ pressed }) => [styles.avatarToque, pressed && { transform: [{ scale: 0.94 }] }]}
             accessibilityRole="button"
-            accessibilityLabel="Abrir mi perfil"
+            accessibilityLabel={editable ? 'Cambiar mi imagen' : 'Abrir mi perfil'}
           >
-            <Text style={styles.emoji}>{nino.avatar}</Text>
+            <AvatarNino nino={nino} tamano={114} />
           </Pressable>
         ) : (
-          <Text style={styles.emoji}>{nino.avatar}</Text>
+          <AvatarNino nino={nino} tamano={114} />
+        )}
+        {editable && (
+          <View style={styles.lapiz} pointerEvents="none">
+            <Icono nombre="lapiz" color={palette.blanco} tamano={14} />
+          </View>
         )}
       </Animated.View>
 
@@ -196,7 +205,19 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
   },
   avatarToque: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },
-  emoji: { fontSize: 74 },
+  lapiz: {
+    position: 'absolute',
+    right: -6,
+    bottom: -2,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 3,
+    borderColor: palette.blanco,
+    backgroundColor: palette.lilaOscuro,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   cambiar: {
     position: 'absolute',
     top: 30,

@@ -3,6 +3,7 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ventana } from '@/components/ui/Ventana';
 import { Icono } from '@/components/ui/Icono';
+import { AvatarNino } from '@/components/ui/AvatarNino';
 import { useFamilia } from '@/lib/familia';
 import { leerEnVoz } from '@/lib/audioguia';
 import { calcularNivel } from '@/lib/progreso';
@@ -197,7 +198,7 @@ function Personaje({
           ]}
           accessible={false}
         >
-          <Text style={styles.emoji}>{n.avatar}</Text>
+          <AvatarNino nino={n} tamano={76} />
         </Animated.View>
         <Text style={[textNino.h3, styles.centro, { color: palette.tinta }]} numberOfLines={1}>
           {n.nombre}
@@ -251,7 +252,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: space.sm,
   },
-  emoji: { fontSize: 42 },
   centro: { textAlign: 'center' },
   tutor: {
     alignSelf: 'center',

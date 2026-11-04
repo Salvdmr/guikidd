@@ -1,6 +1,7 @@
 import { ReactNode, useCallback } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { AvatarNino } from '@/components/ui/AvatarNino';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Screen } from '@/components/ui/Screen';
 import { Logo } from '@/components/brand/Logo';
@@ -64,7 +65,7 @@ export default function Inicio() {
               accessibilityRole="button"
               accessibilityLabel={`Entrar como ${n.nombre}, ${n.minutos} minutos libres`}
             >
-              <Text style={styles.avatar}>{n.avatar}</Text>
+              <AvatarNino nino={n} tamano={40} />
               <Text style={[textNino.cuerpoBold, styles.centro, { color: palette.tinta }]}>{n.nombre}</Text>
               <Text style={[textNino.mini, styles.centro, { color: palette.lilaOscuro }]}>{n.minutos}m libre</Text>
             </Pressable>
@@ -235,7 +236,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: palette.lilaSuave,
   },
-  avatar: { fontSize: 22 },
   pie: {
     flexDirection: 'row',
     alignItems: 'center',

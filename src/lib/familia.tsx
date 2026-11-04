@@ -1,6 +1,6 @@
 import { createContext, ReactNode, useContext, useEffect, useMemo, useReducer } from 'react';
 import { AppState } from 'react-native';
-import { Categoria, Evento, Frecuencia, MensajeAyuda, PropuestaMision, historialDeEjemplo, Mision, misionesDeEjemplo, Nino, NINOS, TipoEvento } from '@/lib/datos';
+import { Categoria, Evento, FotoNino, Frecuencia, MensajeAyuda, PropuestaMision, historialDeEjemplo, Mision, misionesDeEjemplo, Nino, NINOS, TipoEvento } from '@/lib/datos';
 import { guardar, leerGuardado } from '@/lib/almacen';
 import { diasDeFrecuencia, esDeHoy, renovarMisiones } from '@/lib/recurrencia';
 import { claveDia } from '@/lib/tiempo';
@@ -71,6 +71,7 @@ type Accion =
   /** El niño abrió su premio (la celebración ya se mostró). */
   | { tipo: 'verPremio'; misionId: number }
   | { tipo: 'cambiarGustos'; ninoId: string; gustos: string[] }
+  | { tipo: 'cambiarImagenNino'; ninoId: string; avatar: string; foto?: FotoNino }
   | { tipo: 'proponerMision'; ninoId: string; titulo: string; categoria: Categoria; icono: string; actividadId?: string }
   /** Aceptar con un toque: se crea la misión con valores simples (o los de la idea elegida). */
   | { tipo: 'aceptarPropuesta'; propuestaId: string }
@@ -413,6 +414,12 @@ function reducir(estado: Estado, accion: Accion): Estado {
       const nino = estado.ninos[accion.ninoId];
       if (!nino) return estado;
       return { ...estado, ninos: { ...estado.ninos, [nino.id]: { ...nino, gustos: accion.gustos } } };
+    }
+
+    case 'cambiarImagenNino': {
+      const nino = estado.ninos[accion.ninoId];
+      if (!nino) return estado;
+      return { ...estado, ninos: { ...estado.ninos, [nino.id]: { ...nino, avatar: accion.avatar, foto: accion.foto } } };
     }
 
     case 'proponerMision': {

@@ -14,6 +14,7 @@ import { Ventana } from '@/components/ui/Ventana';
 import { useAviso } from '@/components/ui/Aviso';
 import { useFamilia } from '@/lib/familia';
 import { borrarPin } from '@/lib/pin';
+import { borrarFoto } from '@/lib/fotoNino';
 import { ganadoHoy } from '@/lib/estadisticas';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 
@@ -226,6 +227,8 @@ export default function InicioTutor() {
             </Pressable>
             <Pressable
               onPress={() => {
+                // Las fotos de los niños no se quedan en el teléfono al volver a los datos de ejemplo.
+                Object.values(ninos).forEach((n) => n.foto && borrarFoto(n.foto));
                 enviar({ tipo: 'restablecer' });
                 borrarPin(); // Vuelve el PIN de ejemplo (1234).
                 setConfirmarRestablecer(false);

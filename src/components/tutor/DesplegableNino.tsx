@@ -2,6 +2,7 @@ import { ReactNode, useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Icono } from '@/components/ui/Icono';
+import { AvatarNino } from '@/components/ui/AvatarNino';
 import { TextoConCheck } from '@/components/ui/TextoConCheck';
 import { TarjetaMisionTutor } from '@/components/tutor/TarjetaMisionTutor';
 import { useReducedMotion } from '@/lib/useReducedMotion';
@@ -75,7 +76,7 @@ export function DesplegableNino({ nino, misiones, abierto, onAlternar }: Props) 
           style={styles.cabecera}
         >
           <View style={[styles.avatar, abierto && { backgroundColor: palette.verdeClaro }]} accessible={false}>
-            <Text style={styles.emoji}>{nino.avatar}</Text>
+            <AvatarNino nino={nino} tamano={52} />
           </View>
 
           <View style={styles.textos}>
@@ -214,7 +215,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emoji: { fontSize: 26 },
   textos: { flex: 1, gap: 2, alignItems: 'flex-start' },
   estadoPildora: {
     alignSelf: 'flex-start',
