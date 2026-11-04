@@ -8,6 +8,7 @@ import { CifraResumen, EncabezadoTutor, IndicadorModoTutor } from '@/components/
 import { DesplegableNino } from '@/components/tutor/DesplegableNino';
 import { FormularioHijo } from '@/components/tutor/FormularioHijo';
 import { AvisoAyudas } from '@/components/tutor/AyudaTutor';
+import { PropuestasTutor } from '@/components/tutor/PropuestasTutor';
 import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
 import { Ventana } from '@/components/ui/Ventana';
 import { useAviso } from '@/components/ui/Aviso';
@@ -123,6 +124,9 @@ export default function InicioTutor() {
 
       {/* Pedidos de ayuda de los niños: lo más urgente, arriba */}
       <AvisoAyudas />
+
+      {/* Ideas de misión que propusieron los niños */}
+      <PropuestasTutor />
 
       {/* Misiones de hoy: un desplegable por niño */}
       <View style={{ gap: space.md }}>

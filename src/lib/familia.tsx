@@ -1,10 +1,11 @@
 import { createContext, ReactNode, useContext, useEffect, useMemo, useReducer } from 'react';
 import { AppState } from 'react-native';
-import { Categoria, Evento, Frecuencia, MensajeAyuda, historialDeEjemplo, Mision, misionesDeEjemplo, Nino, NINOS, TipoEvento } from '@/lib/datos';
+import { Categoria, Evento, Frecuencia, MensajeAyuda, PropuestaMision, historialDeEjemplo, Mision, misionesDeEjemplo, Nino, NINOS, TipoEvento } from '@/lib/datos';
 import { guardar, leerGuardado } from '@/lib/almacen';
 import { diasDeFrecuencia, esDeHoy, renovarMisiones } from '@/lib/recurrencia';
 import { claveDia } from '@/lib/tiempo';
 import { pausar, restanteMs, seguir, sumar, TiempoLibre } from '@/lib/tiempoLibre';
+import { ACTIVIDADES } from '@/lib/actividades';
 import type { Actividad } from '@/lib/actividades';
 
 /**
@@ -33,6 +34,8 @@ type Estado = {
   actividadesWeb: Actividad[];
   /** Conversaciones de ayuda de las misiones ("Pedir ayuda a Ana"). */
   ayudas: MensajeAyuda[];
+  /** Misiones que propusieron los niños. */
+  propuestas: PropuestaMision[];
   /** true mientras se usan los datos de ejemplo del prototipo (no una familia creada en el registro). */
   esEjemplo: boolean;
 };
@@ -67,6 +70,13 @@ type Accion =
   | { tipo: 'pedirCompletar'; misionId: number; pasosHechos: string[] }
   /** El niño abrió su premio (la celebración ya se mostró). */
   | { tipo: 'verPremio'; misionId: number }
+  | { tipo: 'cambiarGustos'; ninoId: string; gustos: string[] }
+  | { tipo: 'proponerMision'; ninoId: string; titulo: string; categoria: Categoria; icono: string; actividadId?: string }
+  /** Aceptar con un toque: se crea la misión con valores simples (o los de la idea elegida). */
+  | { tipo: 'aceptarPropuesta'; propuestaId: string }
+  /** Aceptada desde "Nueva misión" o guardada para otro día: solo cambia su estado. */
+  | { tipo: 'responderPropuesta'; propuestaId: string; estado: 'aceptada' | 'guardada' }
+  | { tipo: 'verPropuestas'; ninoId: string }
   | { tipo: 'enviarAyuda'; misionId: number; de: 'nino' | 'tutor'; texto: string; paso?: string }
   /** Marca como leídos los mensajes de una misión que escribió el otro. */
   | { tipo: 'leerAyuda'; misionId: number; lector: 'nino' | 'tutor' }
@@ -103,6 +113,7 @@ function estadoDeEjemplo(): Estado {
     tiempos: {},
     actividadesWeb: [],
     ayudas: [],
+    propuestas: [],
     esEjemplo: true,
   };
 }
@@ -161,7 +172,7 @@ function estadoInicial(): Estado {
   const estado = leerGuardado(esEstadoValido) ?? estadoDeEjemplo();
   // Al abrir, las misiones se ponen al día (renovar las diarias, marcar pendientes).
   // "tiempos" llegó después: lo guardado antes no lo trae y parte vacío.
-  return { ...estado, tiempos: estado.tiempos ?? {}, actividadesWeb: estado.actividadesWeb ?? [], ayudas: estado.ayudas ?? [], misiones: renovarMisiones(estado.misiones, new Date()) };
+  return { ...estado, tiempos: estado.tiempos ?? {}, actividadesWeb: estado.actividadesWeb ?? [], ayudas: estado.ayudas ?? [], propuestas: estado.propuestas ?? [], misiones: renovarMisiones(estado.misiones, new Date()) };
 }
 
 /** Tres pasos generales para una misión nueva: el tutor los puede cambiar en "Nueva misión". */
@@ -238,6 +249,7 @@ function reducir(estado: Estado, accion: Accion): Estado {
         tiempos: {},
         actividadesWeb: [],
         ayudas: [],
+        propuestas: [],
         esEjemplo: false,
       };
     }
@@ -394,6 +406,87 @@ function reducir(estado: Estado, accion: Accion): Estado {
           actualizadaEn: ahoraIso(),
         })),
         eventos: [...estado.eventos, eventoDe('reprogramada', mision)],
+      };
+    }
+
+    case 'cambiarGustos': {
+      const nino = estado.ninos[accion.ninoId];
+      if (!nino) return estado;
+      return { ...estado, ninos: { ...estado.ninos, [nino.id]: { ...nino, gustos: accion.gustos } } };
+    }
+
+    case 'proponerMision': {
+      const titulo = accion.titulo.replace(/\s+/g, ' ').trim().slice(0, 40);
+      if (titulo.length < 3 || !estado.ninos[accion.ninoId]) return estado;
+      const nueva: PropuestaMision = {
+        id: `idea-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        ninoId: accion.ninoId,
+        titulo,
+        categoria: accion.categoria,
+        icono: accion.icono,
+        actividadId: accion.actividadId,
+        estado: 'esperando',
+        fecha: ahoraIso(),
+        vista: false,
+      };
+      return { ...estado, propuestas: [nueva, ...estado.propuestas].slice(0, 50) };
+    }
+
+    case 'aceptarPropuesta': {
+      const p = estado.propuestas.find((x) => x.id === accion.propuestaId);
+      if (!p || p.estado !== 'esperando') return estado;
+      const a = ACTIVIDADES.find((x) => x.id === p.actividadId);
+      const recompensa = a?.minutos ?? 15;
+      const conMision = reducir(estado, {
+        tipo: 'asignarMision',
+        borrador: {
+          titulo: p.titulo,
+          subtitulo: a?.descripcion ?? 'Tu idea',
+          categoria: p.categoria,
+          icono: p.icono,
+          asignadaA: p.ninoId,
+          duracion: a?.duracion ?? 20,
+          recompensa,
+          xp: recompensa * 2 + 10,
+          frecuencia: 'Una vez',
+          dias: [],
+          pasos: a ? [...a.pasos, PASO_AVISAR] : undefined,
+        },
+      });
+      return reducir(conMision, { tipo: 'responderPropuesta', propuestaId: p.id, estado: 'aceptada' });
+    }
+
+    case 'responderPropuesta': {
+      const p = estado.propuestas.find((x) => x.id === accion.propuestaId);
+      if (!p || p.estado !== 'esperando') return estado;
+      // Una idea aceptada queda en la bitácora: de ahí sale la insignia "Creador de misiones".
+      const idea: Evento = {
+        id: `idea-${p.id}-${Date.now()}`,
+        tipo: 'idea',
+        ninoId: p.ninoId,
+        fecha: ahoraIso(),
+        titulo: p.titulo,
+        icono: p.icono,
+        categoria: p.categoria,
+        xp: 0,
+        minutos: 0,
+        duracion: 0,
+      };
+      return {
+        ...estado,
+        propuestas: estado.propuestas.map((x) => (x.id === p.id ? { ...x, estado: accion.estado, vista: false } : x)),
+        eventos: accion.estado === 'aceptada' ? [...estado.eventos, idea] : estado.eventos,
+      };
+    }
+
+    case 'verPropuestas': {
+      const hayNuevas = estado.propuestas.some((p) => p.ninoId === accion.ninoId && p.estado !== 'esperando' && !p.vista);
+      if (!hayNuevas) return estado;
+      return {
+        ...estado,
+        propuestas: estado.propuestas.map((p) =>
+          p.ninoId === accion.ninoId && p.estado !== 'esperando' ? { ...p, vista: true } : p,
+        ),
       };
     }
 

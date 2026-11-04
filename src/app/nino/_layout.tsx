@@ -2,13 +2,17 @@ import { useEffect } from "react";
 import { Tabs } from "expo-router";
 import { useSesionTutor } from "@/lib/sesionTutor";
 import { Icono } from "@/components/ui/Icono";
-import { useAbrirSelectorNino } from "@/components/nino/SelectorNino";
+import { useFamilia } from "@/lib/familia";
 import { VigilanteTiempo } from "@/components/nino/VigilanteTiempo";
 import { fonts, palette } from "@/theme/tokens";
 
 /** Modo niño: barra inferior Misiones · En curso · Premios · Perfil (igual que el prototipo). */
 export default function LayoutNino() {
-  const abrirSelector = useAbrirSelectorNino();
+  const { ninoActivoId, propuestas } = useFamilia();
+  // Respuestas del tutor a sus ideas que el niño aún no ve: número en la pestaña Perfil.
+  const respuestas = propuestas.filter(
+    (p) => p.ninoId === ninoActivoId && p.estado !== "esperando" && !p.vista,
+  ).length;
   const { bloquear } = useSesionTutor();
   // Al entrar al Modo Niño, el Modo Tutor queda bloqueado (si el niño vuelve, se pide el PIN).
   useEffect(() => bloquear(), [bloquear]);
@@ -70,14 +74,16 @@ export default function LayoutNino() {
             tabBarIcon: ({ color }) => (
               <Icono nombre="perfil" color={color} tamano={22} />
             ),
-            tabBarAccessibilityLabel: "Perfil: cambiar de niño",
-          }}
-          listeners={{
-            // Perfil no es una pantalla: abre la ventana "¿Quién eres hoy?".
-            tabPress: (e) => {
-              e.preventDefault();
-              abrirSelector();
+            tabBarBadge: respuestas > 0 ? respuestas : undefined,
+            tabBarBadgeStyle: {
+              backgroundColor: palette.ambarMedio,
+              color: palette.blanco,
+              fontFamily: fonts.ninoSemi,
             },
+            tabBarAccessibilityLabel:
+              respuestas > 0
+                ? `Perfil, ${respuestas} respuestas a tus ideas`
+                : "Perfil",
           }}
         />
         </Tabs>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Screen } from '@/components/ui/Screen';
@@ -15,7 +16,7 @@ import { TiempoActivo } from '@/components/nino/TiempoActivo';
 import { PremioPorAbrir } from '@/components/nino/PremioPorAbrir';
 import { useFamilia } from '@/lib/familia';
 import { APPS_OCIO, AppOcio, Categoria, Evento, Mision } from '@/lib/datos';
-import { Insignia as DatosInsignia, insigniasDe, rachaDe } from '@/lib/estadisticas';
+import { insigniasDe, rachaDe } from '@/lib/estadisticas';
 import { tiempoRelativo } from '@/lib/tiempo';
 import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 
@@ -26,16 +27,14 @@ import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens'
  */
 export default function Premios() {
   const aviso = useAviso();
+  const router = useRouter();
   const { tutor, ninoActivo: nino, misionesDe, eventos, enviar } = useFamilia();
   const [canjeVisible, setCanjeVisible] = useState(false);
-  const [insigniasVisible, setInsigniasVisible] = useState(false);
 
   // Todo sale de la bitácora: racha, insignias y actividad son reales.
   const racha = rachaDe(eventos, nino.id);
   const insignias = insigniasDe(eventos, nino.id, nino.xp);
   const logradas = insignias.filter((i) => i.lograda);
-  // Junto a la racha: las últimas logradas o, si aún no hay, las más cercanas de conseguir.
-  const destacadas = (logradas.length > 0 ? logradas.slice(-2).reverse() : insignias.filter((i) => !i.lograda)).slice(0, 2);
   // Actividad: lo que espera al tutor (arriba) y luego lo cumplido y el tiempo usado, de lo más nuevo a lo más viejo.
   const esperando = misionesDe(nino.id).filter((m) => m.estado === 'enviada');
   const historial = eventos
@@ -107,41 +106,24 @@ export default function Premios() {
         <ResumenNivel xp={nino.xp} conMeta />
       </View>
 
-      {/* Insignias */}
-      <View style={styles.seccion}>
-        <View style={styles.seccionCabecera}>
-          <View style={{ flexShrink: 1 }}>
-            <Text style={[textNino.h2, { color: palette.tinta }]} accessibilityRole="header">
-              Mis insignias
-            </Text>
-            <Text style={[textNino.cuerpo, { color: palette.gris }]}>
-              Tienes {logradas.length} de {insignias.length}
-            </Text>
-          </View>
-          <Pressable
-            onPress={() => setInsigniasVisible(true)}
-            style={styles.enlace}
-            accessibilityRole="button"
-            accessibilityLabel="Ver todas las insignias"
-          >
-            <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>Ver todas</Text>
-            <Icono nombre="adelante" color={palette.lilaOscuro} tamano={12} />
-          </Pressable>
+      {/* Las insignias viven en el perfil: aquí solo el resumen y el camino hacia allá */}
+      <Pressable
+        onPress={() => router.navigate('/nino/perfil')}
+        style={({ pressed }) => [styles.logros, pressed && { opacity: 0.85 }]}
+        accessibilityRole="button"
+        accessibilityLabel={`Mis logros: tienes ${logradas.length} de ${insignias.length} insignias y ${racha} días de racha. Abrir mi perfil`}
+      >
+        <View style={[styles.insigniaCirculo, { backgroundColor: palette.ambarClaro, marginBottom: 0 }]}>
+          <Text style={{ fontSize: 24 }}>🔥</Text>
         </View>
-        <View style={styles.insignias}>
-          {/* La racha actual siempre va primero: se calcula con los días seguidos con misiones */}
-          <Insignia
-            emoji="🔥"
-            fondo={palette.ambarClaro}
-            titulo={racha === 1 ? '1 día' : `${racha} días`}
-            detalle="de racha"
-            color={palette.ambarOscuro}
-          />
-          {destacadas.map((i) => (
-            <TarjetaInsignia key={i.id} insignia={i} />
-          ))}
+        <View style={{ flex: 1 }}>
+          <Text style={[textNino.h3, { color: palette.tinta }]}>Mis logros</Text>
+          <Text style={[textNino.cuerpo, { color: palette.gris }]}>
+            {logradas.length} de {insignias.length} insignias · {racha === 1 ? '1 día' : `${racha} días`} de racha
+          </Text>
         </View>
-      </View>
+        <Icono nombre="adelante" color={palette.lilaOscuro} tamano={14} />
+      </Pressable>
 
       {/* Actividad reciente: solo lo que ya hizo */}
       <View style={styles.seccion}>
@@ -165,32 +147,6 @@ export default function Premios() {
           </>
         )}
       </View>
-
-      {/* Ventana con todas las insignias y cómo conseguirlas */}
-      <Ventana visible={insigniasVisible} onCerrar={() => setInsigniasVisible(false)}>
-        <View style={[styles.seccionCabecera, { marginBottom: space.sm }]}>
-          <Text style={[textNino.h2, { color: palette.tinta, flexShrink: 1 }]} accessibilityRole="header">
-            Todas mis insignias
-          </Text>
-          <Pressable
-            onPress={() => setInsigniasVisible(false)}
-            style={styles.cerrar}
-            accessibilityRole="button"
-            accessibilityLabel="Cerrar"
-            hitSlop={8}
-          >
-            <Icono nombre="cerrar" color={palette.tintaSuave} tamano={14} />
-          </Pressable>
-        </View>
-        <Text style={[textNino.cuerpo, { color: palette.gris, marginBottom: space.md }]}>
-          Las insignias celebran tu esfuerzo. Una vez que las ganas, son tuyas para siempre.
-        </Text>
-        <View style={{ gap: space.sm }}>
-          {insignias.map((i) => (
-            <FilaInsignia key={i.id} insignia={i} />
-          ))}
-        </View>
-      </Ventana>
 
       {/* Ventana para usar el tiempo */}
       <Ventana visible={canjeVisible} onCerrar={() => setCanjeVisible(false)}>
@@ -241,67 +197,6 @@ export default function Premios() {
         </View>
       </Ventana>
     </Screen>
-  );
-}
-
-/** Insignia: emoji + título corto + detalle. Mismo formato en todas; nunca parte una palabra. */
-function Insignia(p: { emoji: string; fondo: string; titulo: string; detalle: string; color: string }) {
-  return (
-    <View style={styles.insignia} accessible accessibilityLabel={`Insignia: ${p.titulo} ${p.detalle}`}>
-      <View style={[styles.insigniaCirculo, { backgroundColor: p.fondo }]}>
-        <Text style={{ fontSize: 24 }}>{p.emoji}</Text>
-      </View>
-      <Text style={[textNino.cuerpoBold, styles.centro, { color: palette.tinta }]}>{p.titulo}</Text>
-      <Text style={[textNino.mini, styles.centro, { color: p.color }]}>{p.detalle}</Text>
-    </View>
-  );
-}
-
-/** Insignia calculada: lograda (con color) o por lograr (con candado y su avance). */
-function TarjetaInsignia({ insignia: i }: { insignia: DatosInsignia }) {
-  return (
-    <View
-      style={styles.insignia}
-      accessible
-      accessibilityLabel={`Insignia ${i.titulo}: ${i.lograda ? 'lograda' : `por lograr, ${i.avance}`}`}
-    >
-      <View style={[styles.insigniaCirculo, { backgroundColor: i.lograda ? palette.lilaClaro : palette.campo }]}>
-        <Text style={{ fontSize: 24, opacity: i.lograda ? 1 : 0.35 }}>{i.emoji}</Text>
-      </View>
-      <Text style={[textNino.cuerpoBold, styles.centro, { color: palette.tinta }]}>{i.titulo}</Text>
-      {i.lograda ? (
-        <Text style={[textNino.mini, styles.centro, { color: palette.lilaOscuro }]}>¡Lograda!</Text>
-      ) : (
-        <View style={styles.porLograr}>
-          <Icono nombre="candado" color={palette.gris} tamano={11} />
-          <Text style={[textNino.mini, { color: palette.gris }]}>{i.avance}</Text>
-        </View>
-      )}
-    </View>
-  );
-}
-
-/** Fila de la lista completa de insignias: cómo se consigue y si ya está lograda. */
-function FilaInsignia({ insignia: i }: { insignia: DatosInsignia }) {
-  return (
-    <View
-      style={styles.filaInsignia}
-      accessible
-      accessibilityLabel={`${i.titulo}. ${i.meta}. ${i.lograda ? 'Lograda' : `Por lograr: ${i.avance}`}`}
-    >
-      <View style={[styles.insigniaCirculo, { marginBottom: 0, backgroundColor: i.lograda ? palette.lilaClaro : palette.campo }]}>
-        <Text style={{ fontSize: 22, opacity: i.lograda ? 1 : 0.35 }}>{i.emoji}</Text>
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={[textNino.cuerpoBold, { color: palette.tinta }]}>{i.titulo}</Text>
-        <Text style={[textNino.cuerpo, { color: palette.gris }]}>{i.meta}</Text>
-      </View>
-      {i.lograda ? (
-        <Icono nombre="checkCirculo" color={palette.esmeraldaOscuro} tamano={20} />
-      ) : (
-        <Text style={[textNino.mini, { color: palette.gris }]}>{i.avance}</Text>
-      )}
-    </View>
   );
 }
 
@@ -436,20 +331,15 @@ const styles = StyleSheet.create({
   },
   seccion: { gap: space.md },
   seccionCabecera: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
-  enlace: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: touch.min, paddingLeft: space.sm },
-  // Las insignias se reparten en filas: con letra grande pasan a 2 o 1 por fila (sin partir palabras).
-  insignias: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm + 2 },
-  insignia: {
-    flexGrow: 1,
-    flexBasis: 100,
+  logros: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
+    gap: space.md,
     backgroundColor: palette.blanco,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: palette.borde,
-    paddingVertical: space.md,
-    paddingHorizontal: space.sm,
+    padding: space.md + 2,
   },
   insigniaCirculo: {
     width: 48,
@@ -486,15 +376,6 @@ const styles = StyleSheet.create({
   },
   actividadTextos: { flex: 1, gap: space.xs + 2 },
   estado: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs + 2 },
-  porLograr: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  filaInsignia: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    padding: space.md,
-    borderRadius: radius.md,
-    backgroundColor: palette.fondo,
-  },
   premios: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs + 2 },
   cerrar: {
     width: 32,

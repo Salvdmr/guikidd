@@ -103,7 +103,7 @@ function borradorInicial(plantilla: number | null, ninoId: string): Borrador {
  */
 export default function NuevaMision() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ plantilla?: string; nino?: string; titulo?: string; pasos?: string }>();
+  const params = useLocalSearchParams<{ plantilla?: string; nino?: string; titulo?: string; pasos?: string; propuesta?: string }>();
   const aviso = useAviso();
   const { ninos, ninoActivoId, actividadesWeb, enviar } = useFamilia();
   const { desbloqueado } = useSesionTutor();
@@ -146,7 +146,12 @@ export default function NuevaMision() {
     const desdeWeb = actividadDesdeWeb(params);
     if (!desdeWeb) return;
     aplicarActividad(desdeWeb);
-    aviso('🌐', `Trajimos "${desdeWeb.titulo}" desde la web. Revísala y asígnala.`);
+    aviso(
+      params.propuesta ? '💡' : '🌐',
+      params.propuesta
+        ? `Es la idea de ${ninos[ninoInicial]?.nombre}. Ajústala y asígnala.`
+        : `Trajimos "${desdeWeb.titulo}" desde la web. Revísala y asígnala.`,
+    );
     // Solo cuando llega una actividad nueva por el enlace.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.titulo, params.pasos]);
@@ -257,6 +262,8 @@ export default function NuevaMision() {
       return;
     }
     enviar({ tipo: 'asignarMision', borrador: b });
+    // Si venía de una idea del niño, queda aceptada (él lo ve en su perfil).
+    if (params.propuesta) enviar({ tipo: 'responderPropuesta', propuestaId: params.propuesta, estado: 'aceptada' });
     setAsignada(b);
   };
 

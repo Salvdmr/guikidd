@@ -52,7 +52,7 @@ export type Mision = {
   pendienteDesde?: string;
 };
 
-export type TipoEvento = 'enviada' | 'aprobada' | 'canje' | 'reprogramada' | 'asignada' | 'devuelta';
+export type TipoEvento = 'enviada' | 'aprobada' | 'canje' | 'reprogramada' | 'asignada' | 'devuelta' | 'idea';
 
 /**
  * Bitácora: cada acción importante queda registrada con su fecha y hora.
@@ -74,6 +74,21 @@ export type Evento = {
   minutos: number;
   /** Minutos de actividad real (misión aprobada). */
   duracion: number;
+};
+
+/** Misión que propone el niño: el tutor la acepta, la ajusta o la guarda para otro día. */
+export type PropuestaMision = {
+  id: string;
+  ninoId: string;
+  titulo: string;
+  categoria: Categoria;
+  icono: string;
+  /** Si eligió una idea lista: el tutor la acepta con sus pasos y su premio ya escritos. */
+  actividadId?: string;
+  estado: 'esperando' | 'aceptada' | 'guardada';
+  fecha: string;
+  /** El niño ya vio la respuesta del tutor. */
+  vista: boolean;
 };
 
 /**

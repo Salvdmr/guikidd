@@ -131,12 +131,13 @@ export type Insignia = {
   avance: string;
 };
 
-/** Las 10 insignias, calculadas desde la bitácora. Celebran el esfuerzo (nunca se pierden). */
+/** Las insignias, calculadas desde la bitácora. Celebran el esfuerzo (nunca se pierden). */
 export function insigniasDe(eventos: Evento[], ninoId: string, xp: number): Insignia[] {
   const aprobadas = delNino(eventos, ninoId).filter((e) => e.tipo === 'aprobada');
   const deCategoria = (c: Categoria) => aprobadas.filter((e) => e.categoria === c).length;
   const racha = rachaMaximaDe(eventos, ninoId);
   const nivel = calcularNivel(xp).nivel;
+  const ideas = delNino(eventos, ninoId).filter((e) => e.tipo === 'idea').length;
   const meta = (id: string, emoji: string, titulo: string, texto: string, valor: number, objetivo: number): Insignia => ({
     id,
     emoji,
@@ -156,5 +157,22 @@ export function insigniasDe(eventos: Evento[], ninoId: string, xp: number): Insi
     meta('casa', '🏠', 'Ayudante en casa', '3 misiones del hogar', deCategoria('Hogar'), 3),
     meta('artista', '🎨', 'Artista', '3 misiones creativas', deCategoria('Creativa'), 3),
     meta('explorador', '🧭', 'Explorador', 'Llega al nivel 3', nivel, 3),
+    meta('creador', '💡', 'Creador de misiones', 'Propón una misión y que la acepten', ideas, 1),
   ];
 }
+
+/** Sus actividades favoritas: las que más veces ha cumplido (hasta 3). */
+export function favoritasDe(eventos: Evento[], ninoId: string) {
+  const cuenta = new Map<string, { titulo: string; icono: string; categoria?: Categoria; veces: number }>();
+  for (const e of delNino(eventos, ninoId)) {
+    if (e.tipo !== 'aprobada') continue;
+    const actual = cuenta.get(e.titulo);
+    if (actual) actual.veces += 1;
+    else cuenta.set(e.titulo, { titulo: e.titulo, icono: e.icono, categoria: e.categoria, veces: 1 });
+  }
+  return [...cuenta.values()].sort((a, b) => b.veces - a.veces).slice(0, 3);
+}
+
+/** Misiones cumplidas en total (aprobadas por el tutor). */
+export const cumplidasDe = (eventos: Evento[], ninoId: string) =>
+  delNino(eventos, ninoId).filter((e) => e.tipo === 'aprobada').length;
