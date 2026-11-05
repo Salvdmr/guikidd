@@ -6,6 +6,7 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, G, Image, LinearGradient, Path, P
  * Ilustraciones finales por nivel. Para usar una, agrégala aquí y reemplaza al dibujo de ese nivel:
  *   1: require('../../../assets/images/escena-1.png'),
  * Proporción recomendada: 8:3 (por ejemplo, 1600 × 600 px). Se recorta sola con la forma de la cinta.
+ * Dejar libres el centro (avatar) y la esquina superior derecha (botón Cambiar).
  */
 const ILUSTRACIONES: Partial<Record<number, ImageSourcePropType>> = {};
 
@@ -108,8 +109,8 @@ const DIBUJOS: Record<number, ReactNode> = {
   // Nivel 1: bosque
   1: (
     <G>
-      <Circle cx={340} cy={34} r={18} fill="#FFE27A" />
-      <Nube x={272} y={30} e={0.8} />
+      <Circle cx={340} cy={52} r={18} fill="#FFE27A" />
+      <Nube x={286} y={46} e={0.8} />
       <Path d="M0,104 Q90,68 200,100 T400,92 V150 H0 Z" fill="#8FD694" />
       <Arbol x={48} y={92} r={24} />
       <Arbol x={106} y={102} r={18} />
@@ -121,8 +122,8 @@ const DIBUJOS: Record<number, ReactNode> = {
   // Nivel 2: montañas
   2: (
     <G>
-      <Circle cx={268} cy={32} r={15} fill="#FFF2B0" />
-      <Nube x={366} y={26} e={0.7} />
+      <Circle cx={282} cy={46} r={15} fill="#FFF2B0" />
+      <Nube x={356} y={46} e={0.7} />
       <Polygon points="0,150 72,58 150,150" fill="#8C8FD9" />
       <Polygon points="72,58 54,81 66,76 74,86 84,76 92,84" fill="#FFFFFF" />
       <Polygon points="240,150 318,46 400,150" fill="#7777CC" />
@@ -137,7 +138,7 @@ const DIBUJOS: Record<number, ReactNode> = {
     <G>
       <Circle cx={72} cy={86} r={30} fill="#FFC56B" />
       <Nube x={196} y={30} e={0.8} />
-      <Nube x={330} y={38} />
+      <Nube x={352} y={50} e={0.8} />
       <Rect y={92} width={ANCHO} height={58} fill="#4DB6D9" />
       <Path d="M0,104 Q25,96 50,104 T100,104 T150,104 T200,104 T250,104 T300,104 T350,104 T400,104 V150 H0 Z" fill="#37A2C9" />
       <Path d="M0,124 Q25,116 50,124 T100,124 T150,124 T200,124 T250,124 T300,124 T350,124 T400,124 V150 H0 Z" fill="#2A8DB5" />
@@ -156,8 +157,8 @@ const DIBUJOS: Record<number, ReactNode> = {
       <Nube x={196} y={126} e={1.3} />
       <Nube x={366} y={116} e={1.1} />
       <Globo x={88} y={74} r={18} color="#FF8A7A" franja="#FFD27A" />
-      <Globo x={312} y={44} r={26} color="#8E7BEF" franja="#FFD27A" />
-      <Globo x={356} y={84} r={13} color="#5FD0A5" franja="#E6FFF4" />
+      <Globo x={312} y={60} r={24} color="#8E7BEF" franja="#FFD27A" />
+      <Globo x={358} y={90} r={12} color="#5FD0A5" franja="#E6FFF4" />
     </G>
   ),
   // Nivel 5: espacio

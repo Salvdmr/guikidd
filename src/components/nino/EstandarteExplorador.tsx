@@ -161,8 +161,8 @@ export function EstandarteExplorador({
         accessibilityLabel="Cambiar de niño"
         hitSlop={4}
       >
-        <Icono nombre="cambiar" color={palette.tinta} tamano={13} />
-        <Text style={[textNino.mini, { color: palette.tinta }]}>Cambiar</Text>
+        <Icono nombre="cambiar" color={palette.blanco} tamano={13} />
+        <Text style={[textNino.mini, { color: palette.blanco }]}>Cambiar</Text>
       </Pressable>
 
       {onPress ? (
@@ -218,17 +218,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Arriba a la derecha, sobre el borde de la cinta: ahí no choca con el corte ni con el avatar.
+  // Lila oscuro con texto blanco (6:1) y borde blanco para separarlo de cualquier paisaje.
   cambiar: {
     position: 'absolute',
-    top: 30,
-    left: space.sm + 2,
+    top: 4,
+    right: space.sm + 4,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.xs,
     minHeight: touch.min - 8,
     paddingHorizontal: space.sm + 2,
     borderRadius: radius.pill,
-    backgroundColor: palette.blancoVelado,
+    borderWidth: 2,
+    borderColor: palette.blanco,
+    backgroundColor: palette.lilaOscuro,
+    ...sombra,
   },
   franja: {
     gap: space.sm + 2,
