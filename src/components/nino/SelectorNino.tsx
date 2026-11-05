@@ -22,6 +22,20 @@ export function useAbrirSelectorNino() {
   return useContext(SelectorContext);
 }
 
+/**
+ * Pasar del Modo Tutor al Modo Niño: quien toma el teléfono elige su perfil.
+ * Con un solo niño no hay nada que elegir y entra directo.
+ */
+export function useIrAModoNino() {
+  const router = useRouter();
+  const abrirSelector = useAbrirSelectorNino();
+  const { ninos } = useFamilia();
+  return () => {
+    router.replace('/nino');
+    if (Object.keys(ninos).length > 1) abrirSelector();
+  };
+}
+
 export function SelectorNinoProvider({ children }: { children: ReactNode }) {
   const [visible, setVisible] = useState(false);
   const abrir = useCallback(() => setVisible(true), []);

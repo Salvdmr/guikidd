@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useIrAModoNino } from '@/components/nino/SelectorNino';
 import { Icono } from '@/components/ui/Icono';
 import { AvatarNino } from '@/components/ui/AvatarNino';
 import { TextoConCheck } from '@/components/ui/TextoConCheck';
@@ -63,7 +63,7 @@ export function EncabezadoTutor({
   /** Elemento opcional debajo de la bajada (por ejemplo, "3 por aprobar"). */
   accion?: ReactNode;
 }) {
-  const router = useRouter();
+  const irAModoNino = useIrAModoNino();
   return (
     <View style={styles.encabezadoTutor}>
       {volver && (
@@ -93,7 +93,7 @@ export function EncabezadoTutor({
         {/* Botón discreto: sin fondo ni borde, pero con 48 px de área táctil */}
         {mostrarModoNino && (
         <Pressable
-          onPress={() => router.replace('/nino')}
+          onPress={irAModoNino}
           style={({ pressed }) => [styles.modoNino, pressed && { opacity: 0.6 }]}
           accessibilityRole="button"
           accessibilityLabel="Cambiar al modo niño"

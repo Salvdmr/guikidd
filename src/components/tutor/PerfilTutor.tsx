@@ -6,6 +6,7 @@ import { AvatarNino } from '@/components/ui/AvatarNino';
 import { Ventana } from '@/components/ui/Ventana';
 import { useAviso } from '@/components/ui/Aviso';
 import { Cabecera, EditorFoto, Opcion } from '@/components/nino/EditarAvatar';
+import { useIrAModoNino } from '@/components/nino/SelectorNino';
 import { useFamilia } from '@/lib/familia';
 import { AJUSTE_INICIAL, borrarFoto, elegirFotoGaleria } from '@/lib/fotoNino';
 import { useReducedMotion } from '@/lib/useReducedMotion';
@@ -20,6 +21,7 @@ const TAMANO = 64;
  */
 export function PerfilTutor({ pendientes }: { pendientes: number }) {
   const router = useRouter();
+  const irAModoNino = useIrAModoNino();
   const { tutor } = useFamilia();
   const reducido = useReducedMotion();
   const [editando, setEditando] = useState(false);
@@ -69,7 +71,7 @@ export function PerfilTutor({ pendientes }: { pendientes: number }) {
         </View>
 
         <Pressable
-          onPress={() => router.replace('/nino')}
+          onPress={irAModoNino}
           style={({ pressed }) => [styles.modoNino, pressed && { opacity: 0.6 }]}
           accessibilityRole="button"
           accessibilityLabel="Cambiar al modo niño"
