@@ -11,9 +11,10 @@ import { Ventana } from '@/components/ui/Ventana';
 import { IndicadorModoNino } from '@/components/nino/IndicadorModoNino';
 import { EstandarteExplorador } from '@/components/nino/EstandarteExplorador';
 import { EditarAvatar } from '@/components/nino/EditarAvatar';
+import { ResumenPerfil } from '@/components/nino/ResumenPerfil';
 import { ImagenInsignia, VentanaInsignia } from '@/components/nino/Logros';
 import { useFamilia } from '@/lib/familia';
-import { cumplidasDe, favoritasDe, Insignia, insigniasDe, rachaDe } from '@/lib/estadisticas';
+import { favoritasDe, Insignia, insigniasDe, rachaDe } from '@/lib/estadisticas';
 import { Categoria, GUSTOS, PropuestaMision } from '@/lib/datos';
 import { colorCategoria, palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 
@@ -71,11 +72,7 @@ export default function Perfil() {
 
       {/* 1. Su personaje (el mismo de Misiones) y sus cifras */}
       <EstandarteExplorador titulo={nino.nombre} editable onAvatar={() => setEditandoImagen(true)} />
-      <View style={styles.cifras}>
-        <Cifra valor={cumplidasDe(eventos, nino.id)} texto="misiones" />
-        <Cifra valor={rachaDe(eventos, nino.id)} texto="días de racha" />
-        <Cifra valor={logradas} texto="insignias" />
-      </View>
+      <ResumenPerfil ninoId={nino.id} eventos={eventos} insignias={insignias} />
 
       {/* 4. Proponer una misión: lo más invitador, arriba */}
       <Pressable
@@ -291,16 +288,6 @@ export default function Perfil() {
   );
 }
 
-/** Cifra del encabezado: cuenta hacia arriba al entrar. */
-function Cifra({ valor, texto }: { valor: number; texto: string }) {
-  return (
-    <View style={styles.cifra} accessible accessibilityLabel={`${valor} ${texto}`}>
-      <NumeroAnimado valor={valor} style={[textNino.h1, { color: palette.lilaOscuro, fontVariant: ['tabular-nums'] }]} />
-      <Text style={[textNino.mini, styles.centro, { color: palette.tintaSuave }]}>{texto}</Text>
-    </View>
-  );
-}
-
 /** Burbuja de un gusto, con el color de su tema. */
 function Burbuja({ texto }: { texto: string }) {
   const t = colorCategoria[COLOR_GUSTO[texto] ?? 'Cognitiva'];
@@ -337,15 +324,6 @@ function FilaIdea({ idea: p, tutorNombre }: { idea: PropuestaMision; tutorNombre
 const styles = StyleSheet.create({
   contenido: { gap: space.lg, paddingTop: space.md, paddingBottom: space.xl, maxWidth: 560 },
   centro: { textAlign: 'center' },
-  cifras: { flexDirection: 'row', gap: space.sm },
-  cifra: {
-    flex: 1,
-    alignItems: 'center',
-    backgroundColor: palette.blanco,
-    borderRadius: radius.md,
-    paddingVertical: space.sm + 2,
-    paddingHorizontal: space.xs,
-  },
   proponer: {
     flexDirection: 'row',
     alignItems: 'center',

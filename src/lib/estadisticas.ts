@@ -52,6 +52,12 @@ export function rachaMaximaDe(eventos: Evento[], ninoId: string): number {
   return mejor;
 }
 
+/** Para cada uno de los últimos N días (del más antiguo a hoy): ¿hizo alguna misión? */
+export function diasActivosDe(eventos: Evento[], ninoId: string, n: number, ahora = new Date()): boolean[] {
+  const dias = diasConEsfuerzo(eventos, ninoId);
+  return Array.from({ length: n }, (_, i) => dias.has(claveDia(diasAtras(ahora, n - 1 - i))));
+}
+
 /** Los últimos 7 días (del más antiguo a hoy): actividad real vs pantalla. */
 export function semanaDe(eventos: Evento[], ninoId: string, ahora = new Date()): DiaSemana[] {
   const propios = delNino(eventos, ninoId);
