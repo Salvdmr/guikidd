@@ -1,5 +1,5 @@
 import { ComponentType, Ref, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import type { WebViewMessageEvent, WebViewProps } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
@@ -19,6 +19,7 @@ import {
 } from '@/lib/enlaceWeb';
 import type { Actividad } from '@/lib/actividades';
 import { palette, radius, space, textTutor, touch } from '@/theme/tokens';
+import { Esqueleto } from '@/components/ui/Animados';
 
 // Los tipos de WebView 14 no calzan con React Native 0.88 (sus props quedan como "never"),
 // aunque en ejecución funciona igual. Se tipa con sus propias WebViewProps, que sí están bien.
@@ -160,8 +161,10 @@ export default function WebActividades() {
 
       {cargando && !error && (
         <View style={styles.cargando} pointerEvents="none">
-          <ActivityIndicator color={palette.verdeOscuro} size="large" />
-          <Text style={[textTutor.etiqueta, { color: palette.tintaSuave }]}>Abriendo el banco de actividades…</Text>
+          <Text style={[textTutor.etiqueta, { color: palette.tintaSuave }]} accessibilityRole="progressbar">
+            Abriendo el banco de actividades…
+          </Text>
+          <Esqueleto tarjetas={4} fondo={palette.blanco} relleno={palette.verdeClaro} />
         </View>
       )}
     </View>
@@ -191,12 +194,14 @@ const styles = StyleSheet.create({
     backgroundColor: palette.verdeOscuro,
   },
   web: { flex: 1, backgroundColor: palette.fondo },
+  // Mientras carga: el esqueleto ocupa el lugar de la web con la forma de sus tarjetas.
   cargando: {
     ...StyleSheet.absoluteFill,
     top: 120,
     alignItems: 'center',
-    justifyContent: 'center',
     gap: space.md,
+    padding: space.lg,
+    backgroundColor: palette.fondo,
   },
   error: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md, padding: space.xl },
 });

@@ -61,6 +61,9 @@ export default function RootLayout() {
                 {/* El banco de actividades de la web sube desde abajo, como una hoja aparte. */}
                 <Stack.Screen name="web-actividades" options={{ presentation: 'modal' }} />
                 {/* Abrir una misión o un premio: la pantalla sube y aparece desde la tarjeta (abajo). */}
+                {/* Modo Tutor: sin el gesto de volver deslizando desde el borde. Ahí deslizar a la derecha
+                    aprueba misiones, y así tampoco se sale de la zona del PIN por accidente. */}
+                <Stack.Screen name="tutor" options={{ gestureEnabled: false }} />
                 <Stack.Screen name="mision-nino" options={{ animation: reducido ? 'fade' : 'fade_from_bottom' }} />
                 <Stack.Screen name="celebracion" options={{ animation: reducido ? 'fade' : 'fade_from_bottom' }} />
               </Stack>

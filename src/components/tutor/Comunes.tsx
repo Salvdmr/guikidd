@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LayoutAnimation, Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useIrAModoNino } from '@/components/nino/SelectorNino';
 import { Icono } from '@/components/ui/Icono';
 import { AvatarNino } from '@/components/ui/AvatarNino';
@@ -10,6 +10,7 @@ import { useFamilia } from '@/lib/familia';
 import type { FotoNino } from '@/lib/datos';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { palette, radius, space, textTutor, touch } from '@/theme/tokens';
+import { vibrarLigero } from '@/lib/hapticos';
 
 /** Botón de filtro del modo tutor ("Pendientes", "Mateo", "Todos"...). */
 export function FiltroTutor({
@@ -130,6 +131,16 @@ export function SegmentosTutor<T extends string>({
   valor: T;
   onCambiar: (id: T) => void;
 }) {
+  const reducido = useReducedMotion();
+  // Al cambiar: vibra suave y la lista de abajo cambia con un fundido corto (sobrio, sin rebote).
+  const cambiar = (id: T) => {
+    if (id === valor) return;
+    vibrarLigero();
+    if (!reducido) {
+      LayoutAnimation.configureNext(LayoutAnimation.create(220, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
+    }
+    onCambiar(id);
+  };
   return (
     <View style={styles.segmentos} accessibilityRole="tablist">
       {opciones.map((o) => {
@@ -137,7 +148,7 @@ export function SegmentosTutor<T extends string>({
         return (
           <Pressable
             key={o.id}
-            onPress={() => onCambiar(o.id)}
+            onPress={() => cambiar(o.id)}
             accessibilityRole="tab"
             accessibilityState={{ selected: activo }}
             accessibilityLabel={o.texto}

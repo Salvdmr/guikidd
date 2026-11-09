@@ -5,6 +5,8 @@ import { Icono } from "@/components/ui/Icono";
 import { useFamilia } from "@/lib/familia";
 import { VigilanteTiempo } from "@/components/nino/VigilanteTiempo";
 import { fonts, palette } from "@/theme/tokens";
+import { IconoPestana } from '@/components/ui/Animados';
+import { vibrarLigero } from '@/lib/hapticos';
 
 /** Modo niño: barra inferior Misiones · En curso · Premios · Perfil (igual que el prototipo). */
 export default function LayoutNino() {
@@ -22,6 +24,8 @@ export default function LayoutNino() {
       {/* Avisa a los 2 minutos y al terminar el tiempo libre, en cualquier pantalla */}
       <VigilanteTiempo />
       <Tabs
+        // Vibración suave al cambiar de pestaña.
+        screenListeners={{ tabPress: () => vibrarLigero() }}
         backBehavior="history"
         screenOptions={{
           headerShown: false,
@@ -44,36 +48,28 @@ export default function LayoutNino() {
           name="index"
           options={{
             title: "Misiones",
-            tabBarIcon: ({ color }) => (
-              <Icono nombre="misiones" color={color} tamano={22} />
-            ),
+            tabBarIcon: ({ color, focused }) => <IconoPestana nombre="misiones" color={color} activa={focused} modo="nino" />,
           }}
         />
         <Tabs.Screen
           name="en-curso"
           options={{
             title: "En curso",
-            tabBarIcon: ({ color }) => (
-              <Icono nombre="libro" color={color} tamano={22} />
-            ),
+            tabBarIcon: ({ color, focused }) => <IconoPestana nombre="libro" color={color} activa={focused} modo="nino" />,
           }}
         />
         <Tabs.Screen
           name="premios"
           options={{
             title: "Premios",
-            tabBarIcon: ({ color }) => (
-              <Icono nombre="trofeo" color={color} tamano={22} />
-            ),
+            tabBarIcon: ({ color, focused }) => <IconoPestana nombre="trofeo" color={color} activa={focused} modo="nino" />,
           }}
         />
         <Tabs.Screen
           name="perfil"
           options={{
             title: "Perfil",
-            tabBarIcon: ({ color }) => (
-              <Icono nombre="perfil" color={color} tamano={22} />
-            ),
+            tabBarIcon: ({ color, focused }) => <IconoPestana nombre="perfil" color={color} activa={focused} modo="nino" />,
             tabBarBadge: respuestas > 0 ? respuestas : undefined,
             tabBarBadgeStyle: {
               backgroundColor: palette.ambarMedio,

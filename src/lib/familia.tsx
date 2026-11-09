@@ -65,6 +65,7 @@ type Accion =
   | { tipo: 'enviarMision'; misionId: number }
   | { tipo: 'deshacerEnvio'; misionId: number }
   | { tipo: 'aprobarMision'; misionId: number }
+  | { tipo: 'deshacerAprobacion'; misionId: number }
   | { tipo: 'reprogramarMision'; misionId: number }
   /** "Le falta": vuelve al niño con solo estos pasos marcados como hechos (sin perder nada). */
   | { tipo: 'pedirCompletar'; misionId: number; pasosHechos: string[] }
@@ -392,6 +393,30 @@ function reducir(estado: Estado, accion: Accion): Estado {
           actualizadaEn: ahoraIso(),
         })),
         eventos: [...estado.eventos, eventoDe('aprobada', mision)],
+      };
+    }
+
+    case 'deshacerAprobacion': {
+      // El tutor se arrepiente justo después de aprobar: vuelve a "enviada" y se quitan XP, minutos y el evento.
+      // Solo mientras el niño no haya abierto su premio (si ya lo vio, no se le quita).
+      const mision = estado.misiones.find((m) => m.id === accion.misionId);
+      if (!mision || mision.estado !== 'aprobada' || mision.premioPorVer !== true) return estado;
+      const nino = estado.ninos[mision.ninoId];
+      const ultimo = estado.eventos.map((e) => e.tipo === 'aprobada' && e.misionId === mision.id).lastIndexOf(true);
+      return {
+        ...estado,
+        ninos: {
+          ...estado.ninos,
+          [nino.id]: { ...nino, minutos: Math.max(0, nino.minutos - mision.minutos), xp: Math.max(0, nino.xp - mision.xp) },
+        },
+        // Vuelve a mostrar cuándo la envió el niño (no "recién"), según el historial.
+        misiones: cambiarMision(estado.misiones, mision.id, (m) => ({
+          ...m,
+          estado: 'enviada',
+          premioPorVer: undefined,
+          actualizadaEn: [...estado.eventos].reverse().find((e) => e.tipo === 'enviada' && e.misionId === mision.id)?.fecha ?? ahoraIso(),
+        })),
+        eventos: ultimo < 0 ? estado.eventos : estado.eventos.filter((_, i) => i !== ultimo),
       };
     }
 

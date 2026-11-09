@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { LayoutAnimation, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { Animated, Easing, LayoutAnimation, LayoutChangeEvent, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { vibrarExito } from '@/lib/hapticos';
 import { useRouter } from 'expo-router';
 import { Icono } from '@/components/ui/Icono';
 import { IconoCategoria } from '@/components/ui/IconoCategoria';
@@ -65,8 +66,24 @@ export function TarjetaMisionTutor({
   // "Diaria · L M Mi J V", "Fin de semana" o "Una vez"
   const frecuencia = m.frecuencia === 'Diaria' ? `Diaria · ${m.dias.join(' ')}` : m.frecuencia;
 
+  // Deslizar a la derecha para aprobar (solo las enviadas). El botón "Aprobar" sigue ahí (WCAG 2.5.7).
+  const deslizar = useDeslizarParaAprobar(m.estado === 'enviada', () => aprobar(m));
+
   return (
-    <View style={styles.tarjeta}>
+    <View>
+      {deslizar.activo && (
+        <Animated.View style={[styles.fondoAprobar, { opacity: deslizar.fondo }]} accessible={false} importantForAccessibility="no-hide-descendants">
+          <Animated.View style={{ transform: [{ scale: deslizar.check }] }}>
+            <Icono nombre="checkCirculo" color={palette.blanco} tamano={26} />
+          </Animated.View>
+          <Text style={[textTutor.etiqueta, { color: palette.blanco }]}>Aprobar</Text>
+        </Animated.View>
+      )}
+      <Animated.View
+        style={[styles.tarjeta, { transform: [{ translateX: deslizar.x }] }]}
+        onLayout={deslizar.onLayout}
+        {...deslizar.manejadores}
+      >
       <Pressable
         onPress={verDetalle}
         style={({ pressed }) => [styles.filaEntre, pressed && { opacity: 0.7 }]}
@@ -244,8 +261,57 @@ export function TarjetaMisionTutor({
           </View>
         </View>
       </Ventana>
+      </Animated.View>
     </View>
   );
+}
+
+
+/**
+ * Gesto para aprobar deslizando la tarjeta a la derecha (estilo bandeja de correo).
+ * Detrás aparece el verde con un check que crece. Si pasa del 35 % del ancho, la tarjeta sale y se aprueba
+ * (vibra de éxito); si no, vuelve a su lugar con suavidad. Solo reacciona a gestos horizontales,
+ * así la lista se sigue desplazando hacia arriba y abajo.
+ */
+function useDeslizarParaAprobar(activo: boolean, alAprobar: () => void) {
+  const reducido = useReducedMotion();
+  const x = useRef(new Animated.Value(0)).current;
+  const ancho = useRef(320);
+  const datos = useRef({ activo, alAprobar, reducido });
+  datos.current = { activo, alAprobar, reducido };
+
+  const manejadores = useMemo(() => {
+    const volver = () => Animated.timing(x, { toValue: 0, duration: 220, easing: Easing.inOut(Easing.ease), useNativeDriver: true }).start();
+    return PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_, g) => datos.current.activo && g.dx > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderMove: (_, g) => x.setValue(Math.max(0, g.dx)),
+      onPanResponderRelease: (_, g) => {
+        if (g.dx < ancho.current * 0.35 && g.vx < 0.8) return volver();
+        vibrarExito();
+        if (datos.current.reducido) {
+          x.setValue(0);
+          datos.current.alAprobar();
+          return;
+        }
+        Animated.timing(x, { toValue: ancho.current, duration: 200, easing: Easing.in(Easing.ease), useNativeDriver: true }).start(() => {
+          datos.current.alAprobar();
+          x.setValue(0);
+        });
+      },
+      onPanResponderTerminate: volver,
+    }).panHandlers;
+  }, [x]);
+
+  return {
+    activo,
+    x,
+    manejadores: activo ? manejadores : {},
+    onLayout: (e: LayoutChangeEvent) => {
+      ancho.current = e.nativeEvent.layout.width;
+    },
+    fondo: x.interpolate({ inputRange: [0, 40], outputRange: [0, 1], extrapolate: 'clamp' }),
+    check: x.interpolate({ inputRange: [0, 120], outputRange: [0.5, 1.1], extrapolate: 'clamp' }),
+  };
 }
 
 const styles = StyleSheet.create({
@@ -270,6 +336,19 @@ const styles = StyleSheet.create({
   },
   enlace: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, minHeight: touch.min, paddingHorizontal: space.xs },
   eliminar: { backgroundColor: palette.coralOscuro, borderWidth: 2, borderColor: palette.coralOscuro },
+  fondoAprobar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingLeft: space.lg,
+    borderRadius: radius.md,
+    backgroundColor: palette.verdeOscuro,
+  },
   tarjeta: {
     backgroundColor: palette.blanco,
     borderRadius: radius.md,

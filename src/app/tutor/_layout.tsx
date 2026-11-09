@@ -3,6 +3,8 @@ import { useSesionTutor } from '@/lib/sesionTutor';
 import { Icono } from '@/components/ui/Icono';
 import { useFamilia } from '@/lib/familia';
 import { fonts, palette } from '@/theme/tokens';
+import { IconoPestana } from '@/components/ui/Animados';
+import { vibrarLigero } from '@/lib/hapticos';
 
 /** Modo tutor: barra inferior Misiones · Validar · Progreso · Biblioteca (igual que el prototipo). */
 export default function LayoutTutor() {
@@ -15,6 +17,8 @@ export default function LayoutTutor() {
 
   return (
     <Tabs
+      // Vibración suave al cambiar de pestaña.
+      screenListeners={{ tabPress: () => vibrarLigero() }}
       backBehavior="history"
       screenOptions={{
         headerShown: false,
@@ -29,14 +33,14 @@ export default function LayoutTutor() {
         name="index"
         options={{
           title: 'Misiones',
-          tabBarIcon: ({ color }) => <Icono nombre="casa" color={color} tamano={22} />,
+          tabBarIcon: ({ color, focused }) => <IconoPestana nombre="casa" color={color} activa={focused} modo="tutor" />,
         }}
       />
       <Tabs.Screen
         name="validar"
         options={{
           title: 'Validar',
-          tabBarIcon: ({ color }) => <Icono nombre="checkCirculo" color={color} tamano={22} />,
+          tabBarIcon: ({ color, focused }) => <IconoPestana nombre="checkCirculo" color={color} activa={focused} modo="tutor" />,
           tabBarBadge: pendientes > 0 ? pendientes : undefined,
           tabBarBadgeStyle: { backgroundColor: palette.ambarMedio, color: palette.blanco, fontFamily: fonts.cuerpoBold },
           tabBarAccessibilityLabel: pendientes > 0 ? `Validar, ${pendientes} pendientes` : 'Validar',
@@ -46,14 +50,14 @@ export default function LayoutTutor() {
         name="progreso"
         options={{
           title: 'Progreso',
-          tabBarIcon: ({ color }) => <Icono nombre="grafico" color={color} tamano={22} />,
+          tabBarIcon: ({ color, focused }) => <IconoPestana nombre="grafico" color={color} activa={focused} modo="tutor" />,
         }}
       />
       <Tabs.Screen
         name="biblioteca"
         options={{
           title: 'Biblioteca',
-          tabBarIcon: ({ color }) => <Icono nombre="biblioteca" color={color} tamano={22} />,
+          tabBarIcon: ({ color, focused }) => <IconoPestana nombre="biblioteca" color={color} activa={focused} modo="tutor" />,
         }}
       />
     </Tabs>
