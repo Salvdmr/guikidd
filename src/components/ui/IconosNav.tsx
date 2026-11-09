@@ -23,7 +23,7 @@ type Detalle =
  * y un "relieve" (la misma forma desplazada abajo a la derecha), como fichas de juego.
  * Cuadrícula de 32 × 32. "piezas" forman la silueta; "detalles" van encima (ventanas, caras, checks).
  */
-const ICONOS: Record<NombreNav, { piezas: Pieza[]; detalles: Detalle[]; detalleOscuro?: boolean }> = {
+const ICONOS: Record<NombreNav, { piezas: Pieza[]; detalles: Detalle[] }> = {
   // Modo niño
   misiones: {
     piezas: [
@@ -50,8 +50,6 @@ const ICONOS: Record<NombreNav, { piezas: Pieza[]; detalles: Detalle[]; detalleO
   },
   perfil: {
     piezas: [{ t: 'circle', cx: 15.5, cy: 15.5, r: 11.6 }],
-    // La cara se dibuja con el color del contorno (ojos y sonrisa oscuros).
-    detalleOscuro: true,
     detalles: [
       { t: 'ellipse', cx: 11.6, cy: 12.6, rx: 1.8, ry: 2.5 },
       { t: 'ellipse', cx: 19.4, cy: 12.6, rx: 1.8, ry: 2.5 },
@@ -124,7 +122,8 @@ export function IconoNav({ nombre, color, activa, tamano = 30 }: { nombre: Nombr
   const icono = ICONOS[nombre];
   const linea = activa ? palette.tinta : palette.gris;
   const relleno = activa ? color : palette.blanco;
-  const detalle = icono.detalleOscuro ? linea : activa ? palette.blanco : linea;
+  // Detalles blancos sobre el color de la pestaña elegida (se distinguen bien); grises si no está elegida.
+  const detalle = activa ? palette.blanco : linea;
   return (
     <Svg width={tamano} height={tamano} viewBox="0 0 32 32" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {/* Relieve: la misma silueta, corrida abajo a la derecha */}

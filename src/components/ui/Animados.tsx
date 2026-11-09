@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useRef } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import { Icono } from '@/components/ui/Icono';
 import { IconoNav, NombreNav } from '@/components/ui/IconosNav';
-import { Animated, ColorValue, Easing, StyleProp, View, ViewStyle } from 'react-native';
+import { Animated, ColorValue, Easing, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 
 type Props = { children?: ReactNode; style?: StyleProp<ViewStyle> };
@@ -225,45 +225,102 @@ export function CheckDibujado({ tamano, fondo, color }: { tamano: number; fondo:
 }
 
 /**
- * Ícono de pestaña que da un pequeño salto al quedar elegido.
- * Niño: resorte con rebote. Tutor: crece y vuelve con una curva sobria. Quieto con "Reducir movimiento".
+ * Gesto propio de cada ícono al elegirlo (g va de 0 a 1 en unos 0,4 s):
+ * la bandera ondea, el libro se abre, el trofeo salta, la carita asiente, las barras crecen...
  */
-export function IconoPestana({ nombre, color, activa, modo }: { nombre: NombreNav; color: ColorValue; activa: boolean; modo: 'nino' | 'tutor' }) {
+function gestoDe(nombre: NombreNav, g: Animated.Value) {
+  switch (nombre) {
+    case 'misiones':
+      return [{ rotate: g.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: ['0deg', '-14deg', '10deg', '-5deg', '0deg'] }) }];
+    case 'libro':
+      return [{ scaleX: g.interpolate({ inputRange: [0, 0.4, 1], outputRange: [1, 1.25, 1] }) }];
+    case 'trofeo':
+      return [{ translateY: g.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, -7, 0] }) }];
+    case 'perfil':
+      return [{ rotate: g.interpolate({ inputRange: [0, 0.35, 0.7, 1], outputRange: ['0deg', '16deg', '-8deg', '0deg'] }) }];
+    case 'casa':
+      return [{ translateY: g.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, -5, 0] }) }];
+    case 'checkCirculo':
+      return [{ rotate: g.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['0deg', '-18deg', '0deg'] }) }];
+    case 'grafico':
+      return [{ scaleY: g.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.6, 1.12, 1] }) }];
+    case 'biblioteca':
+      return [{ scaleX: g.interpolate({ inputRange: [0, 0.4, 1], outputRange: [1, 1.18, 1] }) }];
+  }
+}
+
+/**
+ * Ícono de pestaña. Al elegirlo:
+ *  - aparece detrás una pastilla de su color (se lee "estás aquí" también por la forma),
+ *  - crece (130 %) y se achica a un poco más grande que el resto (110 %),
+ *  - y hace su gesto propio.
+ * Niño: con rebote. Tutor: sin rebote y más corto. Con "Reducir movimiento": solo pastilla y color, sin moverse.
+ */
+export function IconoPestana({
+  nombre,
+  color,
+  fondo,
+  activa,
+  modo,
+}: {
+  nombre: NombreNav;
+  color: ColorValue;
+  /** Color suave de la pastilla de la pestaña elegida. */
+  fondo: string;
+  activa: boolean;
+  modo: 'nino' | 'tutor';
+}) {
   const reducido = useReducedMotion();
-  const salto = useRef(new Animated.Value(0)).current;
+  const tamano = useRef(new Animated.Value(activa && !reducido ? 1.1 : 1)).current;
+  const pastilla = useRef(new Animated.Value(activa ? 1 : 0)).current;
+  const gesto = useRef(new Animated.Value(1)).current;
   const antes = useRef(activa);
 
   useEffect(() => {
-    if (activa && !antes.current && !reducido) {
-      salto.setValue(0);
-      const a =
-        modo === 'nino'
-          ? Animated.sequence([
-              Animated.timing(salto, { toValue: 1, duration: 120, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-              Animated.spring(salto, { toValue: 0, friction: 4, tension: 180, useNativeDriver: true }),
-            ])
-          : Animated.sequence([
-              Animated.timing(salto, { toValue: 0.6, duration: 120, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-              Animated.timing(salto, { toValue: 0, duration: 160, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-            ]);
-      a.start();
-    }
+    if (activa === antes.current) return;
     antes.current = activa;
-  }, [activa, modo, reducido, salto]);
+    if (reducido) {
+      pastilla.setValue(activa ? 1 : 0);
+      tamano.setValue(1);
+      return;
+    }
+    if (!activa) {
+      Animated.parallel([
+        Animated.timing(tamano, { toValue: 1, duration: 150, useNativeDriver: true }),
+        Animated.timing(pastilla, { toValue: 0, duration: 150, useNativeDriver: true }),
+      ]).start();
+      return;
+    }
+    const nino = modo === 'nino';
+    gesto.setValue(0);
+    Animated.parallel([
+      Animated.sequence([
+        Animated.timing(tamano, { toValue: nino ? 1.3 : 1.2, duration: 140, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        nino
+          ? Animated.spring(tamano, { toValue: 1.1, friction: 4, tension: 160, useNativeDriver: true })
+          : Animated.timing(tamano, { toValue: 1.1, duration: 180, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      ]),
+      nino
+        ? Animated.spring(pastilla, { toValue: 1, friction: 6, tension: 120, useNativeDriver: true })
+        : Animated.timing(pastilla, { toValue: 1, duration: 220, easing: Easing.out(Easing.ease), useNativeDriver: true }),
+      Animated.timing(gesto, { toValue: 1, duration: nino ? 420 : 320, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+    ]).start();
+  }, [activa, modo, reducido, tamano, pastilla, gesto]);
 
   return (
-    <Animated.View
-      style={{
-        transform: [
-          { scale: salto.interpolate({ inputRange: [0, 1], outputRange: [1, 1.22] }) },
-          { translateY: salto.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }) },
-        ],
-      }}
-    >
-      <IconoNav nombre={nombre} color={color} activa={activa} />
-    </Animated.View>
+    <View style={styles.pestana}>
+      <Animated.View style={[styles.pastilla, { backgroundColor: fondo, opacity: pastilla, transform: [{ scaleX: pastilla }] }]} />
+      <Animated.View style={{ transform: [{ scale: tamano }, ...(reducido ? [] : gestoDe(nombre, gesto))], transformOrigin: nombre === 'grafico' ? 'bottom' : 'center' }}>
+        <IconoNav nombre={nombre} color={color} activa={activa} />
+      </Animated.View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  pestana: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
+  pastilla: { position: 'absolute', width: 60, height: 34, borderRadius: 17, left: -15, top: -1 },
+});
 
 /**
  * Esqueleto de carga: tarjetas grises con la forma del contenido que viene (ícono y dos líneas),

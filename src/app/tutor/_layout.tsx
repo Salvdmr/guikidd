@@ -37,14 +37,18 @@ export default function LayoutTutor() {
         name="index"
         options={{
           title: 'Misiones',
-          tabBarIcon: ({ color, focused }) => <IconoPestana nombre="casa" color={color} activa={focused} modo="tutor" />,
+          // Cada pestaña con su color.
+          tabBarActiveTintColor: palette.verdeOscuro,
+          tabBarIcon: ({ color, focused }) => <IconoPestana nombre="casa" color={color} fondo={palette.verdeSuave} activa={focused} modo="tutor" />,
         }}
       />
       <Tabs.Screen
         name="validar"
         options={{
           title: 'Validar',
-          tabBarIcon: ({ color, focused }) => <IconoPestana nombre="checkCirculo" color={color} activa={focused} modo="tutor" />,
+          // Cada pestaña con su color.
+          tabBarActiveTintColor: palette.ambarMedio,
+          tabBarIcon: ({ color, focused }) => <IconoPestana nombre="checkCirculo" color={color} fondo={palette.ambarSuave} activa={focused} modo="tutor" />,
           tabBarBadge: pendientes > 0 ? pendientes : undefined,
           // El número va en la esquina, sin tapar el ícono.
           tabBarBadgeStyle: { backgroundColor: palette.ambarMedio, color: palette.blanco, fontFamily: fonts.cuerpoBold, transform: [{ translateX: 8 }, { translateY: -6 }] },
@@ -55,14 +59,18 @@ export default function LayoutTutor() {
         name="progreso"
         options={{
           title: 'Progreso',
-          tabBarIcon: ({ color, focused }) => <IconoPestana nombre="grafico" color={color} activa={focused} modo="tutor" />,
+          // Cada pestaña con su color.
+          tabBarActiveTintColor: palette.azulOscuro,
+          tabBarIcon: ({ color, focused }) => <IconoPestana nombre="grafico" color={color} fondo={palette.azulBorde} activa={focused} modo="tutor" />,
         }}
       />
       <Tabs.Screen
         name="biblioteca"
         options={{
           title: 'Biblioteca',
-          tabBarIcon: ({ color, focused }) => <IconoPestana nombre="biblioteca" color={color} activa={focused} modo="tutor" />,
+          // Cada pestaña con su color.
+          tabBarActiveTintColor: palette.lilaOscuro,
+          tabBarIcon: ({ color, focused }) => <IconoPestana nombre="biblioteca" color={color} fondo={palette.lilaSuave} activa={focused} modo="tutor" />,
         }}
       />
       </Tabs>

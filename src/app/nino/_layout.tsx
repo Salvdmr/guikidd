@@ -52,28 +52,36 @@ export default function LayoutNino() {
           name="index"
           options={{
             title: "Misiones",
-            tabBarIcon: ({ color, focused }) => <IconoPestana nombre="misiones" color={color} activa={focused} modo="nino" />,
+            // Cada pestaña con su color.
+            tabBarActiveTintColor: palette.lilaOscuro,
+            tabBarIcon: ({ color, focused }) => <IconoPestana nombre="misiones" color={color} fondo={palette.lilaSuave} activa={focused} modo="nino" />,
           }}
         />
         <Tabs.Screen
           name="en-curso"
           options={{
             title: "En curso",
-            tabBarIcon: ({ color, focused }) => <IconoPestana nombre="libro" color={color} activa={focused} modo="nino" />,
+            // Cada pestaña con su color.
+            tabBarActiveTintColor: palette.azulOscuro,
+            tabBarIcon: ({ color, focused }) => <IconoPestana nombre="libro" color={color} fondo={palette.azulBorde} activa={focused} modo="nino" />,
           }}
         />
         <Tabs.Screen
           name="premios"
           options={{
             title: "Premios",
-            tabBarIcon: ({ color, focused }) => <IconoPestana nombre="trofeo" color={color} activa={focused} modo="nino" />,
+            // Cada pestaña con su color.
+            tabBarActiveTintColor: palette.ambarOscuro,
+            tabBarIcon: ({ color, focused }) => <IconoPestana nombre="trofeo" color={color} fondo={palette.ambarSuave} activa={focused} modo="nino" />,
           }}
         />
         <Tabs.Screen
           name="perfil"
           options={{
             title: "Perfil",
-            tabBarIcon: ({ color, focused }) => <IconoPestana nombre="perfil" color={color} activa={focused} modo="nino" />,
+            // Cada pestaña con su color.
+            tabBarActiveTintColor: palette.rosaOscuro,
+            tabBarIcon: ({ color, focused }) => <IconoPestana nombre="perfil" color={color} fondo={palette.rosaBorde} activa={focused} modo="nino" />,
             tabBarBadge: respuestas > 0 ? respuestas : undefined,
             tabBarBadgeStyle: {
               // El número va en la esquina, sin tapar el ícono.
