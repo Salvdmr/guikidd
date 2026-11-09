@@ -26,12 +26,17 @@ export default function Validar() {
   const aviso = useAviso();
   const { ninos, misiones, eventos, enviar } = useFamilia();
   const [filtro, setFiltro] = useState<Filtro>('pendientes');
+  // Por niño: "todos" o el id de uno. Las cifras, la lista y lo pendiente siguen esta elección.
+  const [ninoId, setNinoId] = useState<string>('todos');
+  const listaNinos = Object.values(ninos);
+  const elegido = ninoId === 'todos' ? undefined : ninos[ninoId];
+  const delNino = misiones.filter((m) => !elegido || m.ninoId === elegido.id);
 
-  const enviadas = misiones.filter((m) => m.estado === 'enviada');
+  const enviadas = delNino.filter((m) => m.estado === 'enviada');
   // Misiones que tocaban un día anterior y quedaron sin enviar (las marca la renovación diaria).
-  const pendientes = misiones.filter((m) => !!m.pendienteDesde);
-  const aprobadas = misiones.filter((m) => m.estado === 'aprobada');
-  const lista = filtro === 'pendientes' ? enviadas : filtro === 'aprobadas' ? aprobadas : misiones;
+  const pendientes = delNino.filter((m) => !!m.pendienteDesde);
+  const aprobadas = delNino.filter((m) => m.estado === 'aprobada');
+  const lista = filtro === 'pendientes' ? enviadas : filtro === 'aprobadas' ? aprobadas : delNino;
 
   return (
     <Screen scroll conPestanas contenidoStyle={styles.contenido}>
@@ -39,10 +44,25 @@ export default function Validar() {
 
       <EncabezadoTutor titulo="Por aprobar" bajada="Revisa lo que tus hijos terminaron hoy." />
 
+      {/* Por niño, igual que en Progreso (con un hijo solo no hace falta) */}
+      {listaNinos.length > 1 && (
+        <SegmentosTutor<string>
+          opciones={[{ id: 'todos', texto: 'Todos' }, ...listaNinos.map((n) => ({ id: n.id, texto: n.nombre }))]}
+          valor={ninoId}
+          onCambiar={setNinoId}
+        />
+      )}
+
       {/* Resumen: dos cifras del mismo formato (número que cuenta + etiqueta de dos líneas) */}
       <View style={styles.resumen}>
         <Cifra valor={enviadas.length} linea1="por" linea2="aprobar" fondo={palette.ambarClaro} color={palette.ambarTexto} />
-        <Cifra valor={ganadoHoy(eventos)} linea1="minutos ganados" linea2="hoy en familia" fondo={palette.verdeClaro} color={palette.verdeOscuro} />
+        <Cifra
+          valor={ganadoHoy(eventos, new Date(), elegido?.id)}
+          linea1="minutos ganados"
+          linea2={elegido ? `hoy por ${elegido.nombre}` : 'hoy en familia'}
+          fondo={palette.verdeClaro}
+          color={palette.verdeOscuro}
+        />
       </View>
 
       {/* Filtro en una sola fila, con partes del mismo ancho */}
@@ -63,7 +83,7 @@ export default function Validar() {
             <Icono nombre="checkCirculo" color={palette.verdeOscuro} tamano={28} />
             <Text style={[textTutor.h2, { color: palette.tinta }]}>¡Todo al día!</Text>
             <Text style={[textTutor.cuerpo, { color: palette.gris, textAlign: 'center' }]}>
-              No hay misiones en este filtro.
+              {elegido ? `${elegido.nombre} no tiene misiones en este filtro.` : 'No hay misiones en este filtro.'}
             </Text>
           </View>
         ) : (
