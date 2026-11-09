@@ -33,7 +33,7 @@ function useLectorPantalla() {
 }
 
 /**
- * Barra de pestañas que se esconde al bajar por la pantalla y vuelve al subir (o al llegar arriba o al final).
+ * Barra de pestañas que se esconde al bajar por la pantalla y vuelve al subir (o al volver arriba).
  * Así queda más espacio para el contenido sin perder la navegación.
  * Con VoiceOver o "Reducir movimiento" la barra queda siempre visible (no desaparece ni se mueve).
  */
@@ -68,14 +68,16 @@ export function useBarraOcultable(altoBase: number) {
   const alDesplazar = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
-      const y = contentOffset.y;
+      // Se ignora el rebote de iOS al pasar el principio o el final (si no, la barra "parpadearía").
+      const maximo = Math.max(0, contentSize.height - layoutMeasurement.height);
+      const y = Math.min(Math.max(contentOffset.y, 0), maximo);
       const dy = y - ultimaY.current;
       ultimaY.current = y;
       if (reducido || lector) return;
-      // Arriba del todo o al final de la lista, siempre visible.
-      if (y < 40 || y + layoutMeasurement.height >= contentSize.height - 24) return mover(false);
-      if (dy > 8) mover(true);
-      else if (dy < -8) mover(false);
+      // Arriba del todo, siempre visible. En listas cortas también se esconde al bajar.
+      if (y < 24) return mover(false);
+      if (dy > 6) mover(true);
+      else if (dy < -6) mover(false);
     },
     [reducido, lector, mover],
   );

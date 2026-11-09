@@ -76,6 +76,8 @@ export default function LayoutNino() {
             tabBarIcon: ({ color, focused }) => <IconoPestana nombre="perfil" color={color} activa={focused} modo="nino" />,
             tabBarBadge: respuestas > 0 ? respuestas : undefined,
             tabBarBadgeStyle: {
+              // El número va en la esquina, sin tapar el ícono.
+              transform: [{ translateX: 8 }, { translateY: -6 }],
               backgroundColor: palette.ambarMedio,
               color: palette.blanco,
               fontFamily: fonts.ninoSemi,

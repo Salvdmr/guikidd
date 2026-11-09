@@ -46,7 +46,8 @@ export default function LayoutTutor() {
           title: 'Validar',
           tabBarIcon: ({ color, focused }) => <IconoPestana nombre="checkCirculo" color={color} activa={focused} modo="tutor" />,
           tabBarBadge: pendientes > 0 ? pendientes : undefined,
-          tabBarBadgeStyle: { backgroundColor: palette.ambarMedio, color: palette.blanco, fontFamily: fonts.cuerpoBold },
+          // El número va en la esquina, sin tapar el ícono.
+          tabBarBadgeStyle: { backgroundColor: palette.ambarMedio, color: palette.blanco, fontFamily: fonts.cuerpoBold, transform: [{ translateX: 8 }, { translateY: -6 }] },
           tabBarAccessibilityLabel: pendientes > 0 ? `Validar, ${pendientes} pendientes` : 'Validar',
         }}
       />
