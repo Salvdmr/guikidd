@@ -1,4 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRebote } from '@/components/ui/Animados';
+import { vibrarLigero } from '@/lib/hapticos';
 import { Pastilla } from '@/components/nino/Pastilla';
 import { Icono, NombreIcono } from '@/components/ui/Icono';
 import { IconoCategoria } from '@/components/ui/IconoCategoria';
@@ -24,6 +26,8 @@ const ESTADOS: Record<EstadoMision, { icono: NombreIcono; texto: string; color: 
  *  - Una sola acción: toda la tarjeta abre la misión. El audio queda a un toque (botón redondo de 48 px).
  */
 export function TarjetaMision({ mision: m, onAbrir }: Props) {
+  // Rebota un poco al tocarla (y vibra suave).
+  const rebote = useRebote();
   const { tutor } = useFamilia();
   const base = ESTADOS[m.estado];
   const faltan = m.pasos.filter((p) => !p.hecho).length;
@@ -36,10 +40,15 @@ export function TarjetaMision({ mision: m, onAbrir }: Props) {
       : base;
 
   return (
-    <View style={styles.tarjeta}>
+    <Animated.View style={[styles.tarjeta, rebote.estilo]}>
       <Pressable
         onPress={onAbrir}
-        style={({ pressed }) => [styles.principal, pressed && { opacity: 0.7 }]}
+        onPressIn={() => {
+          vibrarLigero();
+          rebote.onPressIn();
+        }}
+        onPressOut={rebote.onPressOut}
+        style={({ pressed }) => [styles.principal, pressed && { opacity: 0.9 }]}
         accessibilityRole="button"
         accessibilityLabel={`${m.titulo}. ${estado.texto}. Ganas ${m.minutos} minutos.`}
         accessibilityHint="Abre la misión"
@@ -67,7 +76,7 @@ export function TarjetaMision({ mision: m, onAbrir }: Props) {
       >
         <Icono nombre="parlante" color={palette.lilaOscuro} tamano={18} />
       </Pressable>
-    </View>
+    </Animated.View>
   );
 }
 

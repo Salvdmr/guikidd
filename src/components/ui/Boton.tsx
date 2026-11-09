@@ -53,6 +53,8 @@ type Props = {
   completado?: boolean;
   /** Ocupa todo el ancho disponible. */
   ancho?: boolean;
+  /** Se aplasta y se estira antes de actuar (para acciones que terminan algo, como "Marcar como listo"). */
+  estirar?: boolean;
   /** Vibración al presionar ("exito" para acciones que terminan algo). */
   vibracion?: 'ligera' | 'exito';
   accessibilityLabel?: string;
@@ -76,6 +78,7 @@ export function Boton({
   completado = false,
   ancho = false,
   vibracion = 'ligera',
+  estirar = false,
   accessibilityLabel,
   accessibilityHint,
   style,
@@ -91,6 +94,9 @@ export function Boton({
   const escala = useRef(new Animated.Value(1)).current;
   const hundido = useRef(new Animated.Value(0)).current;
   const check = useRef(new Animated.Value(completado ? 1 : 0)).current;
+  // Aplastar (1) y estirar (-1) antes de volver a su forma (0).
+  const estiro = useRef(new Animated.Value(0)).current;
+  const actuando = useRef(false);
 
   // El check aparece con un salto corto la primera vez que se completa.
   const antes = useRef(completado);
@@ -128,7 +134,22 @@ export function Boton({
     <Pressable
       onPress={() => {
         if (vibracion === 'exito') vibrarExito();
-        onPress();
+        if (!estirar || reducido) {
+          onPress();
+          return;
+        }
+        if (actuando.current) return;
+        actuando.current = true;
+        Animated.sequence([
+          Animated.timing(estiro, { toValue: 1, duration: 110, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+          Animated.timing(estiro, { toValue: -1, duration: 110, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+          Animated.spring(estiro, { toValue: 0, friction: 4, tension: 200, useNativeDriver: true }),
+        ]).start();
+        // Actúa cuando termina de estirarse: el check llega justo después.
+        setTimeout(() => {
+          actuando.current = false;
+          onPress();
+        }, 230);
       }}
       onPressIn={() => {
         if (vibracion === 'ligera') vibrarLigero();
@@ -142,7 +163,16 @@ export function Boton({
       accessibilityState={{ disabled: inactivo, busy: cargando }}
       style={[ancho && styles.ancho, style]}
     >
-      <Animated.View style={{ transform: [{ scale: escala }], paddingBottom: reserva ? HUNDIR : 0 }}>
+      <Animated.View
+        style={{
+          transform: [
+            { scale: escala },
+            { scaleX: estiro.interpolate({ inputRange: [-1, 0, 1], outputRange: [0.96, 1, 1.08] }) },
+            { scaleY: estiro.interpolate({ inputRange: [-1, 0, 1], outputRange: [1.06, 1, 0.9] }) },
+          ],
+          paddingBottom: reserva ? HUNDIR : 0,
+        }}
+      >
         {conBase && <View style={[styles.base, { top: HUNDIR, borderRadius: forma, backgroundColor: c.base }]} />}
         <Animated.View
           style={[

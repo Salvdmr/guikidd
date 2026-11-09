@@ -15,7 +15,7 @@ import { anunciar } from '@/lib/anunciar';
 import {EstadoMision, Mision } from '@/lib/datos';
 import { colorCategoria, palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 import { Boton } from '@/components/ui/Boton';
-import { RelojArena } from '@/components/ui/Animados';
+import { CheckDibujado, RelojArena } from '@/components/ui/Animados';
 
 /** Estado de la misión: ícono + texto corto (no solo color, WCAG 1.4.1). Mismos textos que las tarjetas. */
 const ESTADOS: Record<EstadoMision, { icono: NombreIcono; texto: string; fondo: string; color: string }> = {
@@ -216,6 +216,8 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
           onPress={marcarListo}
           icono="checkCirculo"
           ancho
+          estirar
+          vibracion="exito"
           accessibilityLabel="Marcar como listo"
           accessibilityHint={`Envía la misión a ${tutor.nombre} para que la revise`}
         />
@@ -253,9 +255,7 @@ function VentanaEnviada({
   return (
     <Ventana visible={visible} onCerrar={onCerrar}>
       <View style={styles.ventana}>
-        <View style={styles.checkGrande}>
-          <Icono nombre="check" color={palette.blanco} tamano={28} />
-        </View>
+        <CheckDibujado tamano={64} fondo={palette.lilaOscuro} color={palette.blanco} />
         <Text style={[textNino.h1, styles.centro, { color: palette.tinta }]} accessibilityRole="header">
           ¡Listo! Se la enviaste a {tutor.nombre}
         </Text>

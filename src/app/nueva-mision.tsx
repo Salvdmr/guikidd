@@ -299,7 +299,7 @@ export default function NuevaMision() {
             </Text>
           )}
         </View>
-        <ProgressBar
+        <ProgressBar resorte={false}
           progreso={cuantasListas / 5}
           color={palette.verdeOscuro}
           alto={6}

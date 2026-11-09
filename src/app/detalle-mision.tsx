@@ -226,7 +226,7 @@ export default function DetalleMision() {
           </Text>
           <Text style={[textTutor.mini, { color: palette.gris }]}>{avance.texto}</Text>
         </View>
-        <ProgressBar progreso={avance.progreso} color={palette.verdeOscuro} alto={6} etiquetaAccesible={`Avance: ${avance.texto}`} />
+        <ProgressBar resorte={false} progreso={avance.progreso} color={palette.verdeOscuro} alto={6} etiquetaAccesible={`Avance: ${avance.texto}`} />
         {m.pasos.map((p, i) => (
           <View
             key={p.id}

@@ -18,11 +18,14 @@ import { AvisoProvider } from '@/components/ui/Aviso';
 import { SelectorNinoProvider } from '@/components/nino/SelectorNino';
 import { NotificacionModoProvider } from '@/components/ui/IndicadorModo';
 import { colors } from '@/theme/tokens';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 
 // Mantiene la pantalla de carga hasta que las fuentes estén listas.
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  // Con "Reducir movimiento", todas las transiciones son un fundido simple.
+  const reducido = useReducedMotion();
   const [cargadas, error] = useFonts({
     Nunito_400Regular,
     Nunito_600SemiBold,
@@ -52,11 +55,14 @@ export default function RootLayout() {
                 screenOptions={{
                   headerShown: false,
                   contentStyle: { backgroundColor: colors.fondo },
-                  animation: 'slide_from_right',
+                  animation: reducido ? 'fade' : 'slide_from_right',
                 }}
               >
                 {/* El banco de actividades de la web sube desde abajo, como una hoja aparte. */}
                 <Stack.Screen name="web-actividades" options={{ presentation: 'modal' }} />
+                {/* Abrir una misión o un premio: la pantalla sube y aparece desde la tarjeta (abajo). */}
+                <Stack.Screen name="mision-nino" options={{ animation: reducido ? 'fade' : 'fade_from_bottom' }} />
+                <Stack.Screen name="celebracion" options={{ animation: reducido ? 'fade' : 'fade_from_bottom' }} />
               </Stack>
             </SelectorNinoProvider>
           </NotificacionModoProvider>

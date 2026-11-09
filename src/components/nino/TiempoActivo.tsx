@@ -92,7 +92,7 @@ export function TiempoActivo() {
         </View>
       </Pressable>
 
-      <ProgressBar
+      <ProgressBar resorte={false}
         progreso={c.queda / (t.minutos * 60_000)}
         color={c.casiTermina ? palette.ambarMedio : palette.lilaOscuro}
         fondo={palette.blancoVelado}

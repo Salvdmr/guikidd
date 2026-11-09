@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { palette, radius } from '@/theme/tokens';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 
@@ -11,6 +11,11 @@ type Props = {
   alto?: number;
   /** Color de la pista vacía. */
   fondo?: string;
+  /**
+   * Se llena con un resorte que rebota un poco (modo niño). Con false, una curva suave y sobria:
+   * para el modo tutor y para barras que cambian cada segundo (el reloj del tiempo libre).
+   */
+  resorte?: boolean;
 };
 
 /** Barra de progreso animada (se llena suavemente). Lee su porcentaje en VoiceOver. */
@@ -20,6 +25,7 @@ export function ProgressBar({
   etiquetaAccesible,
   alto = 12,
   fondo = palette.campo,
+  resorte = true,
 }: Props) {
   const valor = Math.min(1, Math.max(0, progreso));
   const ancho = useRef(new Animated.Value(0)).current;
@@ -30,8 +36,9 @@ export function ProgressBar({
       ancho.setValue(valor);
       return;
     }
-    Animated.timing(ancho, { toValue: valor, duration: 700, useNativeDriver: false }).start();
-  }, [valor, reducido, ancho]);
+    if (resorte) Animated.spring(ancho, { toValue: valor, friction: 7, tension: 40, useNativeDriver: false }).start();
+    else Animated.timing(ancho, { toValue: valor, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: false }).start();
+  }, [valor, reducido, resorte, ancho]);
 
   return (
     <View
@@ -46,7 +53,7 @@ export function ProgressBar({
           styles.relleno,
           {
             backgroundColor: color,
-            width: ancho.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
+            width: ancho.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'], extrapolate: 'clamp' }),
           },
         ]}
       />

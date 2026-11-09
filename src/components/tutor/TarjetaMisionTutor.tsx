@@ -151,7 +151,7 @@ export function TarjetaMisionTutor({
             </Text>
             <Text style={[textTutor.mini, { color: palette.gris }]}>{avance.porcentaje}%</Text>
           </View>
-          <ProgressBar
+          <ProgressBar resorte={false}
             progreso={avance.progreso}
             color={palette.verdeOscuro}
             alto={8}

@@ -8,6 +8,7 @@ import { TiempoActivo } from '@/components/nino/TiempoActivo';
 import { PremioPorAbrir } from '@/components/nino/PremioPorAbrir';
 import { Icono } from '@/components/ui/Icono';
 import { TarjetaMision } from '@/components/nino/TarjetaMision';
+import { EntradaEscalonada } from '@/components/ui/Animados';
 import { MisionEnCurso } from '@/components/nino/MisionEnCurso';
 import { useFamilia } from '@/lib/familia';
 import { useReducedMotion } from '@/lib/useReducedMotion';
@@ -61,7 +62,11 @@ export default function MisionesNino() {
             {destacada ? '¡Empieza por tu aventura de arriba! Tú puedes.' : 'Ya no te quedan misiones por hacer hoy. ¡Bien hecho!'}
           </Text>
         ) : (
-          paraHoy.map((m) => <TarjetaMision key={m.id} mision={m} onAbrir={() => abrir(m.id)} />)
+          paraHoy.map((m, i) => (
+            <EntradaEscalonada key={m.id} indice={i}>
+              <TarjetaMision mision={m} onAbrir={() => abrir(m.id)} />
+            </EntradaEscalonada>
+          ))
         )}
       </View>
 
@@ -118,7 +123,12 @@ function Plegable({
           <Icono nombre="adelante" color={palette.tintaSuave} tamano={12} />
         </View>
       </Pressable>
-      {abierto && misiones.map((m) => <TarjetaMision key={m.id} mision={m} onAbrir={() => onAbrir(m.id)} />)}
+      {abierto &&
+        misiones.map((m, i) => (
+          <EntradaEscalonada key={m.id} indice={i}>
+            <TarjetaMision mision={m} onAbrir={() => onAbrir(m.id)} />
+          </EntradaEscalonada>
+        ))}
     </View>
   );
 }

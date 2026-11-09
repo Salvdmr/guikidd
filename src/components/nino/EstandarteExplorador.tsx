@@ -16,7 +16,7 @@ import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens'
  * Estandarte del explorador: el "personaje" del niño, arriba en Misiones y en Perfil.
  * Cinta con un paisaje que cambia con su nivel, su avatar grande saliéndose del marco y,
  * abajo, una franja oscura con nombre, título, trofeo con XP, minutos y avance.
- * El avatar entra saludando y flota una sola vez (menos de 3 s). Quieto con "Reducir movimiento".
+ * El avatar entra saludando y respira dos veces (menos de 5 s). Quieto con "Reducir movimiento".
  */
 export function EstandarteExplorador({
   titulo,
@@ -60,10 +60,13 @@ export function EstandarteExplorador({
         Animated.timing(saludo, { toValue: -1, duration: 260, easing: curva, useNativeDriver: true }),
         Animated.timing(saludo, { toValue: 0, duration: 170, easing: curva, useNativeDriver: true }),
       ]),
+      // Respira dos veces y se queda quieto (todo termina antes de 5 s, WCAG 2.2.2).
       Animated.sequence([
         Animated.delay(800),
-        Animated.timing(flotar, { toValue: 1, duration: 800, easing: curva, useNativeDriver: true }),
-        Animated.timing(flotar, { toValue: 0, duration: 800, easing: curva, useNativeDriver: true }),
+        Animated.timing(flotar, { toValue: 1, duration: 1000, easing: curva, useNativeDriver: true }),
+        Animated.timing(flotar, { toValue: 0, duration: 1000, easing: curva, useNativeDriver: true }),
+        Animated.timing(flotar, { toValue: 1, duration: 1000, easing: curva, useNativeDriver: true }),
+        Animated.timing(flotar, { toValue: 0, duration: 1000, easing: curva, useNativeDriver: true }),
       ]),
     ]);
     a.start();
@@ -127,7 +130,8 @@ export function EstandarteExplorador({
             opacity: entrada,
             transform: [
               { translateY: entrada.interpolate({ inputRange: [0, 1], outputRange: [30, 0] }) },
-              { translateY: flotar.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }) },
+              { translateY: flotar.interpolate({ inputRange: [0, 1], outputRange: [0, -4] }) },
+              { scale: flotar.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) },
               { rotate: saludo.interpolate({ inputRange: [-1, 1], outputRange: ['-8deg', '8deg'] }) },
             ],
           },

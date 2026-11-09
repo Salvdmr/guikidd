@@ -9,6 +9,8 @@ import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
 import { ResumenNivel } from '@/components/nino/ResumenNivel';
 import { useFamilia } from '@/lib/familia';
 import { anunciar } from '@/lib/anunciar';
+import { useReducedMotion } from '@/lib/useReducedMotion';
+import { LootDrop, Punto } from '@/components/nino/LootDrop';
 
 import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 import { Boton } from '@/components/ui/Boton';
@@ -33,6 +35,12 @@ export default function Celebracion() {
   const [abierto, setAbierto] = useState(() => !m?.premioPorVer);
   // Solo si lo abre ahora el banco "sube"; si vuelve a mirar un premio ya abierto, se muestra quieto.
   const [abrioAhora, setAbrioAhora] = useState(false);
+  // Momento "premio" (confeti y monedas): solo al abrirlo ahora, menos de 2 s y se salta tocando.
+  const reducido = useReducedMotion();
+  const [lluvia, setLluvia] = useState(false);
+  const [saltado, setSaltado] = useState(false);
+  const [lugares, setLugares] = useState<{ estrella?: Punto; minutos?: Punto; banco?: Punto }>({});
+  const poner = (clave: 'estrella' | 'minutos' | 'banco', p: Punto) => setLugares((l) => ({ ...l, [clave]: p }));
   const porAbrir = !!m && m.estado !== 'enviada' && !!m.premioPorVer && !abierto;
 
   // Anuncia el premio al llegar (WCAG 4.1.3). Va antes del "return" porque los hooks no pueden ser condicionales.
@@ -58,6 +66,12 @@ export default function Celebracion() {
     enviar({ tipo: 'verPremio', misionId: m.id });
     setAbierto(true);
     setAbrioAhora(true);
+    if (!reducido) setLluvia(true);
+  };
+
+  const saltar = () => {
+    setLluvia(false);
+    setSaltado(true);
   };
 
   return (
@@ -76,7 +90,10 @@ export default function Celebracion() {
             <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>Misiones</Text>
           </Pressable>
 
-          <View style={styles.centro}>
+          <View
+            style={styles.centro}
+            onLayout={(e) => poner('estrella', { x: e.nativeEvent.layout.x + e.nativeEvent.layout.width / 2, y: e.nativeEvent.layout.y + 64 })}
+          >
             {/* Estrella animada (decorativa) */}
             <View style={styles.estrellaCaja} accessible={false} importantForAccessibility="no-hide-descendants">
               <Onda style={styles.onda} />
@@ -99,32 +116,42 @@ export default function Celebracion() {
 
           {porAbrir ? (
             // Premio cerrado: un solo botón grande para abrirlo
-            <Pressable
+            <Boton
+              texto="Abrir mi premio"
               onPress={abrirPremio}
-              style={({ pressed }) => [styles.abrir, pressed && { transform: [{ scale: 0.98 }] }]}
-              accessibilityRole="button"
-              accessibilityLabel="Abrir mi premio"
-            >
-              <Icono nombre="trofeo" color={palette.blanco} tamano={22} />
-              <Text style={[textNino.boton, { color: palette.blanco, fontSize: 20 }]}>Abrir mi premio</Text>
-            </Pressable>
+              variante="premio"
+              icono="trofeo"
+              ancho
+              vibracion="exito"
+            />
           ) : (
             <>
 
           {/* Premios: XP en ámbar y minutos en verde, como en toda la app. Los números cuentan. */}
           <View
             style={styles.premios}
+            // Las monedas salen de los minutos ganados (la tarjeta de la derecha).
+            onLayout={(e) => {
+              const { x, y, width, height } = e.nativeEvent.layout;
+              poner('minutos', { x: x + width * 0.75, y: y + height / 2 });
+            }}
             accessible
             accessibilityLabel={`${aprobada ? 'Ganaste' : 'Ganarás'} ${m.xp} XP y ${m.minutos} minutos de tiempo libre`}
           >
-            <Premio valor={m.xp} unidad="XP" etiqueta="de experiencia" fondo={palette.ambarClaro} color={palette.ambarOscuro} />
-            <Premio valor={m.minutos} unidad="min" etiqueta="de tiempo libre" fondo={palette.esmeraldaClaro} color={palette.esmeraldaOscuro} />
+            <Premio valor={m.xp} unidad="XP" etiqueta="de experiencia" fondo={palette.ambarClaro} color={palette.ambarOscuro} saltar={saltado} />
+            <Premio valor={m.minutos} unidad="min" etiqueta="de tiempo libre" fondo={palette.esmeraldaClaro} color={palette.esmeraldaOscuro} saltar={saltado} />
           </View>
           {/* Al abrirlo: el banco sube con los minutos nuevos */}
           {aprobada && abierto && (
-            <View style={styles.banco} accessible accessibilityLabel={`Tu banco de tiempo libre ahora tiene ${nino.minutos} minutos`}>
+            <View
+              style={styles.banco}
+              onLayout={(e) => {
+                const { x, y, width, height } = e.nativeEvent.layout;
+                poner('banco', { x: x + width / 2, y: y + height / 2 });
+              }}
+              accessible accessibilityLabel={`Tu banco de tiempo libre ahora tiene ${nino.minutos} minutos`}>
               <Text style={[textNino.etiqueta, { color: palette.esmeraldaOscuro }]}>Tu banco de tiempo libre</Text>
-              <BancoQueSube hasta={nino.minutos} suma={m.minutos} animar={abrioAhora} />
+              <BancoQueSube hasta={nino.minutos} suma={m.minutos} animar={abrioAhora} saltar={saltado} />
             </View>
           )}
           <Text style={[textNino.cuerpo, styles.textoCentro, { color: palette.tintaSuave }]}>
@@ -164,29 +191,46 @@ export default function Celebracion() {
           </View>
             </>
           )}
+
+          {lluvia && lugares.estrella && lugares.minutos && lugares.banco && (
+            <LootDrop centro={lugares.estrella} desde={lugares.minutos} hasta={lugares.banco} onFin={() => setLluvia(false)} />
+          )}
         </ScrollView>
       </SafeAreaView>
+      {/* Mientras cae el premio, un toque en cualquier parte lo termina al instante. */}
+      {lluvia && (
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={saltar}
+          accessibilityRole="button"
+          accessibilityLabel="Saltar la animación del premio"
+        />
+      )}
     </LinearGradient>
   );
 }
 
 /** Banco que sube: parte en lo que tenía antes y cuenta hasta lo que tiene ahora. */
-function BancoQueSube({ hasta, suma, animar }: { hasta: number; suma: number; animar: boolean }) {
+function BancoQueSube({ hasta, suma, animar, saltar }: { hasta: number; suma: number; animar: boolean; saltar: boolean }) {
   const [valor, setValor] = useState(animar ? Math.max(0, hasta - suma) : hasta);
   useEffect(() => {
-    // Un instante después de abrir, para que se vea subir.
-    const t = setTimeout(() => setValor(hasta), 450);
+    if (saltar) {
+      setValor(hasta);
+      return;
+    }
+    // Empieza a subir cuando llega la primera moneda.
+    const t = setTimeout(() => setValor(hasta), 1000);
     return () => clearTimeout(t);
-  }, [hasta]);
-  return <NumeroAnimado valor={valor} sufijo=" min" duracion={1200} style={[textNino.display, { color: palette.esmeraldaOscuro, fontVariant: ['tabular-nums'] }]} />;
+  }, [hasta, saltar]);
+  return <NumeroAnimado valor={valor} sufijo=" min" duracion={saltar ? 0 : 900} style={[textNino.display, { color: palette.esmeraldaOscuro, fontVariant: ['tabular-nums'] }]} />;
 }
 
 /** Premio grande: "+50 XP / de experiencia". El número cuenta desde 0. */
-function Premio(p: { valor: number; unidad: string; etiqueta: string; fondo: string; color: string }) {
+function Premio(p: { valor: number; unidad: string; etiqueta: string; fondo: string; color: string; saltar: boolean }) {
   return (
     <View style={[styles.premio, { backgroundColor: p.fondo }]}>
       <View style={styles.premioFila}>
-        <NumeroAnimado valor={p.valor} prefijo="+" style={[textNino.display, styles.premioNumero, { color: p.color }]} />
+        <NumeroAnimado valor={p.valor} prefijo="+" duracion={p.saltar ? 0 : 900} style={[textNino.display, styles.premioNumero, { color: p.color }]} />
         <Text style={[textNino.h3, { color: p.color }]}>{p.unidad}</Text>
       </View>
       <Text style={[textNino.etiqueta, styles.textoCentro, { color: p.color }]}>{p.etiqueta}</Text>
