@@ -6,96 +6,107 @@ import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { ImagenInsignia } from '@/components/nino/Logros';
 import { useReducedMotion } from '@/lib/useReducedMotion';
-import { cumplidasDe, diasActivosDe, Insignia, rachaDe, semanaDe } from '@/lib/estadisticas';
+import { cumplidasDe, diasActivosDe, Insignia, rachaDe, resumenSemanaDe } from '@/lib/estadisticas';
+import { diasAtras, letraDia, nombreDia } from '@/lib/tiempo';
 import { Evento } from '@/lib/datos';
-import { palette, radius, sombra, space, textNino } from '@/theme/tokens';
+import { palette, radius, space, textNino } from '@/theme/tokens';
 
-const DIAS_RACHA = 21;
+type Tema = { fondo: string; borde: string; fuerte: string };
+const VERDE: Tema = { fondo: palette.esmeraldaFondo, borde: palette.esmeraldaBorde, fuerte: palette.esmeraldaOscuro };
+const LILA: Tema = { fondo: palette.lilaClaro, borde: palette.lilaSuave, fuerte: palette.lilaOscuro };
+const AMBAR: Tema = { fondo: palette.ambarFondo, borde: palette.ambarSuave, fuerte: palette.ambarOscuro };
 
 /**
- * Resumen del Perfil en tarjetas tipo "widget": cada una con su ícono y título de color,
- * un número grande y un dibujito que lo explica (días, barras o insignias).
- * Racha en verde (como los minutos ganados), misiones en lila e insignias en ámbar (premios).
+ * Resumen del Perfil en tarjetas tipo "widget", cada una con su color: verde (su semana),
+ * lila (misiones) y ámbar (insignias). Número grande del color de la tarjeta y un dibujo simple
+ * que un niño entiende de un vistazo. Todo en positivo: nunca se destaca un cero.
  */
 export function ResumenPerfil({ ninoId, eventos, insignias }: { ninoId: string; eventos: Evento[]; insignias: Insignia[] }) {
   const router = useRouter();
+  const ahora = new Date();
   const racha = rachaDe(eventos, ninoId);
-  const dias = diasActivosDe(eventos, ninoId, DIAS_RACHA);
-  const activos = dias.filter(Boolean).length;
+  const semana = diasActivosDe(eventos, ninoId, 7, ahora);
+  const activos = semana.filter(Boolean).length;
   const cumplidas = cumplidasDe(eventos, ninoId);
-  const semana = semanaDe(eventos, ninoId);
-  const maximo = Math.max(1, ...semana.map((d) => d.real));
+  const estaSemana = resumenSemanaDe(eventos, ninoId, ahora).misiones;
   const ganadas = insignias.filter((i) => i.lograda);
+  const ultimas = ganadas.slice(-3);
+  const resto = ganadas.length - ultimas.length;
+  const mensaje = racha > 0 ? (racha === 1 ? '¡Llevas 1 día seguido!' : `¡Llevas ${racha} días seguidos!`) : '¡Empieza tu racha hoy!';
 
   return (
     <View style={styles.grilla}>
-      {/* Racha: tarjeta ancha con los últimos 21 días */}
+      {/* Su semana: un círculo por día, con su letra */}
       <Tarjeta
+        tema={VERDE}
         icono="calendario"
-        titulo="Mi racha"
-        color={palette.esmeraldaOscuro}
-        etiqueta={
-          racha > 0
-            ? `Racha de ${racha} ${racha === 1 ? 'día' : 'días'}. Hiciste misiones ${activos} de los últimos ${DIAS_RACHA} días.`
-            : `Hiciste misiones ${activos} de los últimos ${DIAS_RACHA} días. ¡Empieza tu racha hoy!`
-        }
+        titulo="Mi semana"
+        extra={`${activos} de 7 días`}
+        etiqueta={`Mi semana: hiciste misiones ${activos} de los últimos 7 días. ${mensaje}`}
       >
-        <View style={styles.filaNumero}>
-          <View style={styles.numeroConUnidad}>
-            {/* Sin racha, el número grande cuenta lo que SÍ hizo (nunca un "0" que se siente como perder). */}
-            <NumeroAnimado valor={racha > 0 ? racha : activos} style={[textNino.display, styles.numero]} />
-            <Text style={[textNino.h3, { color: palette.tintaSuave }]}>
-              {racha > 0 ? (racha === 1 ? 'día seguido' : 'días seguidos') : activos === 1 ? 'día con misiones' : 'días con misiones'}
-            </Text>
-          </View>
-          {racha > 0 ? (
-            <Text style={[textNino.etiqueta, styles.derecha, { color: palette.gris }]}>
-              {activos} de {DIAS_RACHA} días
-            </Text>
-          ) : (
-            <Text style={[textNino.etiqueta, styles.derecha, { color: palette.esmeraldaOscuro }]}>¡Empieza tu racha hoy!</Text>
-          )}
+        <View style={styles.semana}>
+          {semana.map((hecho, i) => {
+            const fecha = diasAtras(ahora, 6 - i);
+            return <Dia key={i} hecho={hecho} hoy={i === 6} letra={letraDia(fecha)} nombre={nombreDia(fecha)} indice={i} />;
+          })}
         </View>
-        <Puntos dias={dias} />
+        <Text style={[textNino.cuerpoBold, { color: VERDE.fuerte }]}>{mensaje}</Text>
       </Tarjeta>
 
       <View style={styles.fila}>
-        {/* Misiones: cuántas y cómo le fue esta semana */}
+        {/* Misiones: total y cuántas esta semana */}
         <Tarjeta
+          tema={LILA}
           icono="misiones"
           titulo="Misiones"
-          color={palette.lilaOscuro}
           mitad
-          etiqueta={`${cumplidas} misiones cumplidas en total.`}
+          etiqueta={`${cumplidas} misiones cumplidas. ${estaSemana} esta semana.`}
         >
-          <NumeroAnimado valor={cumplidas} style={[textNino.display, styles.numero]} />
-          <Text style={[textNino.mini, { color: palette.gris }]}>cumplidas</Text>
-          <View style={styles.barras}>
-            {semana.map((d, i) => (
-              <Barra key={i} alto={d.real / maximo} indice={i} esHoy={i === semana.length - 1} />
-            ))}
+          <NumeroAnimado valor={cumplidas} style={[textNino.display, styles.numero, { color: LILA.fuerte }]} />
+          <Text style={[textNino.etiqueta, { color: palette.tintaSuave }]}>cumplidas</Text>
+          <View style={styles.pie}>
+            <View style={[styles.pastilla, { borderColor: LILA.borde }]}>
+              <Text style={[textNino.mini, { color: LILA.fuerte }]}>
+                {estaSemana > 0 ? `+${estaSemana} esta semana` : 'Tu próxima te espera'}
+              </Text>
+            </View>
           </View>
         </Tarjeta>
 
-        {/* Insignias: las últimas ganadas y su avance; abre Mis logros */}
+        {/* Insignias: las últimas como fichas; abre Mis logros */}
         <Tarjeta
+          tema={AMBAR}
           icono="trofeo"
           titulo="Insignias"
-          color={palette.ambarOscuro}
           mitad
           onPress={() => router.push('/mis-logros')}
           etiqueta={`${ganadas.length} de ${insignias.length} insignias. Ver mis logros.`}
         >
           <View style={styles.numeroConUnidad}>
-            <NumeroAnimado valor={ganadas.length} style={[textNino.display, styles.numero]} />
-            <Text style={[textNino.mini, { color: palette.gris }]}>de {insignias.length}</Text>
+            <NumeroAnimado valor={ganadas.length} style={[textNino.display, styles.numero, { color: AMBAR.fuerte }]} />
+            <Text style={[textNino.etiqueta, { color: palette.tintaSuave }]}>de {insignias.length}</Text>
           </View>
-          <View style={styles.insignias}>
-            {ganadas.slice(-3).map((i) => (
-              <ImagenInsignia key={i.id} insignia={i} tamano={34} />
+          <View style={styles.fichas}>
+            {ultimas.map((i, n) => (
+              <View key={i.id} style={[styles.ficha, n > 0 && styles.fichaEncima]}>
+                <ImagenInsignia insignia={i} tamano={36} />
+              </View>
             ))}
+            {resto > 0 && (
+              <View style={[styles.ficha, styles.fichaEncima, styles.mas]}>
+                <Text style={[textNino.mini, { color: AMBAR.fuerte }]}>+{resto}</Text>
+              </View>
+            )}
           </View>
-          <ProgressBar progreso={ganadas.length / Math.max(1, insignias.length)} color={palette.ambar} alto={6} etiquetaAccesible="Avance de insignias" />
+          <View style={styles.pie}>
+            <ProgressBar
+              progreso={ganadas.length / Math.max(1, insignias.length)}
+              color={palette.ambar}
+              fondo={palette.blanco}
+              alto={10}
+              etiquetaAccesible="Avance de insignias"
+            />
+          </View>
         </Tarjeta>
       </View>
     </View>
@@ -103,17 +114,20 @@ export function ResumenPerfil({ ninoId, eventos, insignias }: { ninoId: string; 
 }
 
 function Tarjeta({
+  tema,
   icono,
   titulo,
-  color,
+  extra,
   etiqueta,
   mitad,
   onPress,
   children,
 }: {
+  tema: Tema;
   icono: NombreIcono;
   titulo: string;
-  color: string;
+  /** Dato corto a la derecha del título ("3 de 7 días"). */
+  extra?: string;
   etiqueta: string;
   mitad?: boolean;
   onPress?: () => void;
@@ -121,12 +135,13 @@ function Tarjeta({
 }) {
   const cabecera = (
     <View style={styles.cabecera}>
-      <Icono nombre={icono} color={color} tamano={18} />
-      <Text style={[textNino.h3, { color, flexShrink: 1 }]}>{titulo}</Text>
-      {onPress && <Icono nombre="adelante" color={color} tamano={12} />}
+      <Icono nombre={icono} color={tema.fuerte} tamano={18} />
+      <Text style={[textNino.h3, { color: tema.fuerte, flex: 1 }]}>{titulo}</Text>
+      {extra && <Text style={[textNino.etiqueta, { color: tema.fuerte }]}>{extra}</Text>}
+      {onPress && <Icono nombre="adelante" color={tema.fuerte} tamano={12} />}
     </View>
   );
-  const estilo = [styles.tarjeta, mitad && styles.mitad];
+  const estilo = [styles.tarjeta, { backgroundColor: tema.fondo, borderColor: tema.borde }, mitad && styles.mitad];
   if (onPress) {
     return (
       <Pressable
@@ -148,67 +163,28 @@ function Tarjeta({
   );
 }
 
-/** Un punto por día (del más antiguo a hoy). Verde si hizo misiones; hoy lleva un anillo. Aparecen en cascada. */
-function Puntos({ dias }: { dias: boolean[] }) {
+/** Un día de la semana: círculo con check si hizo misiones; "hoy" con anillo lila. El check entra con un saltito. */
+function Dia({ hecho, hoy, letra, nombre, indice }: { hecho: boolean; hoy: boolean; letra: string; nombre: string; indice: number }) {
   const reducido = useReducedMotion();
-  const t = useRef(new Animated.Value(reducido ? 1 : 0)).current;
+  const salto = useRef(new Animated.Value(reducido || !hecho ? 1 : 0)).current;
   useEffect(() => {
-    if (reducido) return;
-    const a = Animated.timing(t, { toValue: 1, duration: 700, useNativeDriver: true });
+    if (reducido || !hecho) return;
+    const a = Animated.sequence([
+      Animated.delay(indice * 60),
+      Animated.spring(salto, { toValue: 1, friction: 5, tension: 140, useNativeDriver: true }),
+    ]);
     a.start();
     return () => a.stop();
-  }, [reducido, t]);
+  }, [hecho, indice, reducido, salto]);
 
-  // Una fila por semana (7 días), para leerlo como un calendario.
-  const semanas = Array.from({ length: Math.ceil(dias.length / 7) }, (_, s) => dias.slice(s * 7, s * 7 + 7));
   return (
-    <View style={styles.puntos}>
-      {semanas.map((semana, s) => (
-        <View key={s} style={styles.semana}>
-          {semana.map((activo, j) => {
-            const i = s * 7 + j;
-        const hoy = i === dias.length - 1;
-        const inicio = (i / dias.length) * 0.7;
-        return (
-          <Animated.View
-            key={i}
-            style={[
-              styles.punto,
-              activo ? styles.puntoActivo : styles.puntoVacio,
-              hoy && styles.puntoHoy,
-              {
-                opacity: t.interpolate({ inputRange: [inicio, inicio + 0.3], outputRange: [0, 1], extrapolate: 'clamp' }),
-                transform: [{ scale: t.interpolate({ inputRange: [inicio, inicio + 0.3], outputRange: [0.4, 1], extrapolate: 'clamp' }) }],
-              },
-            ]}
-          />
-            );
-          })}
-        </View>
-      ))}
-    </View>
-  );
-}
-
-/** Barra de un día de la semana (minutos de misiones), crece al entrar. */
-function Barra({ alto, indice, esHoy }: { alto: number; indice: number; esHoy: boolean }) {
-  const reducido = useReducedMotion();
-  const t = useRef(new Animated.Value(reducido ? 1 : 0)).current;
-  useEffect(() => {
-    if (reducido) return;
-    const a = Animated.sequence([Animated.delay(indice * 50), Animated.spring(t, { toValue: 1, friction: 6, tension: 80, useNativeDriver: true })]);
-    a.start();
-    return () => a.stop();
-  }, [indice, reducido, t]);
-  return (
-    <View style={styles.barraPista}>
-      <Animated.View
-        style={[
-          styles.barra,
-          { height: `${Math.max(8, alto * 100)}%`, backgroundColor: esHoy ? palette.lilaOscuro : palette.lila },
-          { transform: [{ scaleY: t }], transformOrigin: 'bottom' },
-        ]}
-      />
+    <View style={styles.dia} accessible={false}>
+      <Animated.View style={[styles.circulo, hecho ? styles.circuloHecho : styles.circuloVacio, hoy && styles.circuloHoy, { transform: [{ scale: salto }] }]}>
+        {hecho && <Icono nombre="check" color={palette.blanco} tamano={14} />}
+      </Animated.View>
+      <Text style={[textNino.mini, { color: hoy ? palette.lilaOscuro : palette.tintaSuave }]} accessibilityLabel={nombre}>
+        {hoy ? 'Hoy' : letra}
+      </Text>
     </View>
   );
 }
@@ -216,28 +192,29 @@ function Barra({ alto, indice, esHoy }: { alto: number; indice: number; esHoy: b
 const styles = StyleSheet.create({
   grilla: { gap: space.sm + 2 },
   fila: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm + 2 },
-  tarjeta: {
-    gap: space.xs + 2,
-    backgroundColor: palette.blanco,
-    borderRadius: 22,
-    padding: space.md + 2,
-    ...sombra,
-    shadowOpacity: 0.06,
-  },
+  tarjeta: { gap: space.xs + 2, borderRadius: 22, borderWidth: 1, padding: space.md + 2 },
   mitad: { flexGrow: 1, flexBasis: 150 },
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: 2 },
-  filaNumero: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.sm },
+  semana: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: space.xs },
+  dia: { alignItems: 'center', gap: 4 },
+  circulo: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  circuloHecho: { backgroundColor: palette.verdeOscuro },
+  circuloVacio: { backgroundColor: palette.blanco, borderWidth: 2, borderColor: palette.esmeraldaBorde },
+  circuloHoy: { borderWidth: 3, borderColor: palette.lilaOscuro },
   numeroConUnidad: { flexDirection: 'row', alignItems: 'baseline', gap: space.xs + 2 },
-  numero: { color: palette.tinta, fontVariant: ['tabular-nums'] },
-  derecha: { marginBottom: 4 },
-  puntos: { gap: 10, marginTop: space.xs },
-  semana: { flexDirection: 'row', justifyContent: 'space-between' },
-  punto: { width: 22, height: 22, borderRadius: 11 },
-  puntoActivo: { backgroundColor: palette.verde },
-  puntoVacio: { backgroundColor: palette.campo },
-  puntoHoy: { borderWidth: 3, borderColor: palette.lilaOscuro },
-  barras: { flexDirection: 'row', alignItems: 'flex-end', gap: 5, height: 40, marginTop: space.xs },
-  barraPista: { flex: 1, height: '100%', justifyContent: 'flex-end' },
-  barra: { width: '100%', borderRadius: 4 },
-  insignias: { flexDirection: 'row', gap: space.xs, minHeight: 34, marginVertical: 2 },
+  numero: { fontVariant: ['tabular-nums'] },
+  // Lo de abajo queda pegado al borde inferior: las dos tarjetas se ven parejas aunque midan distinto.
+  pie: { flex: 1, justifyContent: 'flex-end', marginTop: space.xs },
+  pastilla: {
+    alignSelf: 'flex-start',
+    backgroundColor: palette.blanco,
+    borderWidth: 1,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.sm + 2,
+    paddingVertical: 4,
+  },
+  fichas: { flexDirection: 'row', alignItems: 'center', marginTop: 2 },
+  ficha: { borderRadius: 22, borderWidth: 3, borderColor: palette.ambarFondo },
+  fichaEncima: { marginLeft: -12 },
+  mas: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.blanco },
 });
