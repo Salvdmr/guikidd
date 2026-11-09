@@ -9,6 +9,7 @@ import { anunciar } from '@/lib/anunciar';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { Frecuencia, Mision } from '@/lib/datos';
 import { colors, palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens';
+import { Boton } from '@/components/ui/Boton';
 
 const FRECUENCIAS: Frecuencia[] = ['Una vez', 'Diaria', 'Fin de semana'];
 /** XP según la recompensa (misma regla que al asignar). */
@@ -252,23 +253,22 @@ export function EditorMision({
 
         {/* Mismo par de botones de la app: Cancelar (borde) y Guardar (relleno) */}
         <View style={styles.acciones}>
-          <Pressable
+          <Boton
+            texto="Cancelar"
             onPress={onCerrar}
-            style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
-            accessibilityRole="button"
+            modo="tutor"
+            variante="secundario"
             accessibilityLabel="Cancelar la edición"
-          >
-            <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Cancelar</Text>
-          </Pressable>
-          <Pressable
+            style={styles.botonFlex}
+          />
+          <Boton
+            texto="Guardar"
             onPress={guardar}
-            style={({ pressed }) => [styles.boton, styles.botonRelleno, pressed && { opacity: 0.85 }]}
-            accessibilityRole="button"
+            modo="tutor"
+            icono="check"
             accessibilityLabel="Guardar los cambios"
-          >
-            <Icono nombre="check" color={palette.blanco} tamano={13} />
-            <Text style={[textTutor.etiqueta, { color: palette.blanco }]}>Guardar</Text>
-          </Pressable>
+            style={styles.botonFlex}
+          />
         </View>
       </LinearGradient>
     </Animated.View>
@@ -355,6 +355,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: palette.verdeOscuro,
   },
+  botonFlex: { flexGrow: 1, flexBasis: 'auto' },
   botonBorde: { backgroundColor: palette.blanco },
   botonRelleno: { backgroundColor: palette.verdeOscuro },
 });

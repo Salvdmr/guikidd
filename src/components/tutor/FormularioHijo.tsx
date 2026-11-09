@@ -11,6 +11,7 @@ import { useFamilia } from '@/lib/familia';
 import { anunciar } from '@/lib/anunciar';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens';
+import { Boton } from '@/components/ui/Boton';
 
 const EDADES = [6, 7, 8, 9, 10, 11, 12].map((n) => ({ valor: n, etiqueta: String(n) }));
 
@@ -150,23 +151,22 @@ export function FormularioHijo({
 
         {/* Mismo par de botones de la app: Cancelar (borde) y Agregar (relleno) */}
         <View style={styles.acciones}>
-          <Pressable
+          <Boton
+            texto="Cancelar"
             onPress={onCerrar}
-            style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
-            accessibilityRole="button"
+            modo="tutor"
+            variante="secundario"
             accessibilityLabel="Cancelar"
-          >
-            <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Cancelar</Text>
-          </Pressable>
-          <Pressable
+            style={styles.botonFlex}
+          />
+          <Boton
+            texto="Agregar"
             onPress={agregar}
-            style={({ pressed }) => [styles.boton, styles.botonRelleno, pressed && { opacity: 0.85 }]}
-            accessibilityRole="button"
+            modo="tutor"
+            icono="check"
             accessibilityLabel="Agregar a la familia"
-          >
-            <Icono nombre="check" color={palette.blanco} tamano={13} />
-            <Text style={[textTutor.etiqueta, { color: palette.blanco }]}>Agregar</Text>
-          </Pressable>
+            style={styles.botonFlex}
+          />
         </View>
       </LinearGradient>
     </Animated.View>
@@ -213,6 +213,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: palette.verdeOscuro,
   },
+  botonFlex: { flexGrow: 1, flexBasis: 'auto' },
   botonBorde: { backgroundColor: palette.blanco },
   botonRelleno: { backgroundColor: palette.verdeOscuro },
 });

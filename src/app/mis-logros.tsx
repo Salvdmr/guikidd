@@ -163,7 +163,7 @@ export default function MisLogros() {
                     </View>
                   ) : (
                     <View style={styles.bloqueado}>
-                      <Icono nombre="candado" color={palette.gris} tamano={12} />
+                      <Icono nombre="nuevo" color={palette.gris} tamano={12} />
                       <Text style={[textNino.etiqueta, { color: palette.gris }]}>Desde {n.xpDesde} XP</Text>
                     </View>
                   )}

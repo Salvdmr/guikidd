@@ -21,6 +21,7 @@ import { tocaEn } from '@/lib/recurrencia';
 import { desdeDia, tiempoRelativo } from '@/lib/tiempo';
 import { Evento, Mision, TipoEvento } from '@/lib/datos';
 import { colorCategoria, palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens';
+import { Boton } from '@/components/ui/Boton';
 
 /** Cómo se cuenta cada evento en "Lo que ha pasado". Ícono + texto, no solo color (WCAG 1.4.1). */
 const EVENTO: Partial<Record<TipoEvento, { icono: NombreIcono; texto: (e: Evento) => string; color: string }>> = {
@@ -183,25 +184,24 @@ export default function DetalleMision() {
               : 'Puedes aprobarla aunque no la haya enviado, por ejemplo si la viste hacerla.'}
           </Text>
           <View style={styles.acciones}>
-            <Pressable
+            <Boton
+              texto="Le falta"
               onPress={abrirFalta}
-              style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
-              accessibilityRole="button"
+              modo="tutor"
+              variante="secundario"
+              icono="acuerdo"
               accessibilityLabel={`Le falta para completar ${m.titulo}`}
               accessibilityHint="Eliges qué pasos le faltan y vuelve a su lista"
-            >
-              <Icono nombre="acuerdo" color={palette.verdeOscuro} tamano={13} />
-              <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Le falta</Text>
-            </Pressable>
-            <Pressable
+              style={styles.botonFlex}
+            />
+            <Boton
+              texto="Aprobar"
               onPress={() => aprobar(m)}
-              style={({ pressed }) => [styles.boton, styles.botonRelleno, pressed && { opacity: 0.85 }]}
-              accessibilityRole="button"
+              modo="tutor"
+              icono="check"
               accessibilityLabel={`Aprobar ${m.titulo}. Suma ${m.minutos} minutos y ${m.xp} XP`}
-            >
-              <Icono nombre="check" color={palette.blanco} tamano={13} />
-              <Text style={[textTutor.etiqueta, { color: palette.blanco }]}>Aprobar</Text>
-            </Pressable>
+              style={styles.botonFlex}
+            />
           </View>
           {m.estado === 'enviada' && (
             <Pressable
@@ -271,15 +271,14 @@ export default function DetalleMision() {
             <Icono nombre="basura" color={palette.coralOscuro} tamano={14} />
             <Text style={[textTutor.etiqueta, { color: palette.coralOscuro }]}>Eliminar</Text>
           </Pressable>
-          <Pressable
+          <Boton
+            texto="Editar misión"
             onPress={abrirEditor}
-            style={({ pressed }) => [styles.boton, styles.botonRelleno, pressed && { opacity: 0.85 }]}
-            accessibilityRole="button"
+            modo="tutor"
+            icono="lapiz"
             accessibilityLabel={`Editar ${m.titulo}`}
-          >
-            <Icono nombre="lapiz" color={palette.blanco} tamano={14} />
-            <Text style={[textTutor.etiqueta, { color: palette.blanco }]}>Editar misión</Text>
-          </Pressable>
+            style={styles.botonFlex}
+          />
         </View>
       )}
 
@@ -337,23 +336,21 @@ export default function DetalleMision() {
             })}
           </View>
           <View style={styles.acciones}>
-            <Pressable
+            <Boton
+              texto="Cancelar"
               onPress={() => setFaltaAbierta(false)}
-              style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
-              accessibilityRole="button"
-            >
-              <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Cancelar</Text>
-            </Pressable>
-            <Pressable
+              modo="tutor"
+              variante="secundario"
+              style={styles.botonFlex}
+            />
+            <Boton
+              texto={`Devolver a ${nino.nombre}`}
               onPress={devolver}
-              style={({ pressed }) => [styles.boton, styles.botonRelleno, faltan === 0 && { opacity: 0.5 }, pressed && { opacity: 0.85 }]}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: faltan === 0 }}
+              modo="tutor"
+              icono="acuerdo"
               accessibilityLabel={`Devolver a ${nino.nombre} con ${faltan} pasos por hacer`}
-            >
-              <Icono nombre="acuerdo" color={palette.blanco} tamano={13} />
-              <Text style={[textTutor.etiqueta, { color: palette.blanco }]}>Devolver a {nino.nombre}</Text>
-            </Pressable>
+              style={styles.botonFlex}
+            />
           </View>
         </View>
       </Ventana>
@@ -369,13 +366,13 @@ export default function DetalleMision() {
             sus minutos.
           </Text>
           <View style={styles.acciones}>
-            <Pressable
+            <Boton
+              texto="Cancelar"
               onPress={() => setConfirmarEliminar(false)}
-              style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
-              accessibilityRole="button"
-            >
-              <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Cancelar</Text>
-            </Pressable>
+              modo="tutor"
+              variante="secundario"
+              style={styles.botonFlex}
+            />
             <Pressable
               onPress={() => {
                 setConfirmarEliminar(false);
@@ -464,6 +461,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: palette.verdeOscuro,
   },
+  botonFlex: { flexGrow: 1, flexBasis: 'auto' },
   botonBorde: { backgroundColor: palette.blanco },
   botonRelleno: { backgroundColor: palette.verdeOscuro },
   botonEliminar: { backgroundColor: palette.blanco, borderColor: palette.coralOscuro },

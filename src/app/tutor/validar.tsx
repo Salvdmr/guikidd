@@ -12,6 +12,7 @@ import { ganadoHoy } from '@/lib/estadisticas';
 import { desdeDia } from '@/lib/tiempo';
 
 import { palette, radius, space, textTutor, touch } from '@/theme/tokens';
+import { Boton } from '@/components/ui/Boton';
 
 type Filtro = 'pendientes' | 'aprobadas' | 'todas';
 
@@ -108,32 +109,31 @@ export default function Validar() {
                   </Text>
                   {/* Mismo par de botones que en Misiones: secundario con borde y principal relleno */}
                   <View style={styles.acciones}>
-                    <Pressable
+                    <Boton
+                      texto="Conversado"
                       onPress={() => {
                         enviar({ tipo: 'conversarPendiente', misionId: m.id });
                         aviso('💬', `"${m.titulo}" quedó como conversada en familia.`);
                       }}
-                      style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
-                      accessibilityRole="button"
+                      modo="tutor"
+                      variante="secundario"
+                      icono="acuerdo"
                       accessibilityLabel={`Marcar ${m.titulo} de ${nino.nombre} como conversada`}
                       accessibilityHint="Se quita la marca y la misión sigue igual"
-                    >
-                      <Icono nombre="acuerdo" color={palette.coralOscuro} tamano={13} />
-                      <Text style={[textTutor.etiqueta, { color: palette.coralOscuro }]}>Conversado</Text>
-                    </Pressable>
-                    <Pressable
+                      style={styles.botonFlex}
+                    />
+                    <Boton
+                      texto="Reprogramar"
                       onPress={() => {
                         enviar({ tipo: 'reprogramarPendiente', misionId: m.id });
                         aviso('🔁', `"${m.titulo}" empieza de nuevo hoy para ${nino.nombre}.`);
                       }}
-                      style={({ pressed }) => [styles.boton, styles.botonRelleno, pressed && { opacity: 0.85 }]}
-                      accessibilityRole="button"
+                      modo="tutor"
+                      icono="cambiar"
                       accessibilityLabel={`Reprogramar ${m.titulo} de ${nino.nombre} para hoy`}
                       accessibilityHint="Empieza de nuevo hoy con los pasos en cero"
-                    >
-                      <Icono nombre="cambiar" color={palette.blanco} tamano={13} />
-                      <Text style={[textTutor.etiqueta, { color: palette.blanco }]}>Reprogramar</Text>
-                    </Pressable>
+                      style={styles.botonFlex}
+                    />
                   </View>
                 </View>
               );
@@ -224,6 +224,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: palette.coralOscuro,
   },
+  botonFlex: { flexGrow: 1, flexBasis: 'auto' },
   botonBorde: { backgroundColor: palette.blanco },
   botonRelleno: { backgroundColor: palette.coralOscuro },
 });

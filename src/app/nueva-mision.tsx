@@ -26,6 +26,7 @@ import { Actividad, recomendadasPara } from '@/lib/actividades';
 import { actividadDesdeWeb, tomarPendiente, webDisponible } from '@/lib/enlaceWeb';
 import { Categoria, Frecuencia, PLANTILLAS } from '@/lib/datos';
 import { colorCategoria, colors, palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens';
+import { Boton } from '@/components/ui/Boton';
 
 const FRECUENCIAS: Frecuencia[] = ['Una vez', 'Diaria', 'Fin de semana'];
 /** Ícono de la misión según su categoría (si no viene de una plantilla). */
@@ -606,25 +607,24 @@ export default function NuevaMision() {
               en su lista.
             </Text>
             <View style={styles.acciones}>
-              <Pressable
+              <Boton
+                texto="Ver misiones"
                 onPress={() => {
                   setAsignada(null);
                   verMisiones();
                 }}
-                style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
-                accessibilityRole="button"
-              >
-                <Icono nombre="casa" color={palette.verdeOscuro} tamano={14} />
-                <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Ver misiones</Text>
-              </Pressable>
-              <Pressable
+                modo="tutor"
+                variante="secundario"
+                icono="casa"
+                style={styles.botonFlex}
+              />
+              <Boton
+                texto="Crear otra"
                 onPress={otra}
-                style={({ pressed }) => [styles.boton, styles.botonRelleno, pressed && { opacity: 0.85 }]}
-                accessibilityRole="button"
-              >
-                <Icono nombre="mas" color={palette.blanco} tamano={14} />
-                <Text style={[textTutor.etiqueta, { color: palette.blanco }]}>Crear otra</Text>
-              </Pressable>
+                modo="tutor"
+                icono="mas"
+                style={styles.botonFlex}
+              />
             </View>
           </View>
         )}
@@ -873,6 +873,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: palette.verdeOscuro,
   },
+  botonFlex: { flexGrow: 1, flexBasis: 'auto' },
   botonBorde: { backgroundColor: palette.blanco },
   botonRelleno: { backgroundColor: palette.verdeOscuro },
 });

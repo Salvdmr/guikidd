@@ -49,6 +49,9 @@ export const palette = {
   // Degradados (tarjetas destacadas). El texto blanco se mide contra el color más claro.
   lilaHeroInicio: '#6D63D6', // blanco 4.8:1
   lilaHeroFin: '#5248B5',
+  // Sombras sólidas de los botones del niño (se hunden al presionar)
+  lilaProfundo: '#3F3889',
+  lilaBase: '#C9C4F2',
   verdeHeroFin: '#0E5C43',
   ninoTarjeta: ['#EDE9FE', '#E5E0FF', '#DDD6FE'] as const,
   ninoTarjetaBorde: '#C4B5FD',

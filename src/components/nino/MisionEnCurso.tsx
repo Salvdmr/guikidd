@@ -9,6 +9,7 @@ import { leerEnVoz } from '@/lib/audioguia';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { Mision } from '@/lib/datos';
 import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
+import { Boton } from '@/components/ui/Boton';
 
 type Props = { mision: Mision; onAbrir: () => void };
 
@@ -183,24 +184,22 @@ export function MisionEnCurso({ mision: m, onAbrir }: Props) {
 
         {/* Acciones: escuchar (borde) y continuar (relleno), mismo tamaño */}
         <View style={styles.acciones}>
-          <Pressable
+          <Boton
+            texto="Escuchar"
             onPress={() => leerEnVoz(m.audio)}
-            style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
-            accessibilityRole="button"
+            variante="contorno"
+            icono="parlante"
             accessibilityLabel={`Escuchar la misión ${m.titulo}`}
-          >
-            <Icono nombre="parlante" color={palette.blanco} tamano={16} />
-            <Text style={[textNino.boton, { color: palette.blanco }]}>Escuchar</Text>
-          </Pressable>
-          <Pressable
+            style={styles.botonFlex}
+          />
+          <Boton
+            texto={textoBoton}
             onPress={onAbrir}
-            style={({ pressed }) => [styles.boton, styles.botonRelleno, pressed && { opacity: 0.9 }]}
-            accessibilityRole="button"
+            variante="blanco"
+            icono="play"
             accessibilityLabel={`${textoBoton} la misión ${m.titulo}`}
-          >
-            <Icono nombre="play" color={palette.lilaOscuro} tamano={15} />
-            <Text style={[textNino.boton, { color: palette.lilaOscuro }]}>{textoBoton}</Text>
-          </Pressable>
+            style={styles.botonFlex}
+          />
         </View>
       </LinearGradient>
     </Animated.View>
@@ -308,18 +307,5 @@ const styles = StyleSheet.create({
   puntoPendiente: { backgroundColor: 'transparent', borderColor: palette.blanco },
   numeroPaso: { ...textNino.mini, color: palette.blanco },
   acciones: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  boton: {
-    flexGrow: 1,
-    flexBasis: 'auto',
-    minHeight: touch.min + 4,
-    borderRadius: radius.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: space.sm,
-    paddingHorizontal: space.lg,
-    borderWidth: 2,
-  },
-  botonBorde: { borderColor: palette.blanco, backgroundColor: 'transparent' },
-  botonRelleno: { borderColor: palette.blanco, backgroundColor: palette.blanco },
+  botonFlex: { flexGrow: 1, flexBasis: 'auto' },
 });

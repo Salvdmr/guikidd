@@ -8,6 +8,7 @@ import { ACTIVIDADES } from '@/lib/actividades';
 import { tiempoRelativo } from '@/lib/tiempo';
 import { PropuestaMision } from '@/lib/datos';
 import { colorCategoria, palette, radius, space, textTutor, touch } from '@/theme/tokens';
+import { Boton } from '@/components/ui/Boton';
 
 /**
  * Ideas de misión que propusieron los niños, arriba en el Inicio del tutor.
@@ -53,38 +54,37 @@ export function PropuestasTutor() {
               </View>
             </View>
             <View style={styles.acciones}>
-              <Pressable
+              <Boton
+                texto="Otro día"
                 onPress={() => {
                   enviar({ tipo: 'responderPropuesta', propuestaId: p.id, estado: 'guardada' });
                   aviso('🤝', `Guardaste la idea de ${nino.nombre} para otro día.`);
                 }}
-                style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
-                accessibilityRole="button"
+                modo="tutor"
+                variante="secundario"
                 accessibilityLabel={`Guardar para otro día la idea de ${nino.nombre}: ${p.titulo}`}
-              >
-                <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Otro día</Text>
-              </Pressable>
-              <Pressable
+                style={styles.botonFlex}
+              />
+              <Boton
+                texto="Ajustar"
                 onPress={() => ajustar(p)}
-                style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
-                accessibilityRole="button"
+                modo="tutor"
+                variante="secundario"
+                icono="lapiz"
                 accessibilityLabel={`Ajustar la idea de ${nino.nombre} antes de asignarla`}
-              >
-                <Icono nombre="lapiz" color={palette.verdeOscuro} tamano={13} />
-                <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Ajustar</Text>
-              </Pressable>
-              <Pressable
+                style={styles.botonFlex}
+              />
+              <Boton
+                texto="Aceptar"
                 onPress={() => {
                   enviar({ tipo: 'aceptarPropuesta', propuestaId: p.id });
                   aviso('✅', `"${p.titulo}" ya es una misión de ${nino.nombre}.`);
                 }}
-                style={({ pressed }) => [styles.boton, styles.botonRelleno, pressed && { opacity: 0.85 }]}
-                accessibilityRole="button"
+                modo="tutor"
+                icono="check"
                 accessibilityLabel={`Aceptar la idea de ${nino.nombre}: ${p.titulo}`}
-              >
-                <Icono nombre="check" color={palette.blanco} tamano={13} />
-                <Text style={[textTutor.etiqueta, { color: palette.blanco }]}>Aceptar</Text>
-              </Pressable>
+                style={styles.botonFlex}
+              />
             </View>
           </View>
         );
@@ -110,6 +110,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: palette.verdeOscuro,
   },
+  botonFlex: { flexGrow: 1, flexBasis: 'auto' },
   botonBorde: { backgroundColor: palette.blanco },
   botonRelleno: { backgroundColor: palette.verdeOscuro },
 });

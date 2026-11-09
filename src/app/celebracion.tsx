@@ -11,6 +11,7 @@ import { useFamilia } from '@/lib/familia';
 import { anunciar } from '@/lib/anunciar';
 
 import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
+import { Boton } from '@/components/ui/Boton';
 
 /**
  * Pantalla 5 — Celebración: el niño recibe su premio cuando el tutor aprueba la misión.
@@ -146,23 +147,20 @@ export default function Celebracion() {
 
           {/* Mismo par de botones que en toda la app */}
           <View style={styles.acciones}>
-            <Pressable
+            <Boton
+              texto="Misiones"
               onPress={() => router.navigate('/nino')}
-              style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
-              accessibilityRole="button"
-            >
-              <Icono nombre="misiones" color={palette.lilaOscuro} tamano={15} />
-              <Text style={[textNino.boton, { color: palette.lilaOscuro }]}>Misiones</Text>
-            </Pressable>
-            <Pressable
+              variante="secundario"
+              icono="misiones"
+              style={styles.botonFlex}
+            />
+            <Boton
+              texto="Mis premios"
               onPress={() => router.navigate('/nino/premios')}
-              style={({ pressed }) => [styles.boton, styles.botonRelleno, pressed && { opacity: 0.85 }]}
-              accessibilityRole="button"
+              icono="trofeo"
               accessibilityLabel="Ver mis premios"
-            >
-              <Icono nombre="trofeo" color={palette.blanco} tamano={15} />
-              <Text style={[textNino.boton, { color: palette.blanco }]}>Mis premios</Text>
-            </Pressable>
+              style={styles.botonFlex}
+            />
           </View>
             </>
           )}
@@ -278,6 +276,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: palette.lilaOscuro,
   },
+  botonFlex: { flexGrow: 1, flexBasis: 'auto' },
   botonBorde: { backgroundColor: palette.blanco },
   botonRelleno: { backgroundColor: palette.lilaOscuro },
 });

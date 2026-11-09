@@ -162,7 +162,7 @@ export default function Perfil() {
                 </TextoConCheck>
               ) : (
                 <View style={styles.avance}>
-                  <Icono nombre="candado" color={palette.gris} tamano={11} />
+                  <Icono nombre="nuevo" color={palette.gris} tamano={11} />
                   <Text style={[textNino.mini, { color: palette.gris }]}>{i.avance}</Text>
                 </View>
               )}

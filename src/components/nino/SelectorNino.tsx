@@ -117,7 +117,7 @@ function SelectorNino({ visible, onCerrar }: { visible: boolean; onCerrar: () =>
         accessibilityHint="Pide el PIN"
       >
         <View style={styles.tutorIcono}>
-          <Icono nombre="candado" color={palette.blanco} tamano={13} />
+          <Icono nombre="perfil" color={palette.blanco} tamano={14} />
         </View>
         <Text style={[textNino.etiqueta, { color: palette.verdeOscuro }]}>Modo Tutor</Text>
       </Pressable>

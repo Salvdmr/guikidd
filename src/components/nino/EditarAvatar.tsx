@@ -10,6 +10,7 @@ import { PIN_EJEMPLO, verificarPin } from '@/lib/pin';
 import { AJUSTE_INICIAL, borrarFoto, elegirFotoGaleria, limiteMovimiento, uriFoto, ZOOM_MAX } from '@/lib/fotoNino';
 import { AVATARES, FotoNino } from '@/lib/datos';
 import { palette, radius, space, textNino, touch } from '@/theme/tokens';
+import { Boton } from '@/components/ui/Boton';
 
 type Paso = 'menu' | 'pin' | 'personajes' | 'confirmar' | 'editar';
 
@@ -144,24 +145,21 @@ export function EditarAvatar({ visible, onCerrar }: { visible: boolean; onCerrar
             Tu foto se borrará. Para tener otra, {tutor.nombre} escribe su PIN.
           </Text>
           <View style={styles.acciones}>
-            <Pressable
+            <Boton
+              texto="Seguir con mi foto"
               onPress={() => setPaso('menu')}
-              style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
-              accessibilityRole="button"
+              variante="secundario"
+              icono="foto"
               accessibilityLabel="Seguir con mi foto"
-            >
-              <Icono nombre="foto" color={palette.lilaOscuro} tamano={15} />
-              <Text style={[textNino.boton, { color: palette.lilaOscuro }]}>Seguir con mi foto</Text>
-            </Pressable>
-            <Pressable
+              style={styles.botonFlex}
+            />
+            <Boton
+              texto="Usar personaje"
               onPress={() => elegirPersonaje(personaje)}
-              style={({ pressed }) => [styles.boton, styles.botonRelleno, pressed && { opacity: 0.85 }]}
-              accessibilityRole="button"
+              icono="check"
               accessibilityLabel="Usar este personaje y borrar mi foto"
-            >
-              <Icono nombre="check" color={palette.blanco} tamano={15} />
-              <Text style={[textNino.boton, { color: palette.blanco }]}>Usar personaje</Text>
-            </Pressable>
+              style={styles.botonFlex}
+            />
           </View>
         </View>
       )}
@@ -423,15 +421,14 @@ export function EditorFoto({
       </View>
 
       <View style={styles.acciones}>
-        <Pressable
+        <Boton
+          texto="Deshacer"
           onPress={() => onCambiar(AJUSTE_INICIAL)}
-          style={({ pressed }) => [styles.boton, styles.botonBorde, { borderColor: c.fuerte }, pressed && { opacity: 0.85 }]}
-          accessibilityRole="button"
+          variante="secundario"
+          icono="deshacer"
           accessibilityLabel="Deshacer los cambios de la foto"
-        >
-          <Icono nombre="deshacer" color={c.fuerte} tamano={15} />
-          <Text style={[textNino.boton, { color: c.fuerte }]}>Deshacer</Text>
-        </Pressable>
+          style={styles.botonFlex}
+        />
         <Pressable
           onPress={onGuardar}
           style={({ pressed }) => [styles.boton, { backgroundColor: c.fuerte, borderColor: c.fuerte }, pressed && { opacity: 0.85 }]}
@@ -576,6 +573,7 @@ const styles = StyleSheet.create({
     borderColor: palette.lilaOscuro,
     paddingHorizontal: space.md,
   },
+  botonFlex: { flexGrow: 1, flexBasis: 'auto' },
   botonBorde: { backgroundColor: palette.blanco },
   botonRelleno: { backgroundColor: palette.lilaOscuro },
 });

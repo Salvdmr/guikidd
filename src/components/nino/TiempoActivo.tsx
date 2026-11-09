@@ -6,6 +6,7 @@ import { EXTRA_MINUTOS, useControlesTiempo } from '@/components/nino/useControle
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { enPalabras, formatoReloj } from '@/lib/tiempoLibre';
 import { palette, radius, space, textNino, touch } from '@/theme/tokens';
+import { Boton } from '@/components/ui/Boton';
 
 /**
  * Tarjeta "Tiempo libre" con su reloj y un menú desplegable: Pausar o Seguir, 5 min más y Terminar.
@@ -118,34 +119,22 @@ export function TiempoActivo() {
           ]}
         >
           <View style={styles.acciones}>
-            <Pressable
+            <Boton
+              texto={`${c.enPausa ? 'Seguir' : 'Pausar'}`}
               onPress={c.alternarPausa}
-              style={({ pressed }) => [styles.boton, styles.botonRelleno, pressed && { opacity: 0.85 }]}
-              accessibilityRole="button"
               accessibilityLabel={c.enPausa ? 'Seguir mi tiempo' : 'Pausar mi tiempo'}
-            >
-              <Icono nombre={c.enPausa ? 'play' : 'pausa'} color={palette.blanco} tamano={16} />
-              <Text style={[textNino.boton, { color: palette.blanco }]}>{c.enPausa ? 'Seguir' : 'Pausar'}</Text>
-            </Pressable>
-            <Pressable
+              style={styles.botonFlex}
+            />
+            <Boton
+              texto={`${EXTRA_MINUTOS} min más`}
               onPress={c.sumarTiempo}
+              variante="secundario"
+              icono="mas"
               disabled={!c.puedeSumar}
-              style={({ pressed }) => [
-                styles.boton,
-                styles.botonBorde,
-                !c.puedeSumar && { borderColor: palette.bordeControl },
-                pressed && { opacity: 0.85 },
-              ]}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !c.puedeSumar }}
               accessibilityLabel={`Sumar ${EXTRA_MINUTOS} minutos de mi banco`}
               accessibilityHint={`Tienes ${c.banco} minutos en tu banco`}
-            >
-              <Icono nombre="mas" color={c.puedeSumar ? palette.lilaOscuro : palette.gris} tamano={16} />
-              <Text style={[textNino.boton, { color: c.puedeSumar ? palette.lilaOscuro : palette.gris }]}>
-                {EXTRA_MINUTOS} min más
-              </Text>
-            </Pressable>
+              style={styles.botonFlex}
+            />
           </View>
           <Text style={[textNino.cuerpo, styles.centro, { color: palette.gris }]}>
             {c.puedeSumar
@@ -227,6 +216,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: palette.lilaOscuro,
   },
+  botonFlex: { flexGrow: 1, flexBasis: 'auto' },
   botonRelleno: { backgroundColor: palette.lilaOscuro },
   botonBorde: { backgroundColor: palette.blanco },
   enlace: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, minHeight: touch.min },

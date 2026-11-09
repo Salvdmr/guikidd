@@ -20,6 +20,7 @@ import { ganadoHoy } from '@/lib/estadisticas';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 
 import { palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens';
+import { Boton } from '@/components/ui/Boton';
 
 /** Pantalla 7 — Inicio del tutor: resumen del día y aprobación con un toque. */
 export default function InicioTutor() {
@@ -202,13 +203,13 @@ export default function InicioTutor() {
             misiones asignadas, tus hijos y tu PIN (vuelve a ser 1234). No se puede deshacer.
           </Text>
           <View style={styles.confirmarAcciones}>
-            <Pressable
+            <Boton
+              texto="Cancelar"
               onPress={() => setConfirmarRestablecer(false)}
-              style={({ pressed }) => [styles.botonPar, styles.botonBorde, pressed && { opacity: 0.85 }]}
-              accessibilityRole="button"
-            >
-              <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Cancelar</Text>
-            </Pressable>
+              modo="tutor"
+              variante="secundario"
+              style={[styles.botonPar]}
+            />
             <Pressable
               onPress={() => {
                 // Las fotos de los niños no se quedan en el teléfono al volver a los datos de ejemplo.

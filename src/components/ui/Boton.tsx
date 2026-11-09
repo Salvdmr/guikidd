@@ -1,0 +1,189 @@
+import { useEffect, useRef } from 'react';
+import { ActivityIndicator, Animated, Easing, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { Icono, NombreIcono } from '@/components/ui/Icono';
+import { useReducedMotion } from '@/lib/useReducedMotion';
+import { vibrarExito, vibrarLigero } from '@/lib/hapticos';
+import { palette, radius, space, textNino, textTutor, touch } from '@/theme/tokens';
+
+/** "blanco" y "contorno" son para botones sobre tarjetas de color (por ejemplo, la misión en curso). */
+export type VarianteBoton = 'primario' | 'secundario' | 'texto' | 'suave' | 'premio' | 'blanco' | 'contorno';
+
+type Colores = { fondo: string; texto: string; borde?: string; base?: string };
+
+/**
+ * Colores por modo y variante. "base" es la sombra sólida de abajo (botón físico del modo niño).
+ * Todos los textos cumplen 4.5:1 sobre su fondo.
+ */
+const COLORES: Record<'nino' | 'tutor', Record<VarianteBoton, Colores>> = {
+  nino: {
+    primario: { fondo: palette.lilaOscuro, texto: palette.blanco, base: palette.lilaProfundo },
+    secundario: { fondo: palette.blanco, texto: palette.lilaOscuro, borde: palette.lilaOscuro, base: palette.lilaBase },
+    texto: { fondo: 'transparent', texto: palette.lilaOscuro },
+    suave: { fondo: palette.coralClaro, texto: palette.coralOscuro, borde: palette.coralBorde, base: palette.coralBorde },
+    premio: { fondo: palette.ambar, texto: palette.ambarProfundo, base: palette.ambarMedio },
+    blanco: { fondo: palette.blanco, texto: palette.lilaOscuro, base: palette.lilaProfundo },
+    contorno: { fondo: 'transparent', texto: palette.blanco, borde: palette.blanco },
+  },
+  tutor: {
+    primario: { fondo: palette.verdeOscuro, texto: palette.blanco },
+    secundario: { fondo: palette.blanco, texto: palette.verdeOscuro, borde: palette.verdeOscuro },
+    texto: { fondo: 'transparent', texto: palette.verdeOscuro },
+    suave: { fondo: palette.coralClaro, texto: palette.coralOscuro, borde: palette.coralBorde },
+    premio: { fondo: palette.ambar, texto: palette.ambarProfundo },
+    blanco: { fondo: palette.blanco, texto: palette.verdeOscuro },
+    contorno: { fondo: 'transparent', texto: palette.blanco, borde: palette.blanco },
+  },
+};
+
+const DESHABILITADO: Colores = { fondo: palette.campo, texto: palette.gris };
+/** Cuánto se hunde el botón del niño al presionarlo (alto de su sombra sólida). */
+const HUNDIR = 4;
+
+type Props = {
+  texto: string;
+  onPress: () => void;
+  /** Niño: grande (56 pt), Nunito y sombra que se hunde. Tutor: 48 pt, DM Sans y sobrio. */
+  modo?: 'nino' | 'tutor';
+  variante?: VarianteBoton;
+  icono?: NombreIcono;
+  disabled?: boolean;
+  /** Muestra una ruedita y no se puede presionar. */
+  cargando?: boolean;
+  /** Muestra un check que aparece con un pequeño salto (y vibra de éxito). */
+  completado?: boolean;
+  /** Ocupa todo el ancho disponible. */
+  ancho?: boolean;
+  /** Vibración al presionar ("exito" para acciones que terminan algo). */
+  vibracion?: 'ligera' | 'exito';
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
+  style?: StyleProp<ViewStyle>;
+};
+
+/**
+ * Botón único de la app (Fase 1 de pulido).
+ * Al presionar: se achica a 0.95 con un resorte, vibra suave y, en el modo niño, se hunde sobre su sombra.
+ * Con "Reducir movimiento" no se achica ni rebota: solo cambia de inmediato.
+ */
+export function Boton({
+  texto,
+  onPress,
+  modo = 'nino',
+  variante = 'primario',
+  icono,
+  disabled = false,
+  cargando = false,
+  completado = false,
+  ancho = false,
+  vibracion = 'ligera',
+  accessibilityLabel,
+  accessibilityHint,
+  style,
+}: Props) {
+  const reducido = useReducedMotion();
+  const esNino = modo === 'nino';
+  const inactivo = disabled || cargando;
+  const c = disabled ? DESHABILITADO : COLORES[modo][variante];
+  const conBase = esNino && !!c.base && !disabled;
+  // En el modo niño todos (menos el de texto) reservan el alto de la sombra: así quedan parejos en una fila.
+  const reserva = esNino && variante !== 'texto';
+
+  const escala = useRef(new Animated.Value(1)).current;
+  const hundido = useRef(new Animated.Value(0)).current;
+  const check = useRef(new Animated.Value(completado ? 1 : 0)).current;
+
+  // El check aparece con un salto corto la primera vez que se completa.
+  const antes = useRef(completado);
+  useEffect(() => {
+    if (completado && !antes.current) {
+      vibrarExito();
+      if (reducido) check.setValue(1);
+      else {
+        check.setValue(0);
+        Animated.spring(check, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }).start();
+      }
+    }
+    if (!completado) check.setValue(0);
+    antes.current = completado;
+  }, [completado, reducido, check]);
+
+  const presionar = (abajo: boolean) => {
+    if (reducido) {
+      hundido.setValue(abajo ? 1 : 0);
+      return;
+    }
+    Animated.parallel([
+      esNino
+        ? Animated.spring(escala, { toValue: abajo ? 0.95 : 1, friction: 5, tension: 260, useNativeDriver: true })
+        : Animated.timing(escala, { toValue: abajo ? 0.97 : 1, duration: 150, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      Animated.timing(hundido, { toValue: abajo ? 1 : 0, duration: abajo ? 80 : 150, useNativeDriver: true }),
+    ]).start();
+  };
+
+  const estiloTexto = esNino ? textNino.boton : { ...textTutor.etiqueta, fontSize: 17, lineHeight: 22 };
+  const alto = esNino ? 56 : touch.min;
+  const forma = esNino ? 18 : radius.md;
+
+  return (
+    <Pressable
+      onPress={() => {
+        if (vibracion === 'exito') vibrarExito();
+        onPress();
+      }}
+      onPressIn={() => {
+        if (vibracion === 'ligera') vibrarLigero();
+        presionar(true);
+      }}
+      onPressOut={() => presionar(false)}
+      disabled={inactivo}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? texto}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled: inactivo, busy: cargando }}
+      style={[ancho && styles.ancho, style]}
+    >
+      <Animated.View style={{ transform: [{ scale: escala }], paddingBottom: reserva ? HUNDIR : 0 }}>
+        {conBase && <View style={[styles.base, { top: HUNDIR, borderRadius: forma, backgroundColor: c.base }]} />}
+        <Animated.View
+          style={[
+            styles.cara,
+            {
+              minHeight: alto,
+              borderRadius: forma,
+              backgroundColor: c.fondo,
+              borderColor: c.borde ?? 'transparent',
+              borderWidth: c.borde ? 2 : 0,
+              paddingHorizontal: variante === 'texto' ? space.sm : space.lg,
+            },
+            conBase && { transform: [{ translateY: hundido.interpolate({ inputRange: [0, 1], outputRange: [0, HUNDIR] }) }] },
+            !esNino && { opacity: hundido.interpolate({ inputRange: [0, 1], outputRange: [1, 0.85] }) },
+          ]}
+        >
+          {cargando ? (
+            <ActivityIndicator color={c.texto} />
+          ) : completado ? (
+            <Animated.View style={{ transform: [{ scale: check }] }}>
+              <Icono nombre="checkCirculo" color={c.texto} tamano={esNino ? 20 : 17} />
+            </Animated.View>
+          ) : (
+            icono && <Icono nombre={icono} color={c.texto} tamano={esNino ? 18 : 16} />
+          )}
+          <Text style={[estiloTexto, styles.texto, { color: c.texto }]}>{texto}</Text>
+        </Animated.View>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  ancho: { alignSelf: 'stretch' },
+  base: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  cara: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+    paddingVertical: space.sm,
+  },
+  texto: { textAlign: 'center', flexShrink: 1 },
+});

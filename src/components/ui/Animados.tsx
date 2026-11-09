@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useRef } from 'react';
+import { Icono } from '@/components/ui/Icono';
 import { Animated, Easing, StyleProp, ViewStyle } from 'react-native';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 
@@ -73,5 +74,39 @@ export function Onda({ style }: { style?: StyleProp<ViewStyle> }) {
         },
       ]}
     />
+  );
+}
+
+/**
+ * Reloj de arena que se da vuelta con calma: "tu misión está esperando", no "te castigamos".
+ * Gira 3 veces (cada 2 s) y se queda quieto, para no distraer (WCAG 2.2.2). Quieto con "Reducir movimiento".
+ */
+export function RelojArena({ color, tamano }: { color: string; tamano: number }) {
+  const reducido = useReducedMotion();
+  const giro = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (reducido) {
+      giro.setValue(0);
+      return;
+    }
+    giro.setValue(0);
+    const vuelta = (hasta: number) =>
+      Animated.sequence([
+        Animated.delay(1400),
+        Animated.timing(giro, { toValue: hasta, duration: 600, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
+      ]);
+    const a = Animated.sequence([vuelta(1), vuelta(2), vuelta(3)]);
+    a.start();
+    return () => a.stop();
+  }, [reducido, giro]);
+
+  return (
+    <Animated.View
+      accessible={false}
+      style={{ transform: [{ rotate: giro.interpolate({ inputRange: [0, 3], outputRange: ['0deg', '540deg'] }) }] }}
+    >
+      <Icono nombre="espera" color={color} tamano={tamano} />
+    </Animated.View>
   );
 }

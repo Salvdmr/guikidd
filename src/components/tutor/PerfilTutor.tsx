@@ -11,6 +11,7 @@ import { useFamilia } from '@/lib/familia';
 import { AJUSTE_INICIAL, borrarFoto, elegirFotoGaleria } from '@/lib/fotoNino';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens';
+import { Boton } from '@/components/ui/Boton';
 
 const TAMANO = 64;
 
@@ -176,21 +177,20 @@ function EditarFotoTutor({ visible, onCerrar }: { visible: boolean; onCerrar: ()
             Se borrará de la app y verás tu inicial. La foto de tu galería no cambia.
           </Text>
           <View style={styles.acciones}>
-            <Pressable
+            <Boton
+              texto="Conservar"
               onPress={() => setPaso('menu')}
-              style={({ pressed }) => [styles.boton, styles.botonBorde, pressed && { opacity: 0.85 }]}
-              accessibilityRole="button"
-            >
-              <Text style={[textTutor.boton, { color: palette.verdeOscuro }]}>Conservar</Text>
-            </Pressable>
-            <Pressable
+              modo="tutor"
+              variante="secundario"
+              style={styles.botonFlex}
+            />
+            <Boton
+              texto="Quitar"
               onPress={quitar}
-              style={({ pressed }) => [styles.boton, styles.botonRelleno, pressed && { opacity: 0.85 }]}
-              accessibilityRole="button"
+              modo="tutor"
               accessibilityLabel="Sí, quitar mi foto"
-            >
-              <Text style={[textTutor.boton, { color: palette.blanco }]}>Quitar</Text>
-            </Pressable>
+              style={styles.botonFlex}
+            />
           </View>
         </View>
       )}
@@ -275,6 +275,7 @@ const styles = StyleSheet.create({
     borderColor: palette.verdeOscuro,
     paddingHorizontal: space.md,
   },
+  botonFlex: { flexGrow: 1, flexBasis: 'auto' },
   botonBorde: { backgroundColor: palette.blanco },
   botonRelleno: { backgroundColor: palette.verdeOscuro },
 });

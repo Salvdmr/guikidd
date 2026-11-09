@@ -14,6 +14,8 @@ import { detenerVoz, leerEnVoz } from '@/lib/audioguia';
 import { anunciar } from '@/lib/anunciar';
 import {EstadoMision, Mision } from '@/lib/datos';
 import { colorCategoria, palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
+import { Boton } from '@/components/ui/Boton';
+import { RelojArena } from '@/components/ui/Animados';
 
 /** Estado de la misión: ícono + texto corto (no solo color, WCAG 1.4.1). Mismos textos que las tarjetas. */
 const ESTADOS: Record<EstadoMision, { icono: NombreIcono; texto: string; fondo: string; color: string }> = {
@@ -95,15 +97,14 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
           <Pastilla tipo="xp" texto={`+${m.xp} XP`} />
           <Pastilla tipo="minutos" texto={`+${m.minutos} min`} />
         </View>
-        <Pressable
+        <Boton
+          texto="Escuchar instrucciones"
           onPress={() => leerEnVoz(m.audio)}
-          style={({ pressed }) => [styles.boton, styles.botonBorde, styles.botonAncho, pressed && { opacity: 0.85 }]}
-          accessibilityRole="button"
+          variante="secundario"
+          icono="parlante"
+          ancho
           accessibilityLabel="Escuchar las instrucciones por voz"
-        >
-          <Icono nombre="parlante" color={palette.lilaOscuro} tamano={16} />
-          <Text style={[textNino.boton, { color: palette.lilaOscuro }]}>Escuchar instrucciones</Text>
-        </Pressable>
+        />
       </LinearGradient>
 
       {/* Pasos con el mismo código visual que la tarjeta "En curso": ✓ hecho · número actual · número pendiente */}
@@ -178,7 +179,7 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
       {enviada ? (
         <View style={[styles.aviso, { backgroundColor: palette.ambarFondo, borderColor: palette.ambarSuave }]}>
           <View style={styles.avisoCabecera}>
-            <Icono nombre="espera" color={palette.ambarOscuro} tamano={18} />
+            <RelojArena color={palette.ambarOscuro} tamano={20} />
             <Text style={[textNino.h3, { color: palette.ambarProfundo }]}>Esperando a {tutor.nombre}</Text>
           </View>
           <Text style={[textNino.cuerpo, { color: palette.tintaSuave }]}>Cuando {tutor.nombre} la apruebe, abrirás tu premio:</Text>
@@ -187,16 +188,15 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
             <Pastilla tipo="minutos" texto={`+${m.minutos} min`} />
           </View>
           {/* Deshacer: solo mientras el tutor no la haya revisado */}
-          <Pressable
+          <Boton
+            texto="Deshacer envío"
             onPress={deshacer}
-            style={({ pressed }) => [styles.boton, styles.botonBorde, styles.botonAncho, pressed && { opacity: 0.85 }]}
-            accessibilityRole="button"
+            variante="secundario"
+            icono="deshacer"
+            ancho
             accessibilityLabel="Deshacer envío"
             accessibilityHint={`La misión vuelve a tu lista para que sigas. Solo antes de que ${tutor.nombre} la revise.`}
-          >
-            <Icono nombre="deshacer" color={palette.lilaOscuro} tamano={16} />
-            <Text style={[textNino.boton, { color: palette.lilaOscuro }]}>Deshacer envío</Text>
-          </Pressable>
+          />
         </View>
       ) : aprobada ? (
         <View style={[styles.aviso, { backgroundColor: palette.esmeraldaFondo, borderColor: palette.esmeraldaBorde }]}>
@@ -211,16 +211,14 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
           </View>
         </View>
       ) : (
-        <Pressable
+        <Boton
+          texto="Marcar como listo"
           onPress={marcarListo}
-          style={({ pressed }) => [styles.boton, styles.botonRelleno, styles.botonAncho, styles.botonGrande, pressed && { opacity: 0.85 }]}
-          accessibilityRole="button"
+          icono="checkCirculo"
+          ancho
           accessibilityLabel="Marcar como listo"
           accessibilityHint={`Envía la misión a ${tutor.nombre} para que la revise`}
-        >
-          <Icono nombre="checkCirculo" color={palette.blanco} tamano={18} />
-          <Text style={[textNino.boton, { color: palette.blanco }]}>Marcar como listo</Text>
-        </Pressable>
+        />
       )}
 
       <VentanaEnviada
@@ -280,15 +278,13 @@ function VentanaEnviada({
 
         {/* Mismo par de botones que en toda la app: secundario con borde, principal relleno */}
         <View style={styles.acciones}>
-          <Pressable
+          <Boton
+            texto="Elegir otra aventura"
             onPress={onVolver}
-            style={({ pressed }) => [styles.boton, styles.botonRelleno, pressed && { opacity: 0.85 }]}
-            accessibilityRole="button"
+            icono="misiones"
             accessibilityLabel="Volver a mis misiones"
-          >
-            <Icono nombre="misiones" color={palette.blanco} tamano={15} />
-            <Text style={[textNino.boton, { color: palette.blanco }]}>Elegir otra aventura</Text>
-          </Pressable>
+            style={styles.botonFlex}
+          />
         </View>
 
         {/* Por si el niño se equivocó al enviar */}
@@ -397,6 +393,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: palette.lilaOscuro,
   },
+  botonFlex: { flexGrow: 1, flexBasis: 'auto' },
   botonAncho: { alignSelf: 'stretch', flexGrow: 0, marginTop: space.xs },
   botonGrande: { minHeight: touch.min + 12 },
   botonBorde: { backgroundColor: palette.blanco },
