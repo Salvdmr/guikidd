@@ -6,6 +6,7 @@ import { useFamilia } from "@/lib/familia";
 import { VigilanteTiempo } from "@/components/nino/VigilanteTiempo";
 import { fonts, palette } from "@/theme/tokens";
 import { IconoPestana } from '@/components/ui/Animados';
+import { BarraPestanasProvider, useBarraOcultable } from '@/components/ui/BarraPestanas';
 import { vibrarLigero } from '@/lib/hapticos';
 
 /** Modo niño: barra inferior Misiones · En curso · Premios · Perfil (igual que el prototipo). */
@@ -18,14 +19,16 @@ export default function LayoutNino() {
   const { bloquear } = useSesionTutor();
   // Al entrar al Modo Niño, el Modo Tutor queda bloqueado (si el niño vuelve, se pide el PIN).
   useEffect(() => bloquear(), [bloquear]);
+  // Barra que se esconde al bajar por la pantalla y vuelve al subir.
+  const barra = useBarraOcultable(64);
 
   return (
-    <>
+    <BarraPestanasProvider valor={barra.valor}>
       {/* Avisa a los 2 minutos y al terminar el tiempo libre, en cualquier pantalla */}
       <VigilanteTiempo />
       <Tabs
         // Vibración suave al cambiar de pestaña.
-        screenListeners={{ tabPress: () => vibrarLigero() }}
+        screenListeners={{ tabPress: () => vibrarLigero(), focus: () => barra.valor.mostrar() }}
         backBehavior="history"
         screenOptions={{
           headerShown: false,
@@ -39,6 +42,7 @@ export default function LayoutNino() {
           },
           tabBarStyle: {
             backgroundColor: palette.blanco,
+            ...barra.estilo,
             borderTopColor: palette.campo,
           },
           sceneStyle: { backgroundColor: palette.fondo },
@@ -83,6 +87,6 @@ export default function LayoutNino() {
           }}
         />
         </Tabs>
-    </>
+    </BarraPestanasProvider>
   );
 }

@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, space } from '@/theme/tokens';
+import { useBarraPestanas } from '@/components/ui/BarraPestanas';
 
 type Props = {
   children: ReactNode;
@@ -31,7 +32,11 @@ export function Screen({
   contenidoStyle,
   conPestanas = false,
 }: Props) {
-  const contenido = <View style={[styles.contenido, contenidoStyle]}>{children}</View>;
+  // En pestañas, la barra flota sobre el contenido: se deja su espacio abajo y se le avisa al desplazar.
+  const barra = useBarraPestanas();
+  const conBarra = conPestanas && barra;
+  const espacioBarra = conBarra ? { paddingBottom: barra.altoBarra } : undefined;
+  const contenido = <View style={[styles.contenido, contenidoStyle, !scroll && espacioBarra]}>{children}</View>;
 
   return (
     <SafeAreaView
@@ -44,7 +49,9 @@ export function Screen({
       >
         {scroll ? (
           <ScrollView
-            contentContainerStyle={styles.scroll}
+            contentContainerStyle={[styles.scroll, espacioBarra]}
+            onScroll={conBarra ? barra.alDesplazar : undefined}
+            scrollEventThrottle={16}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >

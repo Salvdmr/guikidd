@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useRef } from 'react';
 import Svg, { Path } from 'react-native-svg';
-import { Icono, NombreIcono } from '@/components/ui/Icono';
+import { Icono } from '@/components/ui/Icono';
+import { IconoNav, NombreNav } from '@/components/ui/IconosNav';
 import { Animated, ColorValue, Easing, StyleProp, View, ViewStyle } from 'react-native';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 
@@ -227,7 +228,7 @@ export function CheckDibujado({ tamano, fondo, color }: { tamano: number; fondo:
  * Ícono de pestaña que da un pequeño salto al quedar elegido.
  * Niño: resorte con rebote. Tutor: crece y vuelve con una curva sobria. Quieto con "Reducir movimiento".
  */
-export function IconoPestana({ nombre, color, activa, modo }: { nombre: NombreIcono; color: ColorValue; activa: boolean; modo: 'nino' | 'tutor' }) {
+export function IconoPestana({ nombre, color, activa, modo }: { nombre: NombreNav; color: ColorValue; activa: boolean; modo: 'nino' | 'tutor' }) {
   const reducido = useReducedMotion();
   const salto = useRef(new Animated.Value(0)).current;
   const antes = useRef(activa);
@@ -259,7 +260,7 @@ export function IconoPestana({ nombre, color, activa, modo }: { nombre: NombreIc
         ],
       }}
     >
-      <Icono nombre={nombre} color={color} tamano={22} />
+      <IconoNav nombre={nombre} color={color} activa={activa} />
     </Animated.View>
   );
 }
