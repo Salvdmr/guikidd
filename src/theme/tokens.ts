@@ -67,14 +67,14 @@ export const palette = {
   blancoTenue: 'rgba(255, 255, 255, 0.2)', // pista de barras sobre fondos oscuros
 
   // Neutros (escala "slate" del prototipo, ajustada para contraste AA)
-  fondo: '#F8F9FC', // fondo de la app
+  fondo: '#F4F1E5', // fondo de la app: crema cálido
   campo: '#F1F5F9', // campos de texto y pistas de barras
   borde: '#E2E8F0', // bordes decorativos de tarjetas (no de controles)
-  bordeControl: '#828D9F', // bordes de controles y campos: ≥ 3:1 (WCAG 1.4.11)
+  bordeControl: '#7C8799', // bordes de controles y campos: ≥ 3:1 sobre crema, blanco y campo (WCAG 1.4.11)
   blanco: '#FFFFFF',
   tinta: '#1E293B', // títulos y texto principal (14.6:1)
   tintaSuave: '#475569', // texto secundario (7.6:1)
-  gris: '#5E6B7E', // texto de ayuda: ≥ 4.8:1 sobre blanco, fondo y campo
+  gris: '#5E6B7E', // texto de ayuda: ≥ 4.7:1 sobre blanco, fondo crema y campo
 
   // Capas translúcidas
   velo: 'rgba(15, 23, 42, 0.55)', // detrás de las ventanas emergentes

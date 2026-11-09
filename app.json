@@ -7,7 +7,7 @@
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#F8F9FC",
+    "backgroundColor": "#F4F1E5",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "cl.guikidd.app",
@@ -18,7 +18,7 @@
     "android": {
       "package": "cl.guikidd.app",
       "adaptiveIcon": {
-        "backgroundColor": "#F8F9FC",
+        "backgroundColor": "#F4F1E5",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -36,7 +36,7 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 160,
-          "backgroundColor": "#F8F9FC"
+          "backgroundColor": "#F4F1E5"
         }
       ],
       [
