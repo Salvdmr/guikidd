@@ -34,16 +34,27 @@ export function ResumenPerfil({ ninoId, eventos, insignias }: { ninoId: string; 
         icono="calendario"
         titulo="Mi racha"
         color={palette.esmeraldaOscuro}
-        etiqueta={`Racha de ${racha} ${racha === 1 ? 'día' : 'días'}. Hiciste misiones ${activos} de los últimos ${DIAS_RACHA} días.`}
+        etiqueta={
+          racha > 0
+            ? `Racha de ${racha} ${racha === 1 ? 'día' : 'días'}. Hiciste misiones ${activos} de los últimos ${DIAS_RACHA} días.`
+            : `Hiciste misiones ${activos} de los últimos ${DIAS_RACHA} días. ¡Empieza tu racha hoy!`
+        }
       >
         <View style={styles.filaNumero}>
           <View style={styles.numeroConUnidad}>
-            <NumeroAnimado valor={racha} style={[textNino.display, styles.numero]} />
-            <Text style={[textNino.h3, { color: palette.tintaSuave }]}>{racha === 1 ? 'día' : 'días'}</Text>
+            {/* Sin racha, el número grande cuenta lo que SÍ hizo (nunca un "0" que se siente como perder). */}
+            <NumeroAnimado valor={racha > 0 ? racha : activos} style={[textNino.display, styles.numero]} />
+            <Text style={[textNino.h3, { color: palette.tintaSuave }]}>
+              {racha > 0 ? (racha === 1 ? 'día seguido' : 'días seguidos') : activos === 1 ? 'día con misiones' : 'días con misiones'}
+            </Text>
           </View>
-          <Text style={[textNino.etiqueta, styles.derecha, { color: palette.gris }]}>
-            {activos} de {DIAS_RACHA} días
-          </Text>
+          {racha > 0 ? (
+            <Text style={[textNino.etiqueta, styles.derecha, { color: palette.gris }]}>
+              {activos} de {DIAS_RACHA} días
+            </Text>
+          ) : (
+            <Text style={[textNino.etiqueta, styles.derecha, { color: palette.esmeraldaOscuro }]}>¡Empieza tu racha hoy!</Text>
+          )}
         </View>
         <Puntos dias={dias} />
       </Tarjeta>

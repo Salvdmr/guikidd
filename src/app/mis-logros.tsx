@@ -8,7 +8,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { TextoConCheck } from '@/components/ui/TextoConCheck';
 import { ImagenInsignia, ImagenTrofeo, VentanaInsignia } from '@/components/nino/Logros';
 import { useFamilia } from '@/lib/familia';
-import { Insignia, insigniasDe, rachaDe } from '@/lib/estadisticas';
+import { Insignia, insigniasDe, rachaDe, textoRacha } from '@/lib/estadisticas';
 import { calcularNivel, NIVELES } from '@/lib/progreso';
 import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 
@@ -69,7 +69,7 @@ export default function MisLogros() {
           <Text style={[textNino.etiqueta, { color: palette.blanco }]}>
             {ganadas.length} de {insignias.length} insignias
           </Text>
-          <Text style={[textNino.etiqueta, { color: palette.blanco }]}>{racha === 1 ? '1 día' : `${racha} días`} de racha</Text>
+          <Text style={[textNino.etiqueta, { color: palette.blanco }]}>{textoRacha(racha)}</Text>
         </View>
       </LinearGradient>
 

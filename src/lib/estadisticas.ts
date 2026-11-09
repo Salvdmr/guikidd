@@ -35,6 +35,12 @@ export function rachaDe(eventos: Evento[], ninoId: string, ahora = new Date()): 
   return racha;
 }
 
+/** La racha en palabras. Sin racha no se muestra un "0" (se siente como perder): se invita a empezar. */
+export function textoRacha(racha: number): string {
+  if (racha === 0) return '¡Empieza tu racha hoy!';
+  return racha === 1 ? '1 día de racha' : `${racha} días de racha`;
+}
+
 /** La racha más larga que ha tenido (para las insignias). */
 export function rachaMaximaDe(eventos: Evento[], ninoId: string): number {
   const dias = [...diasConEsfuerzo(eventos, ninoId)].sort();

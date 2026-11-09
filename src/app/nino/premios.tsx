@@ -16,7 +16,7 @@ import { TiempoActivo } from '@/components/nino/TiempoActivo';
 import { PremioPorAbrir } from '@/components/nino/PremioPorAbrir';
 import { useFamilia } from '@/lib/familia';
 import { APPS_OCIO, AppOcio, Categoria, Evento, Mision } from '@/lib/datos';
-import { insigniasDe, rachaDe } from '@/lib/estadisticas';
+import { insigniasDe, rachaDe, textoRacha } from '@/lib/estadisticas';
 import { claveDia, diasAtras, nombreDia, tiempoRelativo } from '@/lib/tiempo';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
@@ -112,7 +112,7 @@ export default function Premios() {
         onPress={() => router.push('/mis-logros')}
         style={({ pressed }) => [styles.logros, pressed && { opacity: 0.85 }]}
         accessibilityRole="button"
-        accessibilityLabel={`Mis logros: tienes ${logradas.length} de ${insignias.length} insignias y ${racha} días de racha. Ver mis logros`}
+        accessibilityLabel={`Mis logros: tienes ${logradas.length} de ${insignias.length} insignias. ${textoRacha(racha)}. Ver mis logros`}
       >
         <View style={[styles.insigniaCirculo, { backgroundColor: palette.ambarClaro, marginBottom: 0 }]}>
           <Text style={{ fontSize: 24 }}>🔥</Text>
@@ -120,7 +120,7 @@ export default function Premios() {
         <View style={{ flex: 1 }}>
           <Text style={[textNino.h3, { color: palette.tinta }]}>Mis logros</Text>
           <Text style={[textNino.cuerpo, { color: palette.gris }]}>
-            {logradas.length} de {insignias.length} insignias · {racha === 1 ? '1 día' : `${racha} días`} de racha
+            {logradas.length} de {insignias.length} insignias · {textoRacha(racha)}
           </Text>
         </View>
         <Icono nombre="adelante" color={palette.lilaOscuro} tamano={14} />
