@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useRef } from 'react';
-import { Animated, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { palette, space } from '@/theme/tokens';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 
@@ -29,7 +29,8 @@ export function Ventana({ visible, onCerrar, children }: Props) {
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCerrar} statusBarTranslucent>
-      <View style={styles.velo}>
+      {/* Con teclado abierto, la ventana sube para que sus botones no queden tapados. */}
+      <KeyboardAvoidingView style={styles.velo} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={onCerrar}
@@ -37,11 +38,16 @@ export function Ventana({ visible, onCerrar, children }: Props) {
           accessibilityLabel="Cerrar ventana"
         />
         <Animated.View style={[styles.tarjeta, { transform: [{ scale: escala }] }]} accessibilityViewIsModal>
-          <ScrollView bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={styles.contenido}>
+          <ScrollView
+            bounces={false}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.contenido}
+          >
             {children}
           </ScrollView>
         </Animated.View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

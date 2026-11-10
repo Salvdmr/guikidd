@@ -9,8 +9,8 @@ import { Boton } from '@/components/ui/Boton';
 import { useAviso } from '@/components/ui/Aviso';
 import { ContadorCompacto, EncabezadoTutor, IndicadorModoTutor } from '@/components/tutor/Comunes';
 import { PREMIO_POR_DEFECTO, useFamilia } from '@/lib/familia';
-import { borrarPin, esPinValido, guardarPin, PIN_EJEMPLO, usePinDeEjemplo, verificarPin } from '@/lib/pin';
-import { borrarFoto } from '@/lib/fotoNino';
+import { esPinValido, guardarPin, PIN_EJEMPLO, usePinDeEjemplo, verificarPin } from '@/lib/pin';
+import { useRestablecerEjemplo } from '@/lib/restablecer';
 import { useSesionTutor } from '@/lib/sesionTutor';
 import { anunciar } from '@/lib/anunciar';
 import { palette, radius, space, textTutor, touch } from '@/theme/tokens';
@@ -37,7 +37,8 @@ type ErroresPin = Partial<Record<'actual' | 'nuevo' | 'repetir', string>>;
 export default function Ajustes() {
   const router = useRouter();
   const aviso = useAviso();
-  const { tutor, ninos, enviar } = useFamilia();
+  const { tutor, enviar } = useFamilia();
+  const restablecerEjemplo = useRestablecerEjemplo();
   const pinDeEjemplo = usePinDeEjemplo();
   const { desbloqueado, bloquear } = useSesionTutor();
 
@@ -93,11 +94,7 @@ export default function Ajustes() {
   };
 
   const restablecer = () => {
-    // Las fotos no se quedan en el teléfono al volver a los datos de ejemplo.
-    Object.values(ninos).forEach((n) => n.foto && borrarFoto(n.foto));
-    if (tutor.foto) borrarFoto(tutor.foto);
-    enviar({ tipo: 'restablecer' });
-    borrarPin(); // Vuelve el PIN de ejemplo.
+    restablecerEjemplo();
     setConfirmarRestablecer(false);
     setNombre('Ana');
     aviso('↩️', 'Listo: volviste a los datos de ejemplo.');

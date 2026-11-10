@@ -12,6 +12,7 @@ import { SelectorGustos } from '@/components/ui/SelectorGustos';
 import { useFamilia } from '@/lib/familia';
 import { borrarFoto } from '@/lib/fotoNino';
 import { esPinValido, guardarPin } from '@/lib/pin';
+import { guardarRecuperacion } from '@/lib/recuperacion';
 import { useSesionTutor } from '@/lib/sesionTutor';
 import { anunciar } from '@/lib/anunciar';
 import { palette, radius, space, textTutor, touch } from '@/theme/tokens';
@@ -80,10 +81,12 @@ export default function Registro() {
     }
 
     // Crea la familia en este teléfono (reemplaza los datos de ejemplo) y guarda el PIN cifrado.
+    // El correo y la contraseña quedan (cifrados) para recuperar el PIN en este teléfono.
     // Fase 3: aquí también se creará la cuenta en Supabase con el correo y la contraseña.
     setEnviando(true);
     try {
       await guardarPin(pin);
+      await guardarRecuperacion(correo, contrasena);
       // La familia real reemplaza a la de ejemplo: sus fotos no se quedan en el teléfono.
       Object.values(ninos).forEach((n) => n.foto && borrarFoto(n.foto));
       if (tutor.foto) borrarFoto(tutor.foto);
@@ -117,7 +120,7 @@ export default function Registro() {
       />
 
       {/* 1. Datos del adulto */}
-      <SeccionTutor numero={1} titulo="Tus datos" bajada="Con ellos entras a la app y recuperas tu cuenta." completa={listas.datos}>
+      <SeccionTutor numero={1} titulo="Tus datos" bajada="Con ellos recuperas tu PIN si lo olvidas." completa={listas.datos}>
         <TextField
           etiqueta="Tu nombre"
           obligatorio
@@ -156,7 +159,7 @@ export default function Registro() {
           etiqueta="Contraseña"
           obligatorio
           esContrasena
-          ayuda="Mínimo 8 caracteres. Puedes usar el gestor de contraseñas del iPhone."
+          ayuda="Mínimo 8 caracteres. Te la pediremos solo si olvidas tu PIN."
           value={contrasena}
           onChangeText={(t) => {
             setContrasena(t);

@@ -7,6 +7,7 @@ import { EncabezadoTutor } from '@/components/tutor/Comunes';
 import { useFamilia } from '@/lib/familia';
 import { PIN_EJEMPLO, usePinDeEjemplo, verificarPin } from '@/lib/pin';
 import { useSesionTutor } from '@/lib/sesionTutor';
+import { RecuperarPin } from '@/components/tutor/RecuperarPin';
 import { anunciar } from '@/lib/anunciar';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { palette, radius, space, textTutor, touch } from '@/theme/tokens';
@@ -35,6 +36,7 @@ export default function PantallaPin() {
   const [intentos, setIntentos] = useState(0);
   const [espera, setEspera] = useState(0);
   const [revisando, setRevisando] = useState(false);
+  const [recuperando, setRecuperando] = useState(false);
   const temblor = useRef(new Animated.Value(0)).current;
 
   // Cuenta regresiva del bloqueo por intentos.
@@ -159,9 +161,29 @@ export default function PantallaPin() {
         )}
       </View>
 
-      <Text style={[textTutor.mini, styles.nota]}>
-        ¿Olvidaste tu PIN? Por ahora se recupera reinstalando la app; con la cuenta en línea podrás cambiarlo con tu correo.
-      </Text>
+      <Pressable
+        onPress={() => setRecuperando(true)}
+        style={({ pressed }) => [styles.olvide, pressed && { opacity: 0.6 }]}
+        accessibilityRole="button"
+        accessibilityHint="Recupéralo con el correo y la contraseña de tu registro"
+      >
+        <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>¿Olvidaste tu PIN?</Text>
+      </Pressable>
+
+      <RecuperarPin
+        visible={recuperando}
+        onCerrar={() => {
+          setRecuperando(false);
+          setError(null);
+          setIntentos(0);
+          setEspera(0);
+        }}
+        onRecuperado={() => {
+          setRecuperando(false);
+          desbloquear();
+          router.replace('/tutor');
+        }}
+      />
     </Screen>
   );
 }
@@ -197,5 +219,5 @@ const styles = StyleSheet.create({
   tecla: { width: TECLA, height: TECLA, borderRadius: TECLA / 2, alignItems: 'center', justifyContent: 'center' },
   teclaNumero: { backgroundColor: palette.blanco, borderWidth: 1, borderColor: palette.bordeControl },
   teclaBorrar: { backgroundColor: 'transparent' },
-  nota: { color: palette.gris, textAlign: 'center' },
+  olvide: { alignSelf: 'center', minHeight: touch.min, justifyContent: 'center', paddingHorizontal: space.md },
 });
