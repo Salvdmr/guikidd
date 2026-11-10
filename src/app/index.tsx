@@ -35,7 +35,7 @@ export default function Inicio() {
   return (
     <Screen scroll fondo={palette.blanco} contenidoStyle={styles.contenido}>
       <View style={styles.cabecera}>
-        <Logo tamano={44} />
+        <Logo tamano={52} />
         <Text style={styles.lema}>Tiempo positivo sin candados ni estrés</Text>
         <Text style={[textNino.h1, styles.centro, { color: palette.tinta }]} accessibilityRole="header">
           Iniciar sesión
