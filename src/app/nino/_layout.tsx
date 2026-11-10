@@ -5,9 +5,12 @@ import { Icono } from "@/components/ui/Icono";
 import { useFamilia } from "@/lib/familia";
 import { VigilanteTiempo } from "@/components/nino/VigilanteTiempo";
 import { fonts, palette } from "@/theme/tokens";
-import { IconoPestana } from '@/components/ui/Animados';
 import { BarraPestanasProvider, useBarraOcultable } from '@/components/ui/BarraPestanas';
 import { vibrarLigero } from '@/lib/hapticos';
+import { BarraFlotante, ConfigPestanas } from '@/components/ui/BarraFlotante';
+
+/** Ícono de cada pestaña en la barra flotante (el color sale de tabBarActiveTintColor). */
+const PESTANAS: ConfigPestanas = { index: { icono: 'misiones' }, 'en-curso': { icono: 'libro' }, premios: { icono: 'trofeo' }, perfil: { icono: 'perfil' } };
 
 /** Modo niño: barra inferior Misiones · En curso · Premios · Perfil (igual que el prototipo). */
 export default function LayoutNino() {
@@ -19,14 +22,16 @@ export default function LayoutNino() {
   const { bloquear } = useSesionTutor();
   // Al entrar al Modo Niño, el Modo Tutor queda bloqueado (si el niño vuelve, se pide el PIN).
   useEffect(() => bloquear(), [bloquear]);
-  // Barra que se esconde al bajar por la pantalla y vuelve al subir.
-  const barra = useBarraOcultable(64);
+  // Barra que se esconde al bajar por la pantalla y vuelve al subir (el alto incluye el círculo que sobresale).
+  const barra = useBarraOcultable(100);
 
   return (
     <BarraPestanasProvider valor={barra.valor}>
       {/* Avisa a los 2 minutos y al terminar el tiempo libre, en cualquier pantalla */}
       <VigilanteTiempo />
       <Tabs
+        // Barra flotante propia: la sección elegida sube a un círculo de su color (boceto).
+        tabBar={(props) => <BarraFlotante {...props} pestanas={PESTANAS} modo="nino" ocultar={barra.desplazamiento} />}
         // Vibración suave al cambiar de pestaña.
         screenListeners={{ tabPress: () => vibrarLigero(), focus: () => barra.valor.mostrar() }}
         backBehavior="history"
@@ -42,7 +47,6 @@ export default function LayoutNino() {
           },
           tabBarStyle: {
             backgroundColor: palette.blanco,
-            ...barra.estilo,
             borderTopColor: palette.campo,
           },
           sceneStyle: { backgroundColor: palette.fondo },
@@ -54,7 +58,6 @@ export default function LayoutNino() {
             title: "Misiones",
             // Cada pestaña con su color.
             tabBarActiveTintColor: palette.lilaOscuro,
-            tabBarIcon: ({ color, focused }) => <IconoPestana nombre="misiones" color={color} fondo={palette.lilaSuave} activa={focused} modo="nino" />,
           }}
         />
         <Tabs.Screen
@@ -63,7 +66,6 @@ export default function LayoutNino() {
             title: "En curso",
             // Cada pestaña con su color.
             tabBarActiveTintColor: palette.azulOscuro,
-            tabBarIcon: ({ color, focused }) => <IconoPestana nombre="libro" color={color} fondo={palette.azulBorde} activa={focused} modo="nino" />,
           }}
         />
         <Tabs.Screen
@@ -72,7 +74,6 @@ export default function LayoutNino() {
             title: "Premios",
             // Cada pestaña con su color.
             tabBarActiveTintColor: palette.ambarOscuro,
-            tabBarIcon: ({ color, focused }) => <IconoPestana nombre="trofeo" color={color} fondo={palette.ambarSuave} activa={focused} modo="nino" />,
           }}
         />
         <Tabs.Screen
@@ -81,7 +82,6 @@ export default function LayoutNino() {
             title: "Perfil",
             // Cada pestaña con su color.
             tabBarActiveTintColor: palette.rosaOscuro,
-            tabBarIcon: ({ color, focused }) => <IconoPestana nombre="perfil" color={color} fondo={palette.rosaBorde} activa={focused} modo="nino" />,
             tabBarBadge: respuestas > 0 ? respuestas : undefined,
             tabBarBadgeStyle: {
               // El número va en la esquina, sin tapar el ícono.

@@ -118,12 +118,25 @@ function dibujarDetalle(d: Detalle, i: number, color: ColorValue) {
  * Elegida: rellena con el color del modo (lila o verde), contorno y relieve oscuros, detalles blancos.
  * Sin elegir: blanca con contorno y relieve grises. Decorativo: la pestaña ya dice su nombre.
  */
-export function IconoNav({ nombre, color, activa, tamano = 30 }: { nombre: NombreNav; color: ColorValue; activa: boolean; tamano?: number }) {
+export function IconoNav({
+  nombre,
+  color,
+  activa,
+  tamano = 30,
+  invertido = false,
+}: {
+  nombre: NombreNav;
+  color: ColorValue;
+  activa: boolean;
+  tamano?: number;
+  /** Sobre un círculo de color: silueta blanca y detalles del color. */
+  invertido?: boolean;
+}) {
   const icono = ICONOS[nombre];
   const linea = activa ? palette.tinta : palette.gris;
-  const relleno = activa ? color : palette.blanco;
+  const relleno = invertido ? palette.blanco : activa ? color : palette.blanco;
   // Detalles blancos sobre el color de la pestaña elegida (se distinguen bien); grises si no está elegida.
-  const detalle = activa ? palette.blanco : linea;
+  const detalle = invertido ? color : activa ? palette.blanco : linea;
   return (
     <Svg width={tamano} height={tamano} viewBox="0 0 32 32" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {/* Relieve: la misma silueta, corrida abajo a la derecha */}

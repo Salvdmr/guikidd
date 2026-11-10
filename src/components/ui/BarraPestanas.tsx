@@ -94,5 +94,8 @@ export function useBarraOcultable(altoBase: number) {
     transform: [{ translateY: oculta.interpolate({ inputRange: [0, 1], outputRange: [0, alto + 8] }) }],
   };
 
-  return { valor, estilo };
+  // Para la barra flotante propia: cuánto se baja (0 = visible).
+  const desplazamiento = oculta.interpolate({ inputRange: [0, 1], outputRange: [0, alto + 60] });
+
+  return { valor, estilo, desplazamiento };
 }
