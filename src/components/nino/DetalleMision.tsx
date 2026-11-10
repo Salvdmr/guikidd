@@ -122,6 +122,9 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
           </Text>
         </View>
 
+        {/* Pedir ayuda al tutor (mientras no esté aprobada), a mano antes de empezar el camino */}
+        {m.estado !== 'aprobada' && <AyudaMision mision={m} />}
+
         <View style={styles.progreso}>
           <View style={styles.filaEntre}>
             <Text style={[textNino.etiqueta, { color: palette.tintaSuave }]}>{avance.texto}</Text>
@@ -235,9 +238,6 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
       )}
         </View>
       </View>
-
-      {/* Pedir ayuda al tutor (mientras no esté aprobada) */}
-      {m.estado !== 'aprobada' && <AyudaMision mision={m} />}
 
       {/* Dato explorador */}
       <View style={styles.dato}>
