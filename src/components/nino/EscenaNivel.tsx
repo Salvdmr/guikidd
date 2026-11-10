@@ -29,7 +29,16 @@ const CIELOS: Record<number, [string, string]> = {
  * 1 bosque · 2 montañas · 3 mar · 4 cielo con globos · 5 espacio.
  * Decorativo: VoiceOver no lo lee (el nivel se dice en el texto del estandarte).
  */
-export function EscenaNivel({ nivel, id }: { nivel: number; id: string }) {
+export function EscenaNivel({
+  nivel,
+  id,
+  recuadro = false,
+}: {
+  nivel: number;
+  id: string;
+  /** Recuadro redondeado sin marco (tablero de la misión), en vez de la cinta del estandarte. */
+  recuadro?: boolean;
+}) {
   const n = Math.max(1, Math.min(5, nivel));
   const ilustracion = ILUSTRACIONES[n];
   const [arriba, abajo] = CIELOS[n];
@@ -47,7 +56,7 @@ export function EscenaNivel({ nivel, id }: { nivel: number; id: string }) {
     >
       <Defs>
         <ClipPath id={idCinta}>
-          <Path d={CINTA} />
+          {recuadro ? <Rect width={ANCHO} height={ALTO} rx={18} /> : <Path d={CINTA} />}
         </ClipPath>
         <LinearGradient id={idCielo} x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor={arriba} />
@@ -63,7 +72,7 @@ export function EscenaNivel({ nivel, id }: { nivel: number; id: string }) {
         )}
       </G>
       {/* Marco de la cinta */}
-      <Path d={CINTA} fill="none" stroke="#2E2A5C" strokeWidth={6} />
+      {!recuadro && <Path d={CINTA} fill="none" stroke="#2E2A5C" strokeWidth={6} />}
     </Svg>
   );
 }

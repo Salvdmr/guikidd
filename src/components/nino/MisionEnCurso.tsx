@@ -1,10 +1,9 @@
-import { Fragment, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Icono } from '@/components/ui/Icono';
-import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Pastilla } from '@/components/nino/Pastilla';
-import { avanceMision } from '@/lib/familia';
+import { avanceMision, useFamilia } from '@/lib/familia';
+import { TableroMision } from '@/components/nino/TableroMision';
 import { leerEnVoz } from '@/lib/audioguia';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { Mision } from '@/lib/datos';
@@ -22,11 +21,12 @@ type Props = { mision: Mision; onAbrir: () => void };
  *  1. La tarjeta sube y aparece.
  *  2. El ícono de la misión "salta" y se mueve como saludando.
  *  3. Tres estrellitas brillan una vez alrededor del ícono.
- *  4. La barra de progreso se llena hasta donde va el niño.
- *  5. El punto del paso actual late dos veces: "¡vas aquí!".
+ *  4. En el tablero, su ficha salta hasta el paso en que va (ver TableroMision).
  */
 export function MisionEnCurso({ mision: m, onAbrir }: Props) {
   const reducido = useReducedMotion();
+  const { ninos } = useFamilia();
+  const nino = ninos[m.ninoId];
   const avance = avanceMision(m);
   const enCurso = m.estado === 'en_curso';
   const indiceActual = m.pasos.findIndex((p) => !p.hecho);
@@ -36,20 +36,17 @@ export function MisionEnCurso({ mision: m, onAbrir }: Props) {
   const entrada = useRef(new Animated.Value(reducido ? 1 : 0)).current;
   const salto = useRef(new Animated.Value(reducido ? 1 : 0)).current;
   const brillo = useRef(new Animated.Value(0)).current;
-  const latido = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (reducido) {
       entrada.setValue(1);
       salto.setValue(1);
       brillo.setValue(0);
-      latido.setValue(0);
       return;
     }
     entrada.setValue(0);
     salto.setValue(0);
     brillo.setValue(0);
-    latido.setValue(0);
     const secuencia = Animated.parallel([
       Animated.timing(entrada, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
       Animated.sequence([
@@ -60,15 +57,11 @@ export function MisionEnCurso({ mision: m, onAbrir }: Props) {
         Animated.delay(450),
         Animated.timing(brillo, { toValue: 1, duration: 900, easing: Easing.out(Easing.quad), useNativeDriver: true }),
       ]),
-      Animated.sequence([
-        Animated.delay(700),
-        Animated.timing(latido, { toValue: 1, duration: 1200, easing: Easing.linear, useNativeDriver: true }),
-      ]),
     ]);
     secuencia.start();
     return () => secuencia.stop();
     // Se repite al cambiar de misión (por ejemplo, al cambiar de niño).
-  }, [m.id, reducido, entrada, salto, brillo, latido]);
+  }, [m.id, reducido, entrada, salto, brillo]);
 
   const etiqueta = enCurso ? 'EN CURSO' : 'TU PRÓXIMA AVENTURA';
   const textoBoton = enCurso ? 'Continuar' : 'Empezar';
@@ -129,7 +122,7 @@ export function MisionEnCurso({ mision: m, onAbrir }: Props) {
           </View>
         </View>
 
-        {/* Camino de pasos: ✓ hecho · ● ahora · ○ falta (forma + texto, no solo color) */}
+        {/* Camino de pasos como tablero de juego: ✓ hecho · número en ámbar el actual · número los que faltan */}
         <View
           style={styles.camino}
           accessible
@@ -137,46 +130,8 @@ export function MisionEnCurso({ mision: m, onAbrir }: Props) {
             pasoActual ? ` Siguiente paso: ${pasoActual.texto}.` : ' ¡Todos los pasos listos!'
           }`}
         >
-          <View style={styles.puntos}>
-            {m.pasos.map((p, i) => {
-              const actual = i === indiceActual;
-              return (
-                <Fragment key={p.id}>
-                  {/* Línea entre puntos: se "rellena" hasta el paso actual */}
-                  {i > 0 && <View style={[styles.linea, p.hecho || actual ? styles.lineaHecha : null]} />}
-                  <Animated.View
-                    style={[
-                      styles.punto,
-                      p.hecho ? styles.puntoHecho : actual ? styles.puntoActual : styles.puntoPendiente,
-                      actual && {
-                        transform: [
-                          {
-                            scale: latido.interpolate({
-                              inputRange: [0, 0.25, 0.5, 0.75, 1],
-                              outputRange: [1, 1.25, 1, 1.25, 1],
-                            }),
-                          },
-                        ],
-                      },
-                    ]}
-                  >
-                    {p.hecho ? (
-                      <Icono nombre="check" color={palette.lilaOscuro} tamano={13} />
-                    ) : (
-                      <Text style={[styles.numeroPaso, actual && { color: palette.ambarProfundo }]}>{i + 1}</Text>
-                    )}
-                  </Animated.View>
-                </Fragment>
-              );
-            })}
-          </View>
-          <ProgressBar
-            progreso={avance.progreso}
-            color={palette.ambarBorde}
-            fondo={palette.sombraClara}
-            alto={10}
-            etiquetaAccesible="Progreso de la misión"
-          />
+          {/* Tablero: paisaje de su nivel, sendero con paradas y su avatar como ficha */}
+          {nino && <TableroMision mision={m} nino={nino} />}
           <Text style={[textNino.etiqueta, { color: palette.blanco }]}>
             {pasoActual ? `Siguiente paso: ${pasoActual.texto}` : '¡Todos los pasos listos! Avísale a tu tutor.'}
           </Text>
@@ -291,21 +246,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     padding: space.md + 2,
   },
-  puntos: { flexDirection: 'row', alignItems: 'center' },
-  linea: { flex: 1, height: 3, borderRadius: 2, marginHorizontal: 4, backgroundColor: palette.blanco, opacity: 0.35 },
-  lineaHecha: { opacity: 1, backgroundColor: palette.blanco },
-  punto: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-  },
-  puntoHecho: { backgroundColor: palette.blanco, borderColor: palette.blanco },
-  puntoActual: { backgroundColor: palette.ambarBorde, borderColor: palette.blanco },
-  puntoPendiente: { backgroundColor: 'transparent', borderColor: palette.blanco },
-  numeroPaso: { ...textNino.mini, color: palette.blanco },
   acciones: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   botonFlex: { flexGrow: 1, flexBasis: 'auto' },
 });
