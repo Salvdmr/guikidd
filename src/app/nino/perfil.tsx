@@ -17,6 +17,7 @@ import { useFamilia } from '@/lib/familia';
 import { favoritasDe, Insignia, insigniasDe, rachaDe } from '@/lib/estadisticas';
 import { Categoria, GUSTOS, PropuestaMision } from '@/lib/datos';
 import { colorCategoria, palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
+import { FondoMotivos } from '@/components/nino/FondoMotivos';
 
 /** Hasta cuántas ideas pueden esperar respuesta a la vez (para no llenar al tutor de pedidos). */
 const MAX_ESPERANDO = 3;
@@ -67,7 +68,7 @@ export default function Perfil() {
   );
 
   return (
-    <Screen scroll conPestanas contenidoStyle={styles.contenido}>
+    <Screen scroll decoracion={<FondoMotivos />} conPestanas contenidoStyle={styles.contenido}>
       <IndicadorModoNino />
 
       {/* 1. Su personaje (el mismo de Misiones) y sus cifras */}

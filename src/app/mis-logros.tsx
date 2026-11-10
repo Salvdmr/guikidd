@@ -11,6 +11,7 @@ import { useFamilia } from '@/lib/familia';
 import { Insignia, insigniasDe, rachaDe, textoRacha } from '@/lib/estadisticas';
 import { calcularNivel, NIVELES } from '@/lib/progreso';
 import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
+import { FondoMotivos } from '@/components/nino/FondoMotivos';
 
 /**
  * Mis logros: su rango actual, el camino de trofeos y las insignias por alcanzar y ganadas.
@@ -34,7 +35,7 @@ export default function MisLogros() {
   const volver = () => (router.canGoBack() ? router.back() : router.replace('/nino/premios'));
 
   return (
-    <Screen scroll contenidoStyle={styles.contenido}>
+    <Screen scroll decoracion={<FondoMotivos />} contenidoStyle={styles.contenido}>
       <VentanaInsignia insignia={abierta} onCerrar={() => setAbierta(null)} />
 
       <Pressable onPress={volver} style={styles.volver} accessibilityRole="button" accessibilityLabel="Volver">

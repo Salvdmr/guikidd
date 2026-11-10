@@ -16,6 +16,7 @@ import {EstadoMision, Mision } from '@/lib/datos';
 import { colorCategoria, palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 import { Boton } from '@/components/ui/Boton';
 import { CheckDibujado, RelojArena } from '@/components/ui/Animados';
+import { FondoMotivos } from '@/components/nino/FondoMotivos';
 
 /** Estado de la misión: ícono + texto corto (no solo color, WCAG 1.4.1). Mismos textos que las tarjetas. */
 const ESTADOS: Record<EstadoMision, { icono: NombreIcono; texto: string; fondo: string; color: string }> = {
@@ -59,7 +60,7 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
   };
 
   return (
-    <Screen scroll conPestanas={enPestana} contenidoStyle={styles.contenido}>
+    <Screen scroll decoracion={<FondoMotivos />} conPestanas={enPestana} contenidoStyle={styles.contenido}>
       <IndicadorModoNino />
 
       {/* Barra superior: volver a la izquierda y estado a la derecha */}

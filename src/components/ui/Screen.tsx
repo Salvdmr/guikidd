@@ -19,6 +19,8 @@ type Props = {
   contenidoStyle?: ViewStyle;
   /** Pantallas con barra inferior de pestañas: la barra ya respeta el borde de abajo. */
   conPestanas?: boolean;
+  /** Dibujo decorativo detrás del contenido (queda quieto mientras se desplaza la pantalla). */
+  decoracion?: ReactNode;
 };
 
 /**
@@ -31,6 +33,7 @@ export function Screen({
   fondo = colors.fondo,
   contenidoStyle,
   conPestanas = false,
+  decoracion,
 }: Props) {
   // En pestañas, la barra flota sobre el contenido: se deja su espacio abajo y se le avisa al desplazar.
   const barra = useBarraPestanas();
@@ -43,6 +46,7 @@ export function Screen({
       style={[styles.raiz, { backgroundColor: fondo }]}
       edges={conPestanas ? ['top'] : ['top', 'bottom']}
     >
+      {decoracion}
       <KeyboardAvoidingView
         style={styles.raiz}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}

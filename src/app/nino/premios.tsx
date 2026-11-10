@@ -20,6 +20,7 @@ import { insigniasDe, rachaDe, textoRacha } from '@/lib/estadisticas';
 import { claveDia, diasAtras, nombreDia, tiempoRelativo } from '@/lib/tiempo';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
+import { FondoMotivos } from '@/components/nino/FondoMotivos';
 
 /**
  * Pantalla 6 — Mis premios: banco de tiempo libre, nivel, insignias y actividad reciente.
@@ -55,7 +56,7 @@ export default function Premios() {
   };
 
   return (
-    <Screen scroll conPestanas contenidoStyle={styles.contenido}>
+    <Screen scroll decoracion={<FondoMotivos />} conPestanas contenidoStyle={styles.contenido}>
       <IndicadorModoNino />
 
       {/* Encabezado sutil: mismo diseño que en Misiones */}

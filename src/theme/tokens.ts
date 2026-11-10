@@ -74,7 +74,7 @@ export const palette = {
   blanco: '#FFFFFF',
   tinta: '#1E293B', // títulos y texto principal (14.6:1)
   tintaSuave: '#475569', // texto secundario (7.6:1)
-  gris: '#5E6B7E', // texto de ayuda: ≥ 4.7:1 sobre blanco, fondo crema y campo
+  gris: '#556274', // texto de ayuda: 6.2:1 sobre blanco, 5.5:1 sobre crema (y ≥ 4.5:1 sobre el fondo estampado)
 
   // Capas translúcidas
   velo: 'rgba(15, 23, 42, 0.55)', // detrás de las ventanas emergentes

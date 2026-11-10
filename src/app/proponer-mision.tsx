@@ -11,6 +11,7 @@ import { useReducedMotion } from '@/lib/useReducedMotion';
 import { ACTIVIDADES, Actividad } from '@/lib/actividades';
 import { Categoria } from '@/lib/datos';
 import { colorCategoria, colors, palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
+import { FondoMotivos } from '@/components/nino/FondoMotivos';
 
 /** Los tipos de misión en palabras de niño. */
 const TIPOS: { categoria: Categoria; texto: string; icono: string }[] = [
@@ -81,7 +82,7 @@ export default function ProponerMision() {
 
   if (enviada) {
     return (
-      <Screen scroll contenidoStyle={styles.contenido}>
+      <Screen scroll decoracion={<FondoMotivos />} contenidoStyle={styles.contenido}>
         <Animated.View style={[styles.listo, animado]}>
           <View style={[styles.listoIcono, { backgroundColor: palette.ambarClaro }]} accessible={false}>
             <Text style={{ fontSize: 56 }}>💡</Text>
@@ -106,7 +107,7 @@ export default function ProponerMision() {
     paso === 1 ? '¿Qué quieres hacer?' : paso === 2 ? 'Cuéntanos tu idea' : `¿Se la mandamos a ${tutor.nombre}?`;
 
   return (
-    <Screen scroll contenidoStyle={styles.contenido}>
+    <Screen scroll decoracion={<FondoMotivos />} contenidoStyle={styles.contenido}>
       {/* Volver y avance: tres puntos, con texto para VoiceOver */}
       <View style={styles.barra}>
         <Pressable onPress={atras} style={styles.volver} accessibilityRole="button" accessibilityLabel={paso === 1 ? 'Volver a mi perfil' : 'Volver al paso anterior'} hitSlop={8}>

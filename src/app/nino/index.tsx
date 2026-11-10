@@ -14,6 +14,7 @@ import { useFamilia } from '@/lib/familia';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { Mision } from '@/lib/datos';
 import { palette, radius, space, textNino, touch } from '@/theme/tokens';
+import { FondoMotivos } from '@/components/nino/FondoMotivos';
 
 /** Pantalla 2 — Misiones del niño. */
 export default function MisionesNino() {
@@ -34,7 +35,7 @@ export default function MisionesNino() {
     router.push({ pathname: '/mision-nino', params: { id: String(id) } });
 
   return (
-    <Screen scroll conPestanas contenidoStyle={styles.contenido}>
+    <Screen scroll decoracion={<FondoMotivos />} conPestanas contenidoStyle={styles.contenido}>
       <IndicadorModoNino />
 
       {/* Su personaje: reemplaza al saludo y a "Tu energía digital"; un toque abre sus premios */}
