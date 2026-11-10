@@ -62,6 +62,7 @@ export type Borrador = {
 type Accion =
   | { tipo: 'elegirNino'; ninoId: string }
   | { tipo: 'alternarPaso'; misionId: number; pasoId: string }
+  | { tipo: 'empezarMision'; misionId: number }
   | { tipo: 'enviarMision'; misionId: number }
   | { tipo: 'deshacerEnvio'; misionId: number }
   | { tipo: 'aprobarMision'; misionId: number }
@@ -337,6 +338,15 @@ function reducir(estado: Estado, accion: Accion): Estado {
             actualizadaEn: ahoraIso(),
           };
         }),
+      };
+
+    case 'empezarMision':
+      // El niño toca "¡Empezar misión!": pasa a "en curso" aunque todavía no marque ningún paso.
+      return {
+        ...estado,
+        misiones: cambiarMision(estado.misiones, accion.misionId, (m) =>
+          m.estado === 'disponible' ? { ...m, estado: 'en_curso', actualizadaEn: ahoraIso() } : m,
+        ),
       };
 
     case 'enviarMision': {
@@ -733,7 +743,9 @@ export function avanceMision(m: Mision) {
     m.estado === 'enviada' && hechos === total
       ? 'Enviada a tu tutor'
       : hechos === 0
-        ? 'Lista para empezar'
+        ? m.estado === 'en_curso'
+          ? 'En marcha'
+          : 'Lista para empezar'
         : `${hechos} de ${total} pasos`;
   return { hechos, total, progreso, porcentaje: Math.round(progreso * 100), texto };
 }

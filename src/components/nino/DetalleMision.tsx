@@ -49,6 +49,17 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
   // Si el niño sale de la misión, la voz se calla.
   useEffect(() => () => detenerVoz(), [m.id]);
 
+  // Salida del camino: antes de empezar, un botón; ya empezada y sin pasos hechos, la señal "¡En marcha!".
+  const primerPaso = m.pasos.find((p) => !p.hecho);
+  const sinEmpezar = m.estado === 'disponible' && avance.hechos === 0;
+  const enMarcha = m.estado === 'en_curso' && avance.hechos === 0;
+  const empezar = () => {
+    enviar({ tipo: 'empezarMision', misionId: m.id });
+    const texto = primerPaso ? `¡Vamos! Tu primer paso: ${primerPaso.texto}` : '¡Vamos!';
+    anunciar(texto);
+    leerEnVoz(texto);
+  };
+
   const marcarListo = () => {
     enviar({ tipo: 'enviarMision', misionId: m.id });
     setEnviadaVisible(true);
@@ -134,6 +145,22 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
         </View>
 
       </View>
+
+      {/* Salida del camino: empezar la misión (o la señal de que ya empezó) */}
+      {sinEmpezar && (
+        <Boton
+          texto="¡Empezar misión!"
+          onPress={empezar}
+          // Ámbar: la salida se distingue de la meta ("Marcar como listo", en lila).
+          variante="premio"
+          icono="play"
+          ancho
+          estirar
+          vibracion="exito"
+          accessibilityHint="Marca que ya empezaste. Después toca cada paso cuando lo termines."
+        />
+      )}
+      {enMarcha && primerPaso && <EnMarcha paso={primerPaso.texto} />}
 
       {/* Mapa: cada paso es una parada; el camino se pinta de verde hasta el último paso hecho */}
       <View style={styles.mapa} onLayout={(ev) => setAnchoMapa(ev.nativeEvent.layout.width)}>
@@ -325,6 +352,31 @@ function VentanaEnviada({
 }
 
 
+/** Señal de salida: "¡En marcha!" con el primer paso. Entra con un saltito (quieta con "Reducir movimiento"). */
+function EnMarcha({ paso }: { paso: string }) {
+  const reducido = useReducedMotion();
+  const entrada = useRef(new Animated.Value(reducido ? 1 : 0)).current;
+  useEffect(() => {
+    if (reducido) return;
+    Animated.spring(entrada, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
+  }, [reducido, entrada]);
+  return (
+    <Animated.View
+      style={[styles.enMarcha, { opacity: entrada, transform: [{ scale: entrada.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }]}
+      accessible
+      accessibilityLabel={`¡En marcha! Tu primer paso: ${paso}`}
+    >
+      <View style={styles.enMarchaIcono}>
+        <Icono nombre="play" color={palette.blanco} tamano={16} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={[textNino.h3, { color: palette.esmeraldaOscuro }]}>¡En marcha!</Text>
+        <Text style={[textNino.cuerpo, { color: palette.tintaSuave }]}>Tu primer paso: {paso}</Text>
+      </View>
+    </Animated.View>
+  );
+}
+
 const RutaAnimada = Animated.createAnimatedComponent(Path);
 const ALTO_TRAMO = 36;
 /** Centro horizontal de cada parada (las tarjetas miden el 80 % y se alternan). */
@@ -412,6 +464,24 @@ const styles = StyleSheet.create({
   paradaIzq: { alignSelf: 'flex-start' },
   paradaDer: { alignSelf: 'flex-end' },
   meta: { gap: space.sm, alignItems: 'stretch' },
+  enMarcha: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.md,
+    borderRadius: radius.md,
+    borderWidth: 2,
+    borderColor: palette.esmeraldaBorde,
+    backgroundColor: palette.esmeraldaFondo,
+  },
+  enMarchaIcono: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: palette.esmeraldaOscuro,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   bandera: {
     alignSelf: 'center',
     width: 52,
