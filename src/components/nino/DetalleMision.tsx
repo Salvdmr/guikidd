@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Screen } from '@/components/ui/Screen';
@@ -36,6 +38,7 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
   const router = useRouter();
   const { tutor, enviar } = useFamilia();
   const [enviadaVisible, setEnviadaVisible] = useState(false);
+  const [anchoMapa, setAnchoMapa] = useState(0);
   const avance = avanceMision(m);
   const enviada = m.estado === 'enviada';
   const aprobada = m.estado === 'aprobada';
@@ -127,9 +130,18 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
           <ProgressBar progreso={avance.progreso} alto={10} etiquetaAccesible="Progreso de la misión" />
         </View>
 
+      </View>
+
+      {/* Mapa: cada paso es una parada; el camino se pinta de verde hasta el último paso hecho */}
+      <View style={styles.mapa} onLayout={(ev) => setAnchoMapa(ev.nativeEvent.layout.width)}>
         {m.pasos.map((p, i) => {
           const actual = !bloqueada && i === indiceActual;
+          const izquierda = i % 2 === 0;
           return (
+            <View key={p.id}>
+            {i > 0 && (
+              <Tramo ancho={anchoMapa} desde={(i - 1) % 2 === 0 ? 'izq' : 'der'} hasta={izquierda ? 'izq' : 'der'} pintado={m.pasos[i - 1].hecho} />
+            )}
             <Pressable
               key={p.id}
               onPress={() => enviar({ tipo: 'alternarPaso', misionId: m.id, pasoId: p.id })}
@@ -137,7 +149,7 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
               accessibilityRole="checkbox"
               accessibilityState={{ checked: p.hecho, disabled: bloqueada }}
               accessibilityLabel={`Paso ${i + 1}: ${p.texto}`}
-              style={[styles.paso, p.hecho ? styles.pasoHecho : actual ? styles.pasoActual : styles.pasoPendiente]}
+              style={[styles.paso, styles.parada, izquierda ? styles.paradaIzq : styles.paradaDer, p.hecho ? styles.pasoHecho : actual ? styles.pasoActual : styles.pasoPendiente]}
             >
               <View style={[styles.circulo, p.hecho ? styles.circuloHecho : actual ? styles.circuloActual : styles.circuloPendiente]}>
                 {p.hecho ? (
@@ -158,25 +170,23 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
                 </Text>
               </View>
             </Pressable>
+            </View>
           );
         })}
-      </View>
 
-      {/* Pedir ayuda al tutor (mientras no esté aprobada) */}
-      {m.estado !== 'aprobada' && <AyudaMision mision={m} />}
+        {/* Último tramo hasta la meta: se pinta cuando están todos los pasos */}
+        {m.pasos.length > 0 && (
+          <Tramo ancho={anchoMapa} desde={(m.pasos.length - 1) % 2 === 0 ? 'izq' : 'der'} hasta="centro" pintado={m.pasos.every((p) => p.hecho)} />
+        )}
 
-      {/* Dato explorador */}
-      <View style={styles.dato}>
-        <View style={styles.datoIcono}>
-          <Icono nombre="nuevo" color={palette.ambarOscuro} tamano={16} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={[textNino.cuerpoBold, { color: palette.ambarProfundo }]}>Dato explorador</Text>
-          <Text style={[textNino.cuerpo, { color: palette.ambarProfundo }]}>{m.dato}</Text>
-        </View>
-      </View>
-
-      {/* Acción final según el estado */}
+        {/* La meta: bandera y la acción final según el estado */}
+        <View style={styles.meta}>
+          <View style={[styles.bandera, aprobada && { backgroundColor: palette.esmeraldaOscuro }]} accessible={false}>
+            <Icono nombre={aprobada ? 'trofeo' : 'misiones'} color={palette.blanco} tamano={22} />
+          </View>
+          <Text style={[textNino.h3, styles.centro, { color: palette.tinta }]} accessibilityRole="header">
+            {aprobada ? '¡Llegaste a la meta!' : 'La meta'}
+          </Text>
       {enviada ? (
         <View style={[styles.aviso, { backgroundColor: palette.ambarFondo, borderColor: palette.ambarSuave }]}>
           <View style={styles.avisoCabecera}>
@@ -223,6 +233,22 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
           accessibilityHint={`Envía la misión a ${tutor.nombre} para que la revise`}
         />
       )}
+        </View>
+      </View>
+
+      {/* Pedir ayuda al tutor (mientras no esté aprobada) */}
+      {m.estado !== 'aprobada' && <AyudaMision mision={m} />}
+
+      {/* Dato explorador */}
+      <View style={styles.dato}>
+        <View style={styles.datoIcono}>
+          <Icono nombre="nuevo" color={palette.ambarOscuro} tamano={16} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[textNino.cuerpoBold, { color: palette.ambarProfundo }]}>Dato explorador</Text>
+          <Text style={[textNino.cuerpo, { color: palette.ambarProfundo }]}>{m.dato}</Text>
+        </View>
+      </View>
 
       <VentanaEnviada
         visible={enviadaVisible}
@@ -298,6 +324,51 @@ function VentanaEnviada({
   );
 }
 
+
+const RutaAnimada = Animated.createAnimatedComponent(Path);
+const ALTO_TRAMO = 36;
+/** Centro horizontal de cada parada (las tarjetas miden el 80 % y se alternan). */
+const POSICION = { izq: 0.4, der: 0.6, centro: 0.5 };
+
+/**
+ * Tramo de camino entre dos paradas: punteado lila mientras falta y verde cuando el paso de arriba
+ * está hecho. Al marcar un paso, el tramo verde se dibuja de arriba hacia abajo. Decorativo.
+ */
+function Tramo({ ancho, desde, hasta, pintado }: { ancho: number; desde: keyof typeof POSICION; hasta: keyof typeof POSICION; pintado: boolean }) {
+  const reducido = useReducedMotion();
+  const avance = useRef(new Animated.Value(pintado ? 1 : 0)).current;
+  const antes = useRef(pintado);
+  useEffect(() => {
+    if (pintado === antes.current) return;
+    antes.current = pintado;
+    if (reducido) {
+      avance.setValue(pintado ? 1 : 0);
+      return;
+    }
+    Animated.timing(avance, { toValue: pintado ? 1 : 0, duration: 450, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [pintado, reducido, avance]);
+
+  if (!ancho) return <View style={{ height: ALTO_TRAMO }} />;
+  const x1 = ancho * POSICION[desde];
+  const x2 = ancho * POSICION[hasta];
+  const d = `M${x1} 0 C${x1} ${ALTO_TRAMO * 0.6} ${x2} ${ALTO_TRAMO * 0.4} ${x2} ${ALTO_TRAMO}`;
+  const largo = Math.hypot(x2 - x1, ALTO_TRAMO) * 1.2;
+  return (
+    <Svg width={ancho} height={ALTO_TRAMO} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Path d={d} stroke={palette.lilaSuave} strokeWidth={6} strokeDasharray="2 10" strokeLinecap="round" fill="none" />
+      <RutaAnimada
+        d={d}
+        stroke={palette.verde}
+        strokeWidth={6}
+        strokeLinecap="round"
+        fill="none"
+        strokeDasharray={largo}
+        strokeDashoffset={avance.interpolate({ inputRange: [0, 1], outputRange: [largo, 0] })}
+      />
+    </Svg>
+  );
+}
+
 const styles = StyleSheet.create({
   contenido: { gap: space.lg, paddingTop: space.md, paddingBottom: space.xl, maxWidth: 560 },
   centro: { textAlign: 'center' },
@@ -335,6 +406,23 @@ const styles = StyleSheet.create({
   premios: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.xs + 2 },
   premiosIzquierda: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs + 2 },
   seccion: { gap: space.md },
+  // Mapa de pasos: tarjetas alternadas a izquierda y derecha, unidas por tramos de camino.
+  mapa: { marginTop: -space.xs },
+  parada: { width: '80%' },
+  paradaIzq: { alignSelf: 'flex-start' },
+  paradaDer: { alignSelf: 'flex-end' },
+  meta: { gap: space.sm, alignItems: 'stretch' },
+  bandera: {
+    alignSelf: 'center',
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: palette.ambarMedio,
+    borderWidth: 4,
+    borderColor: palette.blanco,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   progreso: {
     backgroundColor: palette.blanco,
     borderRadius: radius.md,
