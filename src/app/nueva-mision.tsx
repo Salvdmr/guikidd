@@ -20,7 +20,7 @@ import {
   SeccionTutor,
   SegmentosTutor,
 } from '@/components/tutor/Comunes';
-import { Borrador, PASO_AVISAR, pasosSugeridos, useFamilia } from '@/lib/familia';
+import { Borrador, PASO_AVISAR, pasosSugeridos, PREMIO_POR_DEFECTO, useFamilia } from '@/lib/familia';
 import { useSesionTutor } from '@/lib/sesionTutor';
 import { Actividad, recomendadasPara } from '@/lib/actividades';
 import { actividadDesdeWeb, tomarPendiente, webDisponible } from '@/lib/enlaceWeb';
@@ -71,9 +71,11 @@ function useColorAnimado(color: string): Animated.AnimatedInterpolation<string> 
   return avance.interpolate({ inputRange: [0, 1], outputRange: [par.current.de, par.current.a] });
 }
 
-function borradorInicial(plantilla: number | null, ninoId: string): Borrador {
+/** premio: minutos con que parte una misión en blanco (Ajustes del tutor). Las plantillas traen los suyos. */
+function borradorInicial(plantilla: number | null, ninoId: string, premio = PREMIO_POR_DEFECTO): Borrador {
   const p = plantilla !== null ? PLANTILLAS[plantilla] : undefined;
   const minutos = p?.minutos ?? 20;
+  const recompensa = p?.minutos ?? premio;
   return {
     titulo: p?.titulo ?? '',
     subtitulo: p?.subtitulo ?? '',
@@ -81,8 +83,8 @@ function borradorInicial(plantilla: number | null, ninoId: string): Borrador {
     icono: p?.icono ?? ICONO_CATEGORIA[p?.categoria ?? 'Cognitiva'],
     asignadaA: ninoId,
     duracion: minutos,
-    recompensa: minutos,
-    xp: p?.xp ?? xpPorRecompensa(minutos),
+    recompensa,
+    xp: p?.xp ?? xpPorRecompensa(recompensa),
     frecuencia: 'Diaria',
     dias: ['L', 'M', 'Mi', 'J', 'V'],
     pasos: pasosSugeridos(p?.titulo ?? '', minutos),
@@ -106,13 +108,13 @@ export default function NuevaMision() {
   const router = useRouter();
   const params = useLocalSearchParams<{ plantilla?: string; nino?: string; titulo?: string; pasos?: string; propuesta?: string }>();
   const aviso = useAviso();
-  const { ninos, ninoActivoId, actividadesWeb, enviar } = useFamilia();
+  const { tutor, ninos, ninoActivoId, actividadesWeb, enviar } = useFamilia();
   const { desbloqueado } = useSesionTutor();
 
   const plantilla = params.plantilla !== undefined && PLANTILLAS[Number(params.plantilla)] ? Number(params.plantilla) : null;
   const ninoInicial = params.nino && ninos[params.nino] ? params.nino : (ninos[ninoActivoId]?.id ?? Object.keys(ninos)[0]);
 
-  const [b, setB] = useState<Borrador>(() => borradorInicial(plantilla, ninoInicial));
+  const [b, setB] = useState<Borrador>(() => borradorInicial(plantilla, ninoInicial, tutor.premioPorDefecto));
   // Mientras el tutor no toque los pasos, se ajustan solos al nombre y la duración.
   const [pasosPropios, setPasosPropios] = useState(false);
   const [errores, setErrores] = useState<Errores>({});
@@ -270,7 +272,7 @@ export default function NuevaMision() {
 
   const otra = () => {
     setAsignada(null);
-    setB(borradorInicial(null, b.asignadaA));
+    setB(borradorInicial(null, b.asignadaA, tutor.premioPorDefecto));
     setPasosPropios(false);
     setElegida(null);
     setErrores({});

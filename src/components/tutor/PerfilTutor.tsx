@@ -71,6 +71,7 @@ export function PerfilTutor({ pendientes }: { pendientes: number }) {
           <Text style={[textTutor.cuerpoMedio, { color: palette.gris }]}>¿Qué hábitos gestionamos hoy?</Text>
         </View>
 
+        <View style={styles.botonesPerfil}>
         <Pressable
           onPress={irAModoNino}
           style={({ pressed }) => [styles.modoNino, pressed && { opacity: 0.6 }]}
@@ -80,6 +81,18 @@ export function PerfilTutor({ pendientes }: { pendientes: number }) {
           <Icono nombre="cambiar" color={palette.verdeOscuro} tamano={14} />
           <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Modo Niño</Text>
         </Pressable>
+
+        <Pressable
+          onPress={() => router.push('/ajustes')}
+          style={({ pressed }) => [styles.modoNino, pressed && { opacity: 0.6 }]}
+          accessibilityRole="button"
+          accessibilityLabel="Ajustes"
+          accessibilityHint="Tu nombre, tu PIN, el premio de las misiones nuevas y salir del Modo Tutor"
+        >
+          <Icono nombre="ajustes" color={palette.verdeOscuro} tamano={14} />
+          <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Ajustes</Text>
+        </Pressable>
+        </View>
       </View>
 
       {pendientes > 0 && (
@@ -250,6 +263,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   textos: { flexGrow: 1, flexShrink: 1, flexBasis: 130, gap: 2 },
+  // Modo Niño y Ajustes, uno sobre otro: así el saludo conserva su ancho.
+  botonesPerfil: { alignItems: 'flex-start' },
   modoNino: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, minHeight: touch.min, paddingHorizontal: space.xs },
   pendientes: {
     flexDirection: 'row',

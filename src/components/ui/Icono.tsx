@@ -41,6 +41,7 @@ const ICONOS = {
   candado: { ios: 'lock.fill', android: 'lock', web: 'lock' },
   basura: { ios: 'trash', android: 'delete', web: 'delete' },
   calendario: { ios: 'calendar', android: 'calendar_today', web: 'calendar_today' },
+  ajustes: { ios: 'gearshape.fill', android: 'settings', web: 'settings' },
 } as const satisfies Record<string, Extract<SymbolViewProps['name'], object>>;
 
 export type NombreIcono = keyof typeof ICONOS;

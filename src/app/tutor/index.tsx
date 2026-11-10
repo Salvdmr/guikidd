@@ -11,24 +11,16 @@ import { FormularioHijo } from '@/components/tutor/FormularioHijo';
 import { AvisoAyudas } from '@/components/tutor/AyudaTutor';
 import { PropuestasTutor } from '@/components/tutor/PropuestasTutor';
 import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
-import { Ventana } from '@/components/ui/Ventana';
-import { useAviso } from '@/components/ui/Aviso';
 import { useFamilia } from '@/lib/familia';
-import { borrarPin } from '@/lib/pin';
-import { borrarFoto } from '@/lib/fotoNino';
 import { ganadoHoy } from '@/lib/estadisticas';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 
 import { palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens';
-import { Boton } from '@/components/ui/Boton';
 
 /** Pantalla 7 — Inicio del tutor: resumen del día y aprobación con un toque. */
 export default function InicioTutor() {
   const router = useRouter();
-  const { tutor, ninos, misiones, misionesDe, eventos, enviar } = useFamilia();
-  const aviso = useAviso();
-  // Confirmación antes de borrar el progreso (acción que no se puede deshacer, WCAG 3.3.4).
-  const [confirmarRestablecer, setConfirmarRestablecer] = useState(false);
+  const { ninos, misiones, misionesDe, eventos } = useFamilia();
   const reducido = useReducedMotion();
   // Solo un niño desplegado a la vez, para no sobrecargar la pantalla. Empiezan todos cerrados.
   const [abierto, setAbierto] = useState<string | null>(null);
@@ -181,55 +173,6 @@ export default function InicioTutor() {
         <Text style={[textTutor.boton, { color: palette.blanco }]}>Nueva misión</Text>
       </Pressable>
 
-      {/* Volver a los datos de ejemplo (por ejemplo, antes de una presentación). Discreto y con confirmación. */}
-      <Pressable
-        onPress={() => setConfirmarRestablecer(true)}
-        style={styles.restablecer}
-        accessibilityRole="button"
-        accessibilityLabel="Restablecer datos de ejemplo"
-        accessibilityHint="Pide confirmación antes de borrar el progreso guardado"
-      >
-        <Icono nombre="deshacer" color={palette.tintaSuave} tamano={13} />
-        <Text style={[textTutor.etiqueta, { color: palette.tintaSuave }]}>Restablecer datos de ejemplo</Text>
-      </Pressable>
-
-      <Ventana visible={confirmarRestablecer} onCerrar={() => setConfirmarRestablecer(false)}>
-        <View style={styles.confirmar}>
-          <Text style={[textTutor.h2, { color: palette.tinta }]} accessibilityRole="header">
-            ¿Volver a los datos de ejemplo?
-          </Text>
-          <Text style={[textTutor.cuerpo, { color: palette.tintaSuave }]}>
-            Se borrará el progreso guardado en este teléfono: misiones enviadas y aprobadas, minutos ganados,
-            misiones asignadas, tus hijos y tu PIN (vuelve a ser 1234). No se puede deshacer.
-          </Text>
-          <View style={styles.confirmarAcciones}>
-            <Boton
-              texto="Cancelar"
-              onPress={() => setConfirmarRestablecer(false)}
-              modo="tutor"
-              variante="secundario"
-              style={[styles.botonPar]}
-            />
-            <Pressable
-              onPress={() => {
-                // Las fotos de los niños no se quedan en el teléfono al volver a los datos de ejemplo.
-                Object.values(ninos).forEach((n) => n.foto && borrarFoto(n.foto));
-                if (tutor.foto) borrarFoto(tutor.foto);
-                enviar({ tipo: 'restablecer' });
-                borrarPin(); // Vuelve el PIN de ejemplo (1234).
-                setConfirmarRestablecer(false);
-                aviso('↩️', 'Listo: volviste a los datos de ejemplo.');
-              }}
-              style={({ pressed }) => [styles.botonPar, styles.botonPeligro, pressed && { opacity: 0.85 }]}
-              accessibilityRole="button"
-              accessibilityLabel="Sí, restablecer los datos de ejemplo"
-            >
-              <Icono nombre="deshacer" color={palette.blanco} tamano={13} />
-              <Text style={[textTutor.etiqueta, { color: palette.blanco }]}>Restablecer</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Ventana>
     </Screen>
   );
 }
@@ -293,29 +236,4 @@ const styles = StyleSheet.create({
     borderColor: palette.verdeOscuro,
     backgroundColor: palette.verdeClaro,
   },
-  restablecer: {
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.xs + 2,
-    minHeight: touch.min,
-    paddingHorizontal: space.md,
-  },
-  confirmar: { gap: space.md },
-  confirmarAcciones: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs },
-  // Mismo par de botones de la app; el que borra usa coral (alerta), no verde.
-  botonPar: {
-    flexGrow: 1,
-    flexBasis: 'auto',
-    minHeight: touch.min,
-    borderRadius: radius.sm,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: space.sm,
-    paddingHorizontal: space.lg,
-    borderWidth: 2,
-  },
-  botonBorde: { backgroundColor: palette.blanco, borderColor: palette.verdeOscuro },
-  botonPeligro: { backgroundColor: palette.coralOscuro, borderColor: palette.coralOscuro },
 });

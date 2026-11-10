@@ -5,7 +5,7 @@ import { Screen } from '@/components/ui/Screen';
 import { Icono } from '@/components/ui/Icono';
 import { EncabezadoTutor } from '@/components/tutor/Comunes';
 import { useFamilia } from '@/lib/familia';
-import { PIN_EJEMPLO, verificarPin } from '@/lib/pin';
+import { PIN_EJEMPLO, usePinDeEjemplo, verificarPin } from '@/lib/pin';
 import { useSesionTutor } from '@/lib/sesionTutor';
 import { anunciar } from '@/lib/anunciar';
 import { useReducedMotion } from '@/lib/useReducedMotion';
@@ -27,6 +27,7 @@ const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'borrar'] 
 export default function PantallaPin() {
   const router = useRouter();
   const { tutor, esEjemplo } = useFamilia();
+  const pinDeEjemplo = usePinDeEjemplo();
   const { desbloquear } = useSesionTutor();
   const reducido = useReducedMotion();
   const [pin, setPin] = useState('');
@@ -120,7 +121,7 @@ export default function PantallaPin() {
             {bloqueado ? `Demasiados intentos. Espera ${espera} s.` : error}
           </Text>
         )}
-        {esEjemplo && !error && (
+        {esEjemplo && pinDeEjemplo && !error && (
           <View style={styles.pista}>
             <Icono nombre="nuevo" color={palette.ambarOscuro} tamano={13} />
             <Text style={[textTutor.etiqueta, { color: palette.ambarTexto }]}>Datos de ejemplo: el PIN es {PIN_EJEMPLO}</Text>

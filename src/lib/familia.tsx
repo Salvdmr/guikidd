@@ -16,7 +16,15 @@ import type { Actividad } from '@/lib/actividades';
  * Fase 3: este estado se sincronizará con Supabase.
  */
 
-export type Tutor = { nombre: string; foto?: FotoNino };
+export type Tutor = {
+  nombre: string;
+  foto?: FotoNino;
+  /** Minutos de premio con que parte una misión nueva en blanco (Ajustes). Si falta, 20. */
+  premioPorDefecto?: number;
+};
+
+/** Premio con que parte una misión nueva si el tutor no eligió otro en Ajustes. */
+export const PREMIO_POR_DEFECTO = 20;
 
 /** Datos nuevos de un hijo o hija (registro y "Agregar hijo"). */
 export type NinoNuevo = { nombre: string; edad: number; avatar: string; gustos?: string[] };
@@ -75,6 +83,8 @@ type Accion =
   | { tipo: 'cambiarGustos'; ninoId: string; gustos: string[] }
   | { tipo: 'cambiarImagenNino'; ninoId: string; avatar: string; foto?: FotoNino }
   | { tipo: 'cambiarFotoTutor'; foto?: FotoNino }
+  | { tipo: 'cambiarNombreTutor'; nombre: string }
+  | { tipo: 'cambiarPremioPorDefecto'; minutos: number }
   | { tipo: 'proponerMision'; ninoId: string; titulo: string; categoria: Categoria; icono: string; actividadId?: string }
   /** Aceptar con un toque: se crea la misión con valores simples (o los de la idea elegida). */
   | { tipo: 'aceptarPropuesta'; propuestaId: string }
@@ -457,6 +467,15 @@ function reducir(estado: Estado, accion: Accion): Estado {
       if (!nino) return estado;
       return { ...estado, ninos: { ...estado.ninos, [nino.id]: { ...nino, avatar: accion.avatar, foto: accion.foto } } };
     }
+
+    case 'cambiarNombreTutor': {
+      const nombre = accion.nombre.trim();
+      if (!nombre) return estado;
+      return { ...estado, tutor: { ...estado.tutor, nombre } };
+    }
+
+    case 'cambiarPremioPorDefecto':
+      return { ...estado, tutor: { ...estado.tutor, premioPorDefecto: accion.minutos } };
 
     case 'cambiarFotoTutor':
       return { ...estado, tutor: { ...estado.tutor, foto: accion.foto } };

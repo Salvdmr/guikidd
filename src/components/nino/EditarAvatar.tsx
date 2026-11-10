@@ -6,7 +6,7 @@ import { Ventana } from '@/components/ui/Ventana';
 import { useAviso } from '@/components/ui/Aviso';
 import { useFamilia } from '@/lib/familia';
 import { anunciar } from '@/lib/anunciar';
-import { PIN_EJEMPLO, verificarPin } from '@/lib/pin';
+import { PIN_EJEMPLO, usePinDeEjemplo, verificarPin } from '@/lib/pin';
 import { AJUSTE_INICIAL, borrarFoto, elegirFotoGaleria, limiteMovimiento, uriFoto, ZOOM_MAX } from '@/lib/fotoNino';
 import { AVATARES, FotoNino } from '@/lib/datos';
 import { palette, radius, space, textNino, touch } from '@/theme/tokens';
@@ -38,6 +38,7 @@ const limitar = (n: number, min: number, max: number) => Math.max(min, Math.min(
 export function EditarAvatar({ visible, onCerrar }: { visible: boolean; onCerrar: () => void }) {
   const aviso = useAviso();
   const { ninoActivo: nino, tutor, esEjemplo, enviar } = useFamilia();
+  const pinDeEjemplo = usePinDeEjemplo();
   const [paso, setPaso] = useState<Paso>('menu');
   const [ajuste, setAjuste] = useState(AJUSTE_INICIAL);
   const [personaje, setPersonaje] = useState(nino.avatar);
@@ -167,7 +168,7 @@ export function EditarAvatar({ visible, onCerrar }: { visible: boolean; onCerrar
       {paso === 'pin' && (
         <PinTutor
           tutorNombre={tutor.nombre}
-          pista={esEjemplo ? PIN_EJEMPLO : undefined}
+          pista={esEjemplo && pinDeEjemplo ? PIN_EJEMPLO : undefined}
           onVolver={() => setPaso('menu')}
           onCorrecto={abrirGaleria}
         />
