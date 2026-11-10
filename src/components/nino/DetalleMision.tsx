@@ -39,6 +39,8 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
   const { tutor, enviar } = useFamilia();
   const [enviadaVisible, setEnviadaVisible] = useState(false);
   const [anchoMapa, setAnchoMapa] = useState(0);
+  // Avance acumulado al llegar a cada paso (pasos hechos hasta ese, sobre el total).
+  const porcentajeHasta = (i: number) => Math.round((100 * m.pasos.slice(0, i + 1).filter((p) => p.hecho).length) / Math.max(1, m.pasos.length));
   const avance = avanceMision(m);
   const enviada = m.estado === 'enviada';
   const aprobada = m.estado === 'aprobada';
@@ -136,13 +138,6 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
         {/* Pedir ayuda al tutor (mientras no esté aprobada), a mano antes de empezar el camino */}
         {m.estado !== 'aprobada' && <AyudaMision mision={m} />}
 
-        <View style={styles.progreso}>
-          <View style={styles.filaEntre}>
-            <Text style={[textNino.etiqueta, { color: palette.tintaSuave }]}>{avance.texto}</Text>
-            <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>{avance.porcentaje}%</Text>
-          </View>
-          <ProgressBar progreso={avance.progreso} alto={10} etiquetaAccesible="Progreso de la misión" />
-        </View>
 
       </View>
 
@@ -172,14 +167,15 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
             {i > 0 && (
               <Tramo ancho={anchoMapa} desde={(i - 1) % 2 === 0 ? 'izq' : 'der'} hasta={izquierda ? 'izq' : 'der'} pintado={m.pasos[i - 1].hecho} />
             )}
+            {/* La parada y, en el espacio libre del zigzag, el avance logrado con este paso */}
+            <View style={[styles.filaParada, !izquierda && styles.filaParadaDer]}>
             <Pressable
-              key={p.id}
               onPress={() => enviar({ tipo: 'alternarPaso', misionId: m.id, pasoId: p.id })}
               disabled={bloqueada}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: p.hecho, disabled: bloqueada }}
-              accessibilityLabel={`Paso ${i + 1}: ${p.texto}`}
-              style={[styles.paso, styles.parada, izquierda ? styles.paradaIzq : styles.paradaDer, p.hecho ? styles.pasoHecho : actual ? styles.pasoActual : styles.pasoPendiente]}
+              accessibilityLabel={`Paso ${i + 1}: ${p.texto}${p.hecho ? `. Llevas ${porcentajeHasta(i)}%` : ''}`}
+              style={[styles.paso, styles.parada, p.hecho ? styles.pasoHecho : actual ? styles.pasoActual : styles.pasoPendiente]}
             >
               <View style={[styles.circulo, p.hecho ? styles.circuloHecho : actual ? styles.circuloActual : styles.circuloPendiente]}>
                 {p.hecho ? (
@@ -200,6 +196,8 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
                 </Text>
               </View>
             </Pressable>
+            <PorcentajePaso valor={porcentajeHasta(i)} visible={p.hecho} />
+            </View>
             </View>
           );
         })}
@@ -377,6 +375,35 @@ function EnMarcha({ paso }: { paso: string }) {
   );
 }
 
+/**
+ * Avance logrado con un paso ("67%"), al lado de su tarjeta. Aparece con un saltito suave al marcarlo
+ * y se va al desmarcarlo. Con "Reducir movimiento", aparece sin moverse. VoiceOver lo lee en el paso.
+ */
+function PorcentajePaso({ valor, visible }: { valor: number; visible: boolean }) {
+  const reducido = useReducedMotion();
+  const t = useRef(new Animated.Value(visible ? 1 : 0)).current;
+  useEffect(() => {
+    if (reducido) {
+      t.setValue(visible ? 1 : 0);
+      return;
+    }
+    const a = visible
+      ? Animated.spring(t, { toValue: 1, friction: 5, tension: 110, useNativeDriver: true })
+      : Animated.timing(t, { toValue: 0, duration: 150, useNativeDriver: true });
+    a.start();
+    return () => a.stop();
+  }, [visible, reducido, t]);
+  return (
+    <Animated.View
+      style={[styles.porcentaje, { opacity: t, transform: [{ scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }]}
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+    >
+      <Text style={[textNino.etiqueta, { color: palette.blanco, fontVariant: ['tabular-nums'] }]}>{valor}%</Text>
+    </Animated.View>
+  );
+}
+
 const RutaAnimada = Animated.createAnimatedComponent(Path);
 const ALTO_TRAMO = 36;
 /** Centro horizontal de cada parada (las tarjetas miden el 80 % y se alternan). */
@@ -461,8 +488,18 @@ const styles = StyleSheet.create({
   // Mapa de pasos: tarjetas alternadas a izquierda y derecha, unidas por tramos de camino.
   mapa: { marginTop: -space.xs },
   parada: { width: '80%' },
-  paradaIzq: { alignSelf: 'flex-start' },
-  paradaDer: { alignSelf: 'flex-end' },
+  filaParada: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  filaParadaDer: { flexDirection: 'row-reverse' },
+  // Pastilla del avance logrado, al lado del paso.
+  porcentaje: {
+    minWidth: 52,
+    paddingHorizontal: space.sm,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    backgroundColor: palette.esmeraldaOscuro,
+    alignItems: 'center',
+    marginHorizontal: space.xs,
+  },
   meta: { gap: space.sm, alignItems: 'stretch' },
   enMarcha: {
     flexDirection: 'row',
