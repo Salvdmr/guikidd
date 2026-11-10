@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useRef } from 'react';
-import { LayoutAnimation, Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LayoutAnimation, Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useIrAModoNino } from '@/components/nino/SelectorNino';
 import { Icono } from '@/components/ui/Icono';
 import { AvatarNino } from '@/components/ui/AvatarNino';
@@ -141,29 +141,47 @@ export function SegmentosTutor<T extends string>({
     }
     onCambiar(id);
   };
+  // Con más de 3 opciones (por ejemplo "Todos" y cuatro hijos) cada parte toma el ancho de su
+  // texto y la fila se desliza hacia el lado: así ningún nombre se corta en dos líneas.
+  const desplazable = opciones.length > 3;
+  const partes = opciones.map((o) => {
+    const activo = o.id === valor;
+    return (
+      <Pressable
+        key={o.id}
+        onPress={() => cambiar(o.id)}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: activo }}
+        accessibilityLabel={o.texto}
+        style={[desplazable ? styles.segmentoDesplazable : styles.segmento, activo && styles.segmentoActivo]}
+      >
+        <TextoConCheck
+          activo={activo}
+          color={activo ? palette.blanco : palette.tintaSuave}
+          style={[textTutor.etiqueta, styles.segmentoTexto]}
+        >
+          {o.texto}
+        </TextoConCheck>
+      </Pressable>
+    );
+  });
+
+  if (desplazable) {
+    return (
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.segmentosMarco}
+        contentContainerStyle={styles.segmentosFila}
+        accessibilityRole="tablist"
+      >
+        {partes}
+      </ScrollView>
+    );
+  }
   return (
     <View style={styles.segmentos} accessibilityRole="tablist">
-      {opciones.map((o) => {
-        const activo = o.id === valor;
-        return (
-          <Pressable
-            key={o.id}
-            onPress={() => cambiar(o.id)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: activo }}
-            accessibilityLabel={o.texto}
-            style={[styles.segmento, activo && styles.segmentoActivo]}
-          >
-            <TextoConCheck
-              activo={activo}
-              color={activo ? palette.blanco : palette.tintaSuave}
-              style={[textTutor.etiqueta, styles.segmentoTexto]}
-            >
-              {o.texto}
-            </TextoConCheck>
-          </Pressable>
-        );
-      })}
+      {partes}
     </View>
   );
 }
@@ -506,6 +524,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: space.sm,
+  },
+  segmentosMarco: {
+    flexGrow: 0,
+    backgroundColor: palette.blanco,
+    borderWidth: 1,
+    borderColor: palette.bordeControl,
+    borderRadius: radius.pill,
+  },
+  segmentosFila: { flexGrow: 1, padding: 4, gap: 4 },
+  segmentoDesplazable: {
+    flexGrow: 1,
+    flexShrink: 0,
+    minHeight: touch.min,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: space.md,
   },
   segmentoActivo: { backgroundColor: palette.verdeOscuro },
   segmentoTexto: { textAlign: 'center' },

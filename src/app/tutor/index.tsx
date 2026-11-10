@@ -20,7 +20,7 @@ import { palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens
 /** Pantalla 7 — Inicio del tutor: resumen del día y aprobación con un toque. */
 export default function InicioTutor() {
   const router = useRouter();
-  const { ninos, misiones, misionesDe, eventos } = useFamilia();
+  const { ninos, misiones, misionesDe, misionesDeHoy, eventos } = useFamilia();
   const reducido = useReducedMotion();
   // Solo un niño desplegado a la vez, para no sobrecargar la pantalla. Empiezan todos cerrados.
   const [abierto, setAbierto] = useState<string | null>(null);
@@ -52,10 +52,17 @@ export default function InicioTutor() {
 
   const listaNinos = Object.values(ninos);
   const pendientes = misiones.filter((m) => m.estado === 'enviada').length;
-  const listas = misiones.filter((m) => m.estado === 'aprobada' || m.estado === 'enviada').length;
+  // "Cumplidas" sale de las misiones de hoy; "esperan tu visto bueno" es el mismo número de la franja
+  // "por aprobar" (todas las enviadas, aunque sean de otro día), para que nunca se contradigan.
+  const deHoy = listaNinos.flatMap((n) => misionesDeHoy(n.id));
+  const cumplidasHoy = deHoy.filter((m) => m.estado === 'aprobada').length;
   const minutosFamilia = listaNinos.reduce((t, n) => t + n.minutos, 0);
   const xpFamilia = listaNinos.reduce((t, n) => t + n.xp, 0);
-  const porcentajeMetas = misiones.length ? Math.round((listas / misiones.length) * 100) : 0;
+  const mensajeHoy =
+    deHoy.length === 0
+      ? 'Todavía no hay misiones para hoy. Crea una con «Nueva misión».'
+      : `Hoy tus hijos cumplieron ${cumplidasHoy} de ${deHoy.length} ${deHoy.length === 1 ? 'misión' : 'misiones'}.` +
+        (pendientes > 0 ? ` ${pendientes} ${pendientes === 1 ? 'espera' : 'esperan'} tu visto bueno.` : '');
 
   return (
     <Screen scroll conPestanas contenidoStyle={styles.contenido}>
@@ -67,8 +74,7 @@ export default function InicioTutor() {
       <View style={styles.mensaje}>
         <Text style={{ fontSize: 16 }}>🌱</Text>
         <Text style={[textTutor.mini, { color: palette.verdeOscuro, flex: 1 }]}>
-          Fomentando acuerdos sanos: hoy tus hijos han completado el{' '}
-          <Text style={{ fontFamily: textTutor.etiqueta.fontFamily }}>{porcentajeMetas}% de sus metas</Text> sin alertas.
+          {mensajeHoy}
         </Text>
       </View>
 
@@ -84,7 +90,7 @@ export default function InicioTutor() {
         </View>
         <View style={styles.cifras}>
           {/* Mismo formato en las tres: número solo arriba y etiqueta de dos líneas abajo. */}
-          <CifraResumen valor={listas} linea1="Misiones" linea2="listas" />
+          <CifraResumen valor={cumplidasHoy} linea1="Misiones" linea2="cumplidas" />
           <CifraResumen valor={ganadoHoy(eventos)} linea1="Minutos" linea2="ganados hoy" />
           <CifraResumen valor={xpFamilia} linea1="XP" linea2="familiar" />
         </View>
