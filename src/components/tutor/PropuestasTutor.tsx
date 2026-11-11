@@ -18,12 +18,12 @@ import { Boton } from '@/components/ui/Boton';
 export function PropuestasTutor() {
   const router = useRouter();
   const aviso = useAviso();
-  const { propuestas, ninos, enviar } = useFamilia();
+  const { propuestas, ninos, actividadesWeb, enviar } = useFamilia();
   const esperando = propuestas.filter((p) => p.estado === 'esperando' && ninos[p.ninoId]);
   if (esperando.length === 0) return null;
 
   const ajustar = (p: PropuestaMision) => {
-    const a = ACTIVIDADES.find((x) => x.id === p.actividadId);
+    const a = [...ACTIVIDADES, ...actividadesWeb].find((x) => x.id === p.actividadId);
     router.push({
       pathname: '/nueva-mision',
       params: {

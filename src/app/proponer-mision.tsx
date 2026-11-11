@@ -155,6 +155,23 @@ export default function ProponerMision() {
                 </Pressable>
               );
             })}
+            {/* Más ideas: el catálogo de la web de Guikidd (solo esa web, sin internet libre) */}
+            <Pressable
+              onPress={() => router.push({ pathname: '/web-actividades', params: { modo: 'nino' } })}
+              style={({ pressed }) => [styles.web, pressed && { transform: [{ scale: 0.98 }] }]}
+              accessibilityRole="button"
+              accessibilityLabel="Explorar más ideas en la web de Guikidd"
+              accessibilityHint={`Eliges una idea y se la mandamos a ${tutor.nombre}`}
+            >
+              <View style={styles.webIcono} accessible={false}>
+                <Icono nombre="nuevo" color={palette.blanco} tamano={18} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[textNino.h3, { color: palette.lilaProfundo }]}>Explorar más ideas</Text>
+                <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>En la web de Guikidd</Text>
+              </View>
+              <Icono nombre="adelante" color={palette.lilaOscuro} tamano={14} />
+            </Pressable>
           </View>
         )}
 
@@ -242,6 +259,27 @@ export default function ProponerMision() {
 const puntaje = (a: Actividad, gustos: string[] = []) => a.gustos.filter((g) => gustos.includes(g)).length;
 
 const styles = StyleSheet.create({
+  web: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: touch.min + 16,
+    padding: space.md,
+    borderRadius: radius.lg,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: palette.lilaOscuro,
+    backgroundColor: palette.lilaClaro,
+  },
+  webIcono: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: palette.lilaOscuro,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   contenido: { gap: space.lg, paddingTop: space.md, paddingBottom: space.xl, maxWidth: 560 },
   centro: { textAlign: 'center' },
   barra: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },

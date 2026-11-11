@@ -529,7 +529,8 @@ function reducir(estado: Estado, accion: Accion): Estado {
     case 'aceptarPropuesta': {
       const p = estado.propuestas.find((x) => x.id === accion.propuestaId);
       if (!p || p.estado !== 'esperando') return estado;
-      const a = ACTIVIDADES.find((x) => x.id === p.actividadId);
+      // La idea puede venir de las actividades de la app o de la web de Guikidd.
+      const a = [...ACTIVIDADES, ...estado.actividadesWeb].find((x) => x.id === p.actividadId);
       const recompensa = a?.minutos ?? 15;
       const conMision = reducir(estado, {
         tipo: 'asignarMision',

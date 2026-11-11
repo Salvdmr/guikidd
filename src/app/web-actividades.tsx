@@ -18,7 +18,7 @@ import {
   urlBancoWeb,
 } from '@/lib/enlaceWeb';
 import type { Actividad } from '@/lib/actividades';
-import { palette, radius, space, textTutor, touch } from '@/theme/tokens';
+import { palette, radius, space, textNino, textTutor, touch } from '@/theme/tokens';
 import { Esqueleto } from '@/components/ui/Animados';
 
 // Los tipos de WebView 14 no calzan con React Native 0.88 (sus props quedan como "never"),
@@ -32,11 +32,16 @@ const VistaWeb = WebView as unknown as ComponentType<WebViewProps & { ref?: Ref<
  *
  * ?nino=id usa su edad y gustos; ?origen=biblioteca hace que "Listo" abra Nueva misión
  * si se añadió algo (desde la Biblioteca no había una Nueva misión detrás).
+ *
+ * ?modo=nino: la abre el niño desde "Proponer una misión". No pide PIN, se ve con los colores
+ * del Modo Niño y lo que añade llega al tutor como propuesta (el tutor decide). Solo navega
+ * dentro de la web de Guikidd: los enlaces a otros sitios no se abren (nada de internet libre).
  */
 export default function WebActividades() {
   const router = useRouter();
   const aviso = useAviso();
-  const params = useLocalSearchParams<{ nino?: string; origen?: string }>();
+  const params = useLocalSearchParams<{ nino?: string; origen?: string; modo?: string }>();
+  const esNino = params.modo === 'nino';
   const { tutor, ninos, ninoActivoId, enviar } = useFamilia();
   const { desbloqueado } = useSesionTutor();
   const [cargando, setCargando] = useState(true);
@@ -50,7 +55,7 @@ export default function WebActividades() {
     return { source: { uri: urlBancoWeb(n) }, perfil: scriptPerfil(tutor.nombre, Object.values(ninos)) };
   });
 
-  if (!desbloqueado) return <Redirect href="/pin" />;
+  if (!desbloqueado && !esNino) return <Redirect href="/pin" />;
 
   const nino = (params.nino && ninos[params.nino]) || ninos[ninoActivoId];
 
@@ -72,6 +77,13 @@ export default function WebActividades() {
 
     // Recién tocada "Añadir a la app": queda lista para cargarse en Nueva misión.
     const nueva = typeof mensaje.nueva === 'string' ? actividades.find((a) => a.id === `web-${mensaje.nueva}`) : undefined;
+    if (nueva && esNino && nino) {
+      // El niño no asigna misiones: su elección le llega al tutor como propuesta.
+      enviar({ tipo: 'proponerMision', ninoId: nino.id, titulo: nueva.titulo, categoria: nueva.categoria, icono: nueva.icono, actividadId: nueva.id });
+      setAnadidas((prev) => [nueva, ...prev.filter((a) => a.id !== nueva.id)]);
+      aviso('💡', `¡Le mandamos "${nueva.titulo}" a ${tutor.nombre}!`);
+      return;
+    }
     if (nueva) {
       dejarPendiente(nueva);
       setAnadidas((prev) => [nueva, ...prev.filter((a) => a.id !== nueva.id)]);
@@ -80,6 +92,11 @@ export default function WebActividades() {
   };
 
   const listo = () => {
+    if (esNino) {
+      if (router.canGoBack()) router.back();
+      else router.replace('/nino');
+      return;
+    }
     if (params.origen === 'biblioteca' && anadidas.length > 0) {
       router.replace({ pathname: '/nueva-mision', params: nino ? { nino: nino.id } : {} });
     } else if (router.canGoBack()) {
@@ -95,20 +112,24 @@ export default function WebActividades() {
       {/* Barra: qué es, qué hacer y "Listo" */}
       <View style={styles.barra}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[textTutor.h3, { color: palette.tinta }]} accessibilityRole="header">
-            Banco de actividades
+          <Text style={[esNino ? textNino.h3 : textTutor.h3, { color: palette.tinta }]} accessibilityRole="header">
+            {esNino ? 'Ideas de Guikidd' : 'Banco de actividades'}
           </Text>
-          <Text style={[textTutor.mini, { color: palette.gris }]}>
-            {anadidas.length > 0
-              ? `${anadidas.length === 1 ? '1 actividad añadida' : `${anadidas.length} actividades añadidas`} a Nueva misión`
-              : 'Toca "Añadir a la app" en una actividad.'}
+          <Text style={[esNino ? textNino.etiqueta : textTutor.mini, { color: palette.gris }]}>
+            {esNino
+              ? anadidas.length > 0
+                ? `${anadidas.length === 1 ? '1 idea enviada' : `${anadidas.length} ideas enviadas`} a ${tutor.nombre}`
+                : `Toca "Añadir a la app" en la que te guste: se la mandamos a ${tutor.nombre}.`
+              : anadidas.length > 0
+                ? `${anadidas.length === 1 ? '1 actividad añadida' : `${anadidas.length} actividades añadidas`} a Nueva misión`
+                : 'Toca "Añadir a la app" en una actividad.'}
           </Text>
         </View>
         <Pressable
           onPress={listo}
-          style={({ pressed }) => [styles.listo, pressed && { opacity: 0.85 }]}
+          style={({ pressed }) => [styles.listo, esNino && { backgroundColor: palette.lilaOscuro }, pressed && { opacity: 0.85 }]}
           accessibilityRole="button"
-          accessibilityLabel={anadidas.length > 0 ? 'Listo, volver a Nueva misión' : 'Cerrar el banco de actividades'}
+          accessibilityLabel={esNino ? 'Listo, volver' : anadidas.length > 0 ? 'Listo, volver a Nueva misión' : 'Cerrar el banco de actividades'}
         >
           <Icono nombre="check" color={palette.blanco} tamano={14} />
           <Text style={[textTutor.etiqueta, { color: palette.blanco }]}>Listo</Text>
@@ -146,7 +167,8 @@ export default function WebActividades() {
         // Solo se navega dentro de la web de Guikidd; otros enlaces se abren en Safari.
         onShouldStartLoadWithRequest={(req: ShouldStartLoadRequest) => {
           if (esDeLaWeb(req.url)) return true;
-          Linking.openURL(req.url).catch(() => {});
+          // El niño no sale a otros sitios; el tutor sí puede abrirlos en Safari.
+          if (!esNino) Linking.openURL(req.url).catch(() => {});
           return false;
         }}
         // El aviso de carga se quita cuando la página ya se ve (no espera todas las imágenes).
