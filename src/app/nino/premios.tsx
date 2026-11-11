@@ -85,19 +85,36 @@ export default function Premios() {
         <Text style={[textNino.cuerpo, styles.centro, { color: palette.tintaSuave }]}>
           disponibles para jugar o ver videos
         </Text>
-        <Pressable
-          onPress={() => setCanjeVisible(true)}
-          style={({ pressed }) => [styles.boton, pressed && { opacity: 0.85 }]}
-          accessibilityRole="button"
-          accessibilityLabel="Usar mi tiempo libre"
-        >
-          <Icono nombre="juego" color={palette.blanco} tamano={18} />
-          <Text style={[textNino.boton, { color: palette.blanco }]}>Usar mi tiempo</Text>
-        </Pressable>
-        <View style={styles.validado}>
-          <Icono nombre="checkCirculo" color={palette.esmeraldaOscuro} tamano={14} />
-          <Text style={[textNino.mini, { color: palette.esmeraldaOscuro }]}>Tiempo aprobado por {tutor.nombre}</Text>
-        </View>
+        {nino.minutos > 0 ? (
+          <>
+            <Pressable
+              onPress={() => setCanjeVisible(true)}
+              style={({ pressed }) => [styles.boton, pressed && { opacity: 0.85 }]}
+              accessibilityRole="button"
+              accessibilityLabel="Usar mi tiempo libre"
+            >
+              <Icono nombre="juego" color={palette.blanco} tamano={18} />
+              <Text style={[textNino.boton, { color: palette.blanco }]}>Usar mi tiempo</Text>
+            </Pressable>
+            <View style={styles.validado}>
+              <Icono nombre="checkCirculo" color={palette.esmeraldaOscuro} tamano={14} />
+              <Text style={[textNino.mini, { color: palette.esmeraldaOscuro }]}>Tiempo aprobado por {tutor.nombre}</Text>
+            </View>
+          </>
+        ) : (
+          // Sin minutos: no se ofrece "usar" (no hay qué usar); se muestra la meta, como invitación.
+          <Pressable
+            onPress={() => router.navigate('/nino')}
+            style={({ pressed }) => [styles.botonMeta, pressed && { opacity: 0.85 }]}
+            accessibilityRole="button"
+            accessibilityLabel="Completa una misión para ganar tiempo. Ir a mis misiones"
+          >
+            <Icono nombre="misiones" color={palette.lilaOscuro} tamano={16} />
+            <Text style={[textNino.boton, { color: palette.lilaOscuro, flexShrink: 1, textAlign: 'center' }]}>
+              Completa una misión para ganar tiempo
+            </Text>
+          </Pressable>
+        )}
       </LinearGradient>
 
       {/* Nivel: el mismo resumen que en "Tu energía digital" */}
@@ -173,14 +190,26 @@ export default function Premios() {
                 <Text style={[textNino.cuerpoBold, { color: palette.tinta }]}>{app.nombre}</Text>
                 <Text style={[textNino.cuerpo, { color: palette.gris }]}>{app.categoria}</Text>
               </View>
-              <Pressable
-                onPress={() => canjear(app)}
-                style={({ pressed }) => [styles.usar, pressed && { opacity: 0.85 }]}
-                accessibilityRole="button"
-                accessibilityLabel={`Usar ${app.costo} minutos en ${app.nombre}`}
-              >
-                <Text style={[textNino.etiqueta, { color: palette.blanco }]}>{app.costo} min</Text>
-              </Pressable>
+              {nino.minutos >= app.costo ? (
+                <Pressable
+                  onPress={() => canjear(app)}
+                  style={({ pressed }) => [styles.usar, pressed && { opacity: 0.85 }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Usar ${app.costo} minutos en ${app.nombre}`}
+                >
+                  <Text style={[textNino.etiqueta, { color: palette.blanco }]}>{app.costo} min</Text>
+                </Pressable>
+              ) : (
+                // Todavía no alcanza: se ve como meta (borde, sin relleno), no como botón listo.
+                <View
+                  style={styles.faltan}
+                  accessible
+                  accessibilityLabel={`${app.nombre}: cuesta ${app.costo} minutos. Te faltan ${app.costo - nino.minutos} minutos`}
+                >
+                  <Text style={[textNino.mini, { color: palette.lilaOscuro }]}>Te faltan</Text>
+                  <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>{app.costo - nino.minutos} min</Text>
+                </View>
+              )}
             </View>
           ))}
         </View>
@@ -505,6 +534,31 @@ const styles = StyleSheet.create({
     backgroundColor: palette.blanco,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  faltan: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: touch.min,
+    paddingHorizontal: space.sm + 2,
+    borderRadius: radius.sm,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: palette.lilaOscuro,
+    backgroundColor: palette.lilaClaro,
+  },
+  botonMeta: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+    minHeight: touch.min + 8,
+    paddingHorizontal: space.md,
+    borderRadius: radius.md,
+    borderWidth: 2,
+    borderColor: palette.lilaOscuro,
+    backgroundColor: palette.blanco,
+    marginTop: space.xs,
   },
   usar: {
     backgroundColor: palette.lilaOscuro,
