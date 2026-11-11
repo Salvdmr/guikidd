@@ -74,7 +74,10 @@ function SelectorNino({ visible, onCerrar }: { visible: boolean; onCerrar: () =>
     if (eligiendo.current) return;
     eligiendo.current = true;
     if (id === ninoActivoId) {
+      // Ya era el niño activo: no cambia nada, pero igual entra al Modo Niño
+      // (desde el Inicio la ventana se abre antes de navegar; si ya está ahí, no pasa nada).
       onCerrar();
+      router.navigate('/nino');
       return;
     }
     leerEnVoz(`¡Hola, ${ninos[id].nombre}!`);

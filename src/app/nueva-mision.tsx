@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import type { TextInputInstance } from 'react-native';
+import type { ScrollViewInstance, TextInputInstance } from 'react-native';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Screen } from '@/components/ui/Screen';
 import { Icono } from '@/components/ui/Icono';
@@ -125,6 +125,15 @@ export default function NuevaMision() {
   // Paso recién agregado: recibe el foco para escribirlo de inmediato.
   const [pasoNuevo, setPasoNuevo] = useState<number | null>(null);
   const camposPaso = useRef<(TextInputInstance | null)[]>([]);
+  const refScroll = useRef<ScrollViewInstance>(null);
+  // Dónde empieza cada sección: al asignar con errores, la pantalla baja al primero (WCAG 3.3.1).
+  const posiciones = useRef<Record<number, number>>({});
+  const irAlPrimerError = (e: Errores) => {
+    const orden: [keyof Errores, number][] = [['titulo', 1], ['pasos', 2], ['quien', 3], ['dias', 5]];
+    const primero = orden.find(([campo]) => e[campo]);
+    if (!primero) return;
+    refScroll.current?.scrollTo({ y: Math.max(0, (posiciones.current[primero[1]] ?? 0) - space.xxl), animated: true });
+  };
   // Actividad recomendada (o de la web) que se cargó en el formulario.
   const [elegida, setElegida] = useState<string | null>(null);
 
@@ -266,6 +275,7 @@ export default function NuevaMision() {
     const cantidad = Object.keys(e).length;
     if (cantidad > 0) {
       anunciar(cantidad === 1 ? 'Revisa 1 campo marcado.' : `Revisa ${cantidad} campos marcados.`);
+      irAlPrimerError(e);
       return;
     }
     enviar({ tipo: 'asignarMision', borrador: b });
@@ -283,7 +293,7 @@ export default function NuevaMision() {
   };
 
   return (
-    <Screen scroll contenidoStyle={styles.contenido}>
+    <Screen scroll scrollRef={refScroll} contenidoStyle={styles.contenido}>
       <IndicadorModoTutor />
 
       <EncabezadoTutor
@@ -367,6 +377,7 @@ export default function NuevaMision() {
       </View>
 
       {/* 1. Qué misión es */}
+      <View onLayout={(e) => (posiciones.current[1] = e.nativeEvent.layout.y)}>
       <SeccionTutor numero={1} titulo="¿Qué misión es?" bajada="Elige su tipo y ponle un nombre claro." completa={listas.nombre}>
         <View style={styles.categorias} accessibilityRole="radiogroup" accessibilityLabel="Tipo de misión">
           {CATEGORIAS.map((c) => {
@@ -445,8 +456,10 @@ export default function NuevaMision() {
           />
         </View>
       </SeccionTutor>
+      </View>
 
       {/* 2. Pasos a seguir */}
+      <View onLayout={(e) => (posiciones.current[2] = e.nativeEvent.layout.y)}>
       <SeccionTutor
         numero={2}
         completa={listas.pasos}
@@ -499,8 +512,10 @@ export default function NuevaMision() {
           </Pressable>
         )}
       </SeccionTutor>
+      </View>
 
       {/* 3. A quién */}
+      <View onLayout={(e) => (posiciones.current[3] = e.nativeEvent.layout.y)}>
       <SeccionTutor numero={3} titulo="¿A quién se la asignas?" completa={listas.quien}>
         <ElegirNinoTutor ninos={Object.values(ninos)} valor={b.asignadaA} onCambiar={(asignadaA) => {
             cambiar({ asignadaA });
@@ -508,6 +523,7 @@ export default function NuevaMision() {
           }} />
         {errores.quien && <TextoError texto={errores.quien} />}
       </SeccionTutor>
+      </View>
 
       {/* 4. Duración y recompensa, lado a lado */}
       <SeccionTutor numero={4} titulo="¿Cuánto dura y cuánto gana?" bajada="Gana minutos de pantalla al aprobarla." completa={listas.premio}>
@@ -530,6 +546,7 @@ export default function NuevaMision() {
       </SeccionTutor>
 
       {/* 5. Frecuencia */}
+      <View onLayout={(e) => (posiciones.current[5] = e.nativeEvent.layout.y)}>
       <SeccionTutor numero={5} titulo="¿Cada cuánto?" completa={listas.frecuencia}>
         <SegmentosTutor<Frecuencia>
           opciones={FRECUENCIAS.map((f) => ({ id: f, texto: f }))}
@@ -556,6 +573,7 @@ export default function NuevaMision() {
         )}
         {errores.dias && <TextoError texto={errores.dias} />}
       </SeccionTutor>
+      </View>
 
       {/* Vista previa: así la verá el niño */}
       <View style={[styles.previa, { borderColor: tono.borde }]}>
