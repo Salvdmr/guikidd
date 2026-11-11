@@ -301,9 +301,9 @@ const styles = StyleSheet.create({
   confirmar: { gap: space.md },
   confirmarAcciones: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs },
   // Mismo par de botones de la app; el que borra usa coral (alerta), no verde.
-  botonPar: {
-    flexGrow: 1,
-    flexBasis: 'auto',
+  // Solo el reparto del ancho: el botón "Cancelar" (Boton) trae su propio borde.
+  botonPar: { flexGrow: 1, flexBasis: 'auto' },
+  botonPeligro: {
     minHeight: touch.min,
     borderRadius: radius.sm,
     flexDirection: 'row',
@@ -311,7 +311,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: space.sm,
     paddingHorizontal: space.lg,
-    borderWidth: 2,
+    backgroundColor: palette.coralOscuro,
   },
-  botonPeligro: { backgroundColor: palette.coralOscuro, borderColor: palette.coralOscuro },
 });
