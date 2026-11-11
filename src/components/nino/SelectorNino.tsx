@@ -17,9 +17,15 @@ import { colorCategoria, palette, radius, space, textNino, touch } from '@/theme
  */
 
 const SelectorContext = createContext<() => void>(() => {});
+/** Si "¿Quién eres hoy?" está abierto (el saludo del Modo Niño espera a que elija). */
+const SelectorAbiertoContext = createContext(false);
 
 export function useAbrirSelectorNino() {
   return useContext(SelectorContext);
+}
+
+export function useSelectorNinoAbierto() {
+  return useContext(SelectorAbiertoContext);
 }
 
 /**
@@ -42,8 +48,10 @@ export function SelectorNinoProvider({ children }: { children: ReactNode }) {
 
   return (
     <SelectorContext.Provider value={abrir}>
-      {children}
-      <SelectorNino visible={visible} onCerrar={() => setVisible(false)} />
+      <SelectorAbiertoContext.Provider value={visible}>
+        {children}
+        <SelectorNino visible={visible} onCerrar={() => setVisible(false)} />
+      </SelectorAbiertoContext.Provider>
     </SelectorContext.Provider>
   );
 }

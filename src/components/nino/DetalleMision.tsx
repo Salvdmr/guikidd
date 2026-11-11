@@ -41,6 +41,8 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
   const router = useRouter();
   const { tutor, enviar } = useFamilia();
   const [enviadaVisible, setEnviadaVisible] = useState(false);
+  // Si toca "Marcar como listo" con pasos sin marcar, se le pregunta (sin retarlo) antes de enviar.
+  const [confirmarEnvio, setConfirmarEnvio] = useState(false);
   const [anchoMapa, setAnchoMapa] = useState(0);
   // Avance acumulado al llegar a cada paso (pasos hechos hasta ese, sobre el total).
   const porcentajeHasta = (i: number) => Math.round((100 * m.pasos.slice(0, i + 1).filter((p) => p.hecho).length) / Math.max(1, m.pasos.length));
@@ -65,7 +67,14 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
     leerEnVoz(texto);
   };
 
+  const pasosPendientes = m.pasos.filter((p) => !p.hecho).length;
+  const pedirListo = () => {
+    if (pasosPendientes > 0) setConfirmarEnvio(true);
+    else marcarListo();
+  };
+
   const marcarListo = () => {
+    setConfirmarEnvio(false);
     enviar({ tipo: 'enviarMision', misionId: m.id });
     setEnviadaVisible(true);
     // Mensaje de estado para VoiceOver (WCAG 4.1.3).
@@ -255,7 +264,7 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
       ) : (
         <Boton
           texto="Marcar como listo"
-          onPress={marcarListo}
+          onPress={pedirListo}
           icono="checkCirculo"
           ancho
           estirar
@@ -277,6 +286,22 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
           <Text style={[textNino.cuerpo, { color: palette.ambarProfundo }]}>{m.dato}</Text>
         </View>
       </View>
+
+      <Ventana visible={confirmarEnvio} onCerrar={() => setConfirmarEnvio(false)}>
+        <View style={styles.confirmarEnvio}>
+          <View style={styles.confirmarIcono} accessible={false}>
+            <Icono nombre="misiones" color={palette.lilaOscuro} tamano={26} />
+          </View>
+          <Text style={[textNino.h2, styles.centro, { color: palette.tinta }]} accessibilityRole="header">
+            {pasosPendientes === 1 ? 'Te falta 1 paso' : `Te faltan ${pasosPendientes} pasos`}
+          </Text>
+          <Text style={[textNino.cuerpo, styles.centro, { color: palette.tintaSuave }]}>
+            Si ya los hiciste, márcalos en el camino. ¿O quieres enviarla igual a {tutor.nombre}?
+          </Text>
+          <Boton texto="Seguir con mis pasos" onPress={() => setConfirmarEnvio(false)} icono="play" ancho />
+          <Boton texto="Enviarla igual" onPress={marcarListo} variante="secundario" icono="checkCirculo" ancho />
+        </View>
+      </Ventana>
 
       <VentanaEnviada
         visible={enviadaVisible}
@@ -452,6 +477,16 @@ function Tramo({ ancho, desde, hasta, pintado }: { ancho: number; desde: keyof t
 }
 
 const styles = StyleSheet.create({
+  confirmarEnvio: { gap: space.md, alignItems: 'stretch' },
+  confirmarIcono: {
+    alignSelf: 'center',
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: palette.lilaClaro,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   contenido: { gap: space.lg, paddingTop: space.md, paddingBottom: space.xl, maxWidth: 560 },
   centro: { textAlign: 'center' },
   filaEntre: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },

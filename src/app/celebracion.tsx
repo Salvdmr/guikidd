@@ -91,7 +91,8 @@ export default function Celebracion() {
           </Pressable>
 
           <View
-            style={styles.centro}
+            // Con el premio cerrado hay poco contenido: se centra en la pantalla en vez de dejar un vacío abajo.
+            style={[styles.centro, porAbrir && { marginTop: 'auto' }]}
             onLayout={(e) => poner('estrella', { x: e.nativeEvent.layout.x + e.nativeEvent.layout.width / 2, y: e.nativeEvent.layout.y + 64 })}
           >
             {/* Estrella animada (decorativa) */}
@@ -116,14 +117,16 @@ export default function Celebracion() {
 
           {porAbrir ? (
             // Premio cerrado: un solo botón grande para abrirlo
-            <Boton
-              texto="Abrir mi premio"
-              onPress={abrirPremio}
-              variante="premio"
-              icono="trofeo"
-              ancho
-              vibracion="exito"
-            />
+            <View style={{ marginBottom: 'auto' }}>
+              <Boton
+                texto="Abrir mi premio"
+                onPress={abrirPremio}
+                variante="premio"
+                icono="trofeo"
+                ancho
+                vibracion="exito"
+              />
+            </View>
           ) : (
             <>
 

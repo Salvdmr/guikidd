@@ -31,7 +31,7 @@ export const TextField = forwardRef<TextInputInstance, Props>(function TextField
   const [visible, setVisible] = useState(false);
 
   // Borde siempre visible (≥ 3:1, WCAG 1.4.11). Con foco o error se engrosa y cambia de color (WCAG 2.4.7).
-  const bordeColor = error ? colors.error : enfocado ? colors.foco : colors.bordeControl;
+  const bordeColor = error ? colors.error : enfocado ? colors.focoTutor : colors.bordeControl;
   const bordeAncho = error || enfocado ? 2 : 1;
 
   return (

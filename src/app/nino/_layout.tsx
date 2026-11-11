@@ -23,7 +23,7 @@ export default function LayoutNino() {
   // Al entrar al Modo Niño, el Modo Tutor queda bloqueado (si el niño vuelve, se pide el PIN).
   useEffect(() => bloquear(), [bloquear]);
   // Barra que se esconde al bajar por la pantalla y vuelve al subir (el alto incluye el círculo que sobresale).
-  const barra = useBarraOcultable(100);
+  const barra = useBarraOcultable(115);
 
   return (
     <BarraPestanasProvider valor={barra.valor}>

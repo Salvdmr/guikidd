@@ -25,6 +25,9 @@ const COLORES = [palette.lilaSuave, palette.ambarSuave, palette.esmeraldaBorde, 
 const INTENSIDAD = 0.7;
 /** Una forma (o ninguna) por celda de esta grilla: repartidas, sin amontonarse. */
 const CELDA = { ancho: 88, alto: 100 };
+/** Alto de la franja de títulos (sin formas en el centro) y ancho de los bordes donde sí puede haber. */
+const FRANJA_TITULOS = 190;
+const BORDE_LIBRE = 36;
 
 function repartir(ancho: number, alto: number): Pieza[] {
   const piezas: Pieza[] = [];
@@ -34,10 +37,14 @@ function repartir(ancho: number, alto: number): Pieza[] {
     for (let c = 0; c < columnas; c++) {
       if (Math.random() > 0.55) continue;
       const lado = 10 + Math.random() * 9;
+      const x = c * CELDA.ancho + lado + Math.random() * (CELDA.ancho - 2 * lado);
+      const y = f * CELDA.alto + lado + Math.random() * (CELDA.alto - 2 * lado);
+      // Arriba van los títulos: ahí solo se dejan formas pegadas a los bordes.
+      if (y < FRANJA_TITULOS && x > BORDE_LIBRE && x < ancho - BORDE_LIBRE) continue;
       piezas.push({
         forma: FORMAS[Math.floor(Math.random() * FORMAS.length)],
-        x: c * CELDA.ancho + lado + Math.random() * (CELDA.ancho - 2 * lado),
-        y: f * CELDA.alto + lado + Math.random() * (CELDA.alto - 2 * lado),
+        x,
+        y,
         lado,
         giro: Math.round(Math.random() * 360),
         color: COLORES[Math.floor(Math.random() * COLORES.length)],

@@ -16,7 +16,7 @@ export default function LayoutTutor() {
   const pendientes = misiones.filter((m) => m.estado === 'enviada').length;
   const { desbloqueado } = useSesionTutor();
   // Barra que se esconde al bajar por la pantalla y vuelve al subir (el alto incluye el círculo que sobresale).
-  const barra = useBarraOcultable(95);
+  const barra = useBarraOcultable(110);
 
   // Candado: sin PIN no se entra a ninguna pantalla del tutor, venga de donde venga.
   if (!desbloqueado) return <Redirect href="/pin" />;

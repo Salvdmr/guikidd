@@ -97,6 +97,8 @@ export const colors = {
   error: palette.coralOscuro,
   errorFondo: palette.coralClaro,
   foco: palette.lilaOscuro,
+  /** Foco de los campos de texto (formularios del tutor): verde del Modo Tutor. */
+  focoTutor: palette.verdeOscuro,
 } as const;
 
 /** Cada modo de la app tiene su color principal. */

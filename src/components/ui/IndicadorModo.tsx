@@ -21,7 +21,7 @@ import { fonts, modos, Modo, palette, radius, sombra, space, textNino, textTutor
 /** Lo que dura la transición entre pantallas (más el cierre de una ventana), en milisegundos. */
 const ESPERA_CAMBIO_DE_MODO_MS = 500;
 /** Tiempo que la notificación se queda visible antes de irse sola. */
-const VISIBLE_MS = 3500;
+const VISIBLE_MS = 2500;
 
 type Notificacion = {
   modo: Modo;

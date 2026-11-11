@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ScrollViewInstance, TextInputInstance } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Screen } from '@/components/ui/Screen';
 import { TextField } from '@/components/ui/TextField';
 import { OptionGroup } from '@/components/ui/OptionGroup';
@@ -43,6 +43,19 @@ export default function Registro() {
   const [pin2, setPin2] = useState('');
   const [errores, setErrores] = useState<Errores>({});
   const [enviando, setEnviando] = useState(false);
+
+  // Al salir sin terminar se vacían la contraseña y el PIN: así iOS no ofrece guardar una
+  // contraseña de una cuenta que no se creó (y no quedan a la vista si alguien vuelve).
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        setContrasena('');
+        setPin('');
+        setPin2('');
+      },
+      [],
+    ),
+  );
 
   const refNombre = useRef<TextInputInstance>(null);
   const refCorreo = useRef<TextInputInstance>(null);
