@@ -5,7 +5,6 @@ import { Ventana } from '@/components/ui/Ventana';
 import { Icono } from '@/components/ui/Icono';
 import { AvatarNino } from '@/components/ui/AvatarNino';
 import { useFamilia } from '@/lib/familia';
-import { leerEnVoz } from '@/lib/audioguia';
 import { calcularNivel } from '@/lib/progreso';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { Nino } from '@/lib/datos';
@@ -80,7 +79,6 @@ function SelectorNino({ visible, onCerrar }: { visible: boolean; onCerrar: () =>
       router.navigate('/nino');
       return;
     }
-    leerEnVoz(`¡Hola, ${ninos[id].nombre}!`);
     const seguir = () => {
       enviar({ tipo: 'elegirNino', ninoId: id });
       onCerrar();

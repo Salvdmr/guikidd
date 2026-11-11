@@ -36,13 +36,12 @@ export function AyudaMision({ mision: m }: { mision: Mision }) {
   const esperando = conversacion.length > 0 && conversacion[conversacion.length - 1].de === 'nino';
   const nuevasDelTutor = conversacion.filter((a) => a.de === 'tutor' && !a.leido);
 
-  // Al ver una respuesta nueva del tutor: se lee en voz alta (una vez) y queda como leída.
+  // Al ver una respuesta nueva del tutor queda como leída. Se escucha solo si el niño toca su parlante.
   const leidas = useRef(new Set<string>());
   useEffect(() => {
     const nueva = nuevasDelTutor.find((a) => !leidas.current.has(a.id));
     if (!nueva) return;
     nuevasDelTutor.forEach((a) => leidas.current.add(a.id));
-    leerEnVoz(`${tutor.nombre} dice: ${nueva.texto}`);
     enviar({ tipo: 'leerAyuda', misionId: m.id, lector: 'nino' });
   }, [nuevasDelTutor, tutor.nombre, enviar, m.id]);
 

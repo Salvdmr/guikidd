@@ -77,7 +77,6 @@ export default function ProponerMision() {
     setEnviada(true);
     const mensaje = `¡Listo! Le mandamos tu idea a ${tutor.nombre}.`;
     anunciar(mensaje);
-    leerEnVoz(mensaje);
   };
 
   if (enviada) {

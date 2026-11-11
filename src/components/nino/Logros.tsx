@@ -1,9 +1,8 @@
-import { useEffect } from 'react';
 import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icono } from '@/components/ui/Icono';
 import { TextoConCheck } from '@/components/ui/TextoConCheck';
 import { Ventana } from '@/components/ui/Ventana';
-import { leerEnVoz } from '@/lib/audioguia';
+import { detenerVoz, leerEnVoz } from '@/lib/audioguia';
 import { Insignia } from '@/lib/estadisticas';
 import { palette, radius, space, textNino, touch } from '@/theme/tokens';
 
@@ -59,15 +58,19 @@ export function ImagenTrofeo({ nivel, alcanzado, tamano }: { nivel: number; alca
   );
 }
 
-/** Insignia en grande: cómo se gana. Al abrirse también se escucha. */
+/** Insignia en grande: cómo se gana. Se escucha solo si el niño toca "Escuchar". */
 export function VentanaInsignia({ insignia, onCerrar }: { insignia: Insignia | null; onCerrar: () => void }) {
-  useEffect(() => {
+  const escuchar = () => {
     if (!insignia) return;
     leerEnVoz(insignia.lograda ? `${insignia.titulo}. ¡La lograste! ${insignia.meta}.` : `${insignia.titulo}. ${insignia.meta}. Llevas ${insignia.avance}.`);
-  }, [insignia]);
+  };
+  const cerrar = () => {
+    detenerVoz();
+    onCerrar();
+  };
 
   return (
-    <Ventana visible={insignia !== null} onCerrar={onCerrar}>
+    <Ventana visible={insignia !== null} onCerrar={cerrar}>
       {insignia && (
         <View style={styles.ventana}>
           <ImagenInsignia insignia={insignia} tamano={104} />
@@ -82,7 +85,16 @@ export function VentanaInsignia({ insignia, onCerrar }: { insignia: Insignia | n
           ) : (
             <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>Llevas {insignia.avance}</Text>
           )}
-          <Pressable onPress={onCerrar} style={styles.boton} accessibilityRole="button">
+          <Pressable
+            onPress={escuchar}
+            style={({ pressed }) => [styles.escuchar, pressed && { opacity: 0.7 }]}
+            accessibilityRole="button"
+            accessibilityLabel={`Escuchar ${insignia.titulo}`}
+          >
+            <Icono nombre="parlante" color={palette.lilaOscuro} tamano={15} />
+            <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>Escuchar</Text>
+          </Pressable>
+          <Pressable onPress={cerrar} style={styles.boton} accessibilityRole="button">
             <Text style={[textNino.boton, { color: palette.blanco }]}>¡Genial!</Text>
           </Pressable>
         </View>
@@ -95,6 +107,16 @@ const styles = StyleSheet.create({
   circulo: { alignItems: 'center', justifyContent: 'center' },
   centro: { textAlign: 'center' },
   ventana: { alignItems: 'center', gap: space.sm + 2 },
+  escuchar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs + 2,
+    minHeight: touch.min,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.pill,
+    borderWidth: 2,
+    borderColor: palette.lilaOscuro,
+  },
   boton: {
     alignSelf: 'stretch',
     alignItems: 'center',

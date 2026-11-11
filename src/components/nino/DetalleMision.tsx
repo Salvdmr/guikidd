@@ -64,7 +64,6 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
     enviar({ tipo: 'empezarMision', misionId: m.id });
     const texto = primerPaso ? `¡Vamos! Tu primer paso: ${primerPaso.texto}` : '¡Vamos!';
     anunciar(texto);
-    leerEnVoz(texto);
   };
 
   const pasosPendientes = m.pasos.filter((p) => !p.hecho).length;
