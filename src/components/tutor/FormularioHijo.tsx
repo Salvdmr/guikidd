@@ -8,6 +8,7 @@ import { SelectorGustos } from '@/components/ui/SelectorGustos';
 import { Icono } from '@/components/ui/Icono';
 import { useAviso } from '@/components/ui/Aviso';
 import { useFamilia } from '@/lib/familia';
+import type { Nino } from '@/lib/datos';
 import { anunciar } from '@/lib/anunciar';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens';
@@ -30,18 +31,22 @@ export function FormularioHijo({
   abierto,
   onCerrar,
   onSalida,
+  nino,
 }: {
   abierto: boolean;
   onCerrar: () => void;
   onSalida: () => void;
+  /** Si viene, el formulario edita el perfil de este niño en vez de agregar uno nuevo. */
+  nino?: Nino;
 }) {
   const { enviar } = useFamilia();
   const aviso = useAviso();
   const reducido = useReducedMotion();
-  const [nombre, setNombre] = useState('');
-  const [edad, setEdad] = useState<number | null>(null);
-  const [avatar, setAvatar] = useState<string | null>(null);
-  const [gustos, setGustos] = useState<string[]>([]);
+  const editando = !!nino;
+  const [nombre, setNombre] = useState(nino?.nombre ?? '');
+  const [edad, setEdad] = useState<number | null>(nino?.edad ?? null);
+  const [avatar, setAvatar] = useState<string | null>(nino?.avatar ?? null);
+  const [gustos, setGustos] = useState<string[]>(nino?.gustos ?? []);
   const [errores, setErrores] = useState<Errores>({});
 
   const visible = useRef(new Animated.Value(reducido ? 1 : 0)).current;
@@ -76,8 +81,14 @@ export function FormularioHijo({
       anunciar(cantidad === 1 ? 'Revisa 1 campo marcado.' : `Revisa ${cantidad} campos marcados.`);
       return;
     }
-    enviar({ tipo: 'agregarNino', nino: { nombre, edad: edad as number, avatar: avatar as string, gustos } });
-    aviso(avatar as string, `${nombre.trim()} ya es parte de la familia.`);
+    const datos = { nombre, edad: edad as number, avatar: avatar as string, gustos };
+    if (nino) {
+      enviar({ tipo: 'editarNino', ninoId: nino.id, datos });
+      aviso(avatar as string, `Listo: guardamos el perfil de ${nombre.trim()}.`);
+    } else {
+      enviar({ tipo: 'agregarNino', nino: datos });
+      aviso(avatar as string, `${nombre.trim()} ya es parte de la familia.`);
+    }
     onCerrar();
   };
 
@@ -102,13 +113,15 @@ export function FormularioHijo({
       >
         <View style={styles.encabezado}>
           <View style={styles.insignia} accessible={false}>
-            <Icono nombre="mas" color={palette.blanco} tamano={14} />
+            <Icono nombre={editando ? 'lapiz' : 'mas'} color={palette.blanco} tamano={14} />
           </View>
           <View style={{ flexShrink: 1 }}>
             <Text style={[textTutor.h3, { color: palette.tinta }]} accessibilityRole="header">
-              Agregar hijo o hija
+              {editando ? `Editar perfil de ${nino.nombre}` : 'Agregar hijo o hija'}
             </Text>
-            <Text style={[textTutor.mini, { color: palette.gris }]}>Tendrá sus propias misiones, minutos y nivel.</Text>
+            <Text style={[textTutor.mini, { color: palette.gris }]}>
+              {editando ? 'Sus misiones, minutos y nivel no cambian.' : 'Tendrá sus propias misiones, minutos y nivel.'}
+            </Text>
           </View>
         </View>
 
@@ -160,11 +173,11 @@ export function FormularioHijo({
             style={styles.botonFlex}
           />
           <Boton
-            texto="Agregar"
+            texto={editando ? 'Guardar' : 'Agregar'}
             onPress={agregar}
             modo="tutor"
             icono="check"
-            accessibilityLabel="Agregar a la familia"
+            accessibilityLabel={editando ? 'Guardar los cambios' : 'Agregar a la familia'}
             style={styles.botonFlex}
           />
         </View>

@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, RefObject } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -7,6 +7,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, space } from '@/theme/tokens';
 import { useBarraPestanas } from '@/components/ui/BarraPestanas';
@@ -21,6 +22,8 @@ type Props = {
   conPestanas?: boolean;
   /** Dibujo decorativo detrás del contenido (queda quieto mientras se desplaza la pantalla). */
   decoracion?: ReactNode;
+  /** Para desplazar la pantalla desde afuera (por ejemplo, hasta el primer error de un formulario). */
+  scrollRef?: RefObject<ScrollViewInstance | null>;
 };
 
 /**
@@ -34,6 +37,7 @@ export function Screen({
   contenidoStyle,
   conPestanas = false,
   decoracion,
+  scrollRef,
 }: Props) {
   // En pestañas, la barra flota sobre el contenido: se deja su espacio abajo y se le avisa al desplazar.
   const barra = useBarraPestanas();
@@ -53,6 +57,7 @@ export function Screen({
       >
         {scroll ? (
           <ScrollView
+            ref={scrollRef}
             contentContainerStyle={[styles.scroll, espacioBarra]}
             onScroll={conBarra ? barra.alDesplazar : undefined}
             scrollEventThrottle={16}

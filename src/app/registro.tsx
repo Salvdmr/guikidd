@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import type { TextInputInstance } from 'react-native';
+import type { ScrollViewInstance, TextInputInstance } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Screen } from '@/components/ui/Screen';
 import { TextField } from '@/components/ui/TextField';
@@ -44,10 +44,34 @@ export default function Registro() {
   const [errores, setErrores] = useState<Errores>({});
   const [enviando, setEnviando] = useState(false);
 
+  const refNombre = useRef<TextInputInstance>(null);
   const refCorreo = useRef<TextInputInstance>(null);
   const refContrasena = useRef<TextInputInstance>(null);
   const refHijo = useRef<TextInputInstance>(null);
+  const refPin = useRef<TextInputInstance>(null);
   const refPin2 = useRef<TextInputInstance>(null);
+  const refScroll = useRef<ScrollViewInstance>(null);
+  // Dónde empieza cada sección (1, 2, 3), para llevar la pantalla hasta el primer error.
+  const posiciones = useRef<Record<number, number>>({});
+
+  /** Lleva la pantalla a la sección del primer error y, si es un campo de texto, pone el foco en él (WCAG 3.3.1). */
+  const irAlPrimerError = (e: Errores) => {
+    const orden: { campo: keyof Errores; seccion: number; ref?: { current: TextInputInstance | null } }[] = [
+      { campo: 'nombre', seccion: 1, ref: refNombre },
+      { campo: 'correo', seccion: 1, ref: refCorreo },
+      { campo: 'contrasena', seccion: 1, ref: refContrasena },
+      { campo: 'hijo', seccion: 2, ref: refHijo },
+      { campo: 'edad', seccion: 2 },
+      { campo: 'avatar', seccion: 2 },
+      { campo: 'pin', seccion: 3, ref: refPin },
+      { campo: 'pin2', seccion: 3, ref: refPin2 },
+    ];
+    const primero = orden.find((o) => e[o.campo]);
+    if (!primero) return;
+    refScroll.current?.scrollTo({ y: Math.max(0, (posiciones.current[primero.seccion] ?? 0) - space.xxl), animated: true });
+    // El foco va después del desplazamiento, para que el teclado no lo interrumpa.
+    if (primero.ref) setTimeout(() => primero.ref?.current?.focus(), 350);
+  };
 
   const validar = (): Errores => {
     const e: Errores = {};
@@ -77,6 +101,7 @@ export default function Registro() {
     if (cantidad > 0) {
       // Resumen para VoiceOver; el detalle de cada error está junto a su campo (WCAG 3.3.1).
       anunciar(cantidad === 1 ? 'Revisa 1 campo marcado.' : `Revisa ${cantidad} campos marcados.`);
+      irAlPrimerError(e);
       return;
     }
 
@@ -107,7 +132,7 @@ export default function Registro() {
     errores[campo] && setErrores((prev) => ({ ...prev, [campo]: undefined }));
 
   return (
-    <Screen scroll contenidoStyle={styles.contenido}>
+    <Screen scroll scrollRef={refScroll} contenidoStyle={styles.contenido}>
       <EncabezadoTutor
         titulo="Crea tu perfil familiar"
         bajada={
@@ -120,8 +145,10 @@ export default function Registro() {
       />
 
       {/* 1. Datos del adulto */}
+      <View onLayout={(e) => (posiciones.current[1] = e.nativeEvent.layout.y)}>
       <SeccionTutor numero={1} titulo="Tus datos" bajada="Con ellos recuperas tu PIN si lo olvidas." completa={listas.datos}>
         <TextField
+          ref={refNombre}
           etiqueta="Tu nombre"
           obligatorio
           value={nombre}
@@ -173,8 +200,10 @@ export default function Registro() {
           onSubmitEditing={() => refHijo.current?.focus()}
         />
       </SeccionTutor>
+      </View>
 
       {/* 2. Primer hijo o hija */}
+      <View onLayout={(e) => (posiciones.current[2] = e.nativeEvent.layout.y)}>
       <SeccionTutor numero={2} titulo="Tu primer hijo o hija" bajada="Después podrás agregar más." completa={listas.hijo}>
         <TextField
           ref={refHijo}
@@ -210,8 +239,10 @@ export default function Registro() {
         />
         <SelectorGustos valor={gustos} onCambiar={setGustos} />
       </SeccionTutor>
+      </View>
 
       {/* 3. PIN del Modo Tutor: para que solo el adulto pueda aprobar misiones y cambiar ajustes */}
+      <View onLayout={(e) => (posiciones.current[3] = e.nativeEvent.layout.y)}>
       <SeccionTutor
         numero={3}
         completa={listas.pin}
@@ -219,6 +250,7 @@ export default function Registro() {
         bajada="4 números que solo tú sabrás. Se pide para entrar al Modo Tutor."
       >
         <TextField
+          ref={refPin}
           etiqueta="Crea tu PIN"
           obligatorio
           esContrasena
@@ -256,6 +288,7 @@ export default function Registro() {
           placeholder="4 números"
         />
       </SeccionTutor>
+      </View>
 
       <Pressable
         onPress={crearPerfil}

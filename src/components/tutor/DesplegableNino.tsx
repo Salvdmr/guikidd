@@ -1,10 +1,16 @@
-import { ReactNode, useEffect, useRef } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ReactNode, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, LayoutAnimation, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Icono } from '@/components/ui/Icono';
 import { AvatarNino } from '@/components/ui/AvatarNino';
 import { TextoConCheck } from '@/components/ui/TextoConCheck';
 import { TarjetaMisionTutor } from '@/components/tutor/TarjetaMisionTutor';
+import { FormularioHijo } from '@/components/tutor/FormularioHijo';
+import { Ventana } from '@/components/ui/Ventana';
+import { Boton } from '@/components/ui/Boton';
+import { useAviso } from '@/components/ui/Aviso';
+import { useFamilia } from '@/lib/familia';
+import { borrarFoto } from '@/lib/fotoNino';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { Mision, Nino } from '@/lib/datos';
 import { palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens';
@@ -52,6 +58,25 @@ export function DesplegableNino({ nino, misiones, abierto, onAlternar }: Props) 
   const hundir = (v: number) => {
     if (reducido) return;
     Animated.spring(presion, { toValue: v, useNativeDriver: true, speed: 40, bounciness: 6 }).start();
+  };
+
+  // Editar perfil (el mismo formulario de "Agregar hijo", con sus datos) y eliminarlo.
+  const { ninos, enviar } = useFamilia();
+  const aviso = useAviso();
+  const [editarVisible, setEditarVisible] = useState(false);
+  const [editarMontado, setEditarMontado] = useState(false);
+  const [confirmarEliminar, setConfirmarEliminar] = useState(false);
+  const esElUnico = Object.keys(ninos).length <= 1;
+  const animarAlto = () => {
+    if (!reducido) {
+      LayoutAnimation.configureNext(LayoutAnimation.create(240, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
+    }
+  };
+  const eliminar = () => {
+    if (nino.foto) borrarFoto(nino.foto);
+    setConfirmarEliminar(false);
+    enviar({ tipo: 'eliminarNino', ninoId: nino.id });
+    aviso('🗑️', `Eliminamos el perfil de ${nino.nombre}.`);
   };
 
   const porAprobar = misiones.filter((m) => m.estado === 'enviada').length;
@@ -145,8 +170,80 @@ export function DesplegableNino({ nino, misiones, abierto, onAlternar }: Props) 
             <Icono nombre="mas" color={palette.verdeOscuro} tamano={14} />
             <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Asignar misión a {nino.nombre}</Text>
           </Pressable>
+
+          {/* Su perfil: editar los datos o eliminarlo (con confirmación) */}
+          {editarMontado ? (
+            <FormularioHijo
+              nino={nino}
+              abierto={editarVisible}
+              onCerrar={() => setEditarVisible(false)}
+              onSalida={() => {
+                animarAlto();
+                setEditarMontado(false);
+              }}
+            />
+          ) : (
+            <View style={styles.perfil}>
+              <Pressable
+                onPress={() => {
+                  animarAlto();
+                  setEditarMontado(true);
+                  setEditarVisible(true);
+                }}
+                style={({ pressed }) => [styles.accionPerfil, pressed && { opacity: 0.6 }]}
+                accessibilityRole="button"
+                accessibilityLabel={`Editar el perfil de ${nino.nombre}`}
+              >
+                <Icono nombre="lapiz" color={palette.verdeOscuro} tamano={13} />
+                <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Editar perfil</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setConfirmarEliminar(true)}
+                style={({ pressed }) => [styles.accionPerfil, pressed && { opacity: 0.6 }]}
+                accessibilityRole="button"
+                accessibilityLabel={`Eliminar el perfil de ${nino.nombre}`}
+                accessibilityHint="Pide confirmación antes de borrar"
+              >
+                <Icono nombre="basura" color={palette.coralOscuro} tamano={13} />
+                <Text style={[textTutor.etiqueta, { color: palette.coralOscuro }]}>Eliminar perfil</Text>
+              </Pressable>
+            </View>
+          )}
         </View>
       )}
+
+      <Ventana visible={confirmarEliminar} onCerrar={() => setConfirmarEliminar(false)}>
+        <View style={styles.confirmar}>
+          <Text style={[textTutor.h2, { color: palette.tinta }]} accessibilityRole="header">
+            {esElUnico ? `${nino.nombre} es el único perfil` : `¿Eliminar el perfil de ${nino.nombre}?`}
+          </Text>
+          <Text style={[textTutor.cuerpo, { color: palette.tintaSuave }]}>
+            {esElUnico
+              ? 'La familia necesita al menos un hijo o hija. Si quieres reemplazarlo, agrega el nuevo perfil primero.'
+              : `Se borran de este teléfono sus misiones, minutos, XP y logros. No se puede deshacer.`}
+          </Text>
+          <View style={styles.confirmarAcciones}>
+            <Boton
+              texto={esElUnico ? 'Entendido' : 'Cancelar'}
+              onPress={() => setConfirmarEliminar(false)}
+              modo="tutor"
+              variante="secundario"
+              style={styles.botonPar}
+            />
+            {!esElUnico && (
+              <Pressable
+                onPress={eliminar}
+                style={({ pressed }) => [styles.botonPar, styles.botonPeligro, pressed && { opacity: 0.85 }]}
+                accessibilityRole="button"
+                accessibilityLabel={`Sí, eliminar el perfil de ${nino.nombre}`}
+              >
+                <Icono nombre="basura" color={palette.blanco} tamano={13} />
+                <Text style={[textTutor.etiqueta, { color: palette.blanco }]}>Eliminar</Text>
+              </Pressable>
+            )}
+          </View>
+        </View>
+      </Ventana>
     </View>
   );
 }
@@ -190,6 +287,21 @@ function AparecerEscalonado({
 }
 
 const styles = StyleSheet.create({
+  perfil: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.sm },
+  accionPerfil: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, minHeight: touch.min, paddingHorizontal: space.xs },
+  confirmar: { gap: space.md },
+  confirmarAcciones: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs },
+  botonPar: { flexGrow: 1, flexBasis: 'auto' },
+  botonPeligro: {
+    minHeight: touch.min,
+    borderRadius: radius.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+    paddingHorizontal: space.lg,
+    backgroundColor: palette.coralOscuro,
+  },
   contenedor: {
     backgroundColor: palette.blanco,
     borderRadius: 24,

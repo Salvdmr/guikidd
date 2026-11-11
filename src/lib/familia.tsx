@@ -99,6 +99,8 @@ type Accion =
   | { tipo: 'restablecer' }
   | { tipo: 'crearFamilia'; tutorNombre: string; nino: NinoNuevo }
   | { tipo: 'agregarNino'; nino: NinoNuevo }
+  | { tipo: 'editarNino'; ninoId: string; datos: NinoNuevo }
+  | { tipo: 'eliminarNino'; ninoId: string }
   | { tipo: 'renovarDia' }
   | { tipo: 'reprogramarPendiente'; misionId: number }
   | { tipo: 'conversarPendiente'; misionId: number }
@@ -328,6 +330,33 @@ function reducir(estado: Estado, accion: Accion): Estado {
     case 'agregarNino': {
       const nino = crearNino(accion.nino);
       return { ...estado, ninos: { ...estado.ninos, [nino.id]: nino } };
+    }
+
+    case 'editarNino': {
+      // Cambia sus datos de perfil; su progreso (XP, minutos, foto) se mantiene.
+      const nino = estado.ninos[accion.ninoId];
+      if (!nino) return estado;
+      const d = accion.datos;
+      const editado = { ...nino, nombre: d.nombre.trim(), edad: d.edad, avatar: d.avatar, gustos: d.gustos ?? [] };
+      return { ...estado, ninos: { ...estado.ninos, [nino.id]: editado } };
+    }
+
+    case 'eliminarNino': {
+      // Borra el perfil y todo lo suyo en este teléfono. El último perfil no se puede borrar.
+      const id = accion.ninoId;
+      if (!estado.ninos[id] || Object.keys(estado.ninos).length <= 1) return estado;
+      const { [id]: _borrado, ...ninos } = estado.ninos;
+      const { [id]: _tiempo, ...tiempos } = estado.tiempos;
+      return {
+        ...estado,
+        ninos,
+        tiempos,
+        misiones: estado.misiones.filter((m) => m.ninoId !== id),
+        eventos: estado.eventos.filter((e) => e.ninoId !== id),
+        ayudas: estado.ayudas.filter((a) => a.ninoId !== id),
+        propuestas: estado.propuestas.filter((p) => p.ninoId !== id),
+        ninoActivoId: estado.ninoActivoId === id ? Object.keys(ninos)[0] : estado.ninoActivoId,
+      };
     }
 
     case 'elegirNino':
