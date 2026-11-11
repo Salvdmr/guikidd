@@ -31,6 +31,7 @@ export default function MisionesNino() {
   const paraHoy = misiones.filter((m) => (m.estado === 'disponible' || m.estado === 'en_curso') && m.id !== destacada?.id);
   const esperando = misiones.filter((m) => m.estado === 'enviada');
   const cumplidas = misiones.filter((m) => m.estado === 'aprobada');
+  const sinNadaPorHacer = !destacada && paraHoy.length === 0;
 
   const abrir = (id: number) =>
     router.push({ pathname: '/mision-nino', params: { id: String(id) } });
@@ -87,6 +88,33 @@ export default function MisionesNino() {
       )}
       {cumplidas.length > 0 && (
         <Plegable titulo="Cumplidas hoy" icono="checkCirculo" color={palette.esmeraldaOscuro} misiones={cumplidas} onAbrir={abrir} />
+      )}
+
+      {/* Pedir o proponer una misión: siempre a mano (si no hay nada por hacer, el botón ya está arriba) */}
+      {!sinNadaPorHacer && (
+        <View style={styles.proponer}>
+          <View style={styles.proponerFila}>
+            <View style={styles.proponerIcono} accessible={false}>
+              <Icono nombre="nuevo" color={palette.lilaOscuro} tamano={20} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[textNino.h3, { color: palette.tinta }]} accessibilityRole="header">
+                ¿Quieres otra aventura?
+              </Text>
+              <Text style={[textNino.cuerpo, { color: palette.tintaSuave }]}>
+                Elige una idea o propón la tuya, y se la mandamos a {tutor.nombre}.
+              </Text>
+            </View>
+          </View>
+          <Boton
+            texto="Pedir una misión"
+            onPress={() => router.push('/proponer-mision')}
+            variante="secundario"
+            icono="nuevo"
+            ancho
+            accessibilityHint={`Eliges qué quieres hacer, ves ideas y se la mandas a ${tutor.nombre}`}
+          />
+        </View>
       )}
     </Screen>
   );
@@ -167,6 +195,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   vacio: { color: palette.gris, textAlign: 'center', paddingVertical: space.xl },
+  proponer: {
+    gap: space.md,
+    padding: space.md + 2,
+    borderRadius: radius.lg,
+    backgroundColor: palette.lilaClaro,
+    borderWidth: 1,
+    borderColor: palette.lilaSuave,
+  },
+  proponerFila: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  proponerIcono: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: palette.blanco,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   vacioCaja: { gap: space.md, alignItems: 'center', paddingVertical: space.lg },
   vacioTexto: { color: palette.gris, textAlign: 'center' },
 });
