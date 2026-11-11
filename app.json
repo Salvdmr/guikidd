@@ -12,10 +12,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "cl.guikidd.app",
       "infoPlist": {
-        "CFBundleDevelopmentRegion": "es-CL",
-        "CFBundleLocalizations": [
-          "es-CL"
-        ]
+        "CFBundleDevelopmentRegion": "es-CL"
       }
     },
     "android": {
@@ -74,6 +71,12 @@
         "projectId": "54875a4b-7833-43fd-bff8-8030b487e14a"
       }
     },
-    "owner": "salvadelmauro"
+    "owner": "salvadelmauro",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/54875a4b-7833-43fd-bff8-8030b487e14a"
+    }
   }
 }
