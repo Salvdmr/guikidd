@@ -155,20 +155,20 @@ export default function ProponerMision() {
                 </Pressable>
               );
             })}
-            {/* Más ideas: el catálogo de la web de Guikidd (solo esa web, sin internet libre) */}
+            {/* Más ideas: galería para niños con ideas listas (ícono, voz y un solo toque) */}
             <Pressable
-              onPress={() => router.push({ pathname: '/web-actividades', params: { modo: 'nino' } })}
+              onPress={() => router.push('/ideas-nino')}
               style={({ pressed }) => [styles.web, pressed && { transform: [{ scale: 0.98 }] }]}
               accessibilityRole="button"
-              accessibilityLabel="Explorar más ideas en la web de Guikidd"
-              accessibilityHint={`Eliges una idea y se la mandamos a ${tutor.nombre}`}
+              accessibilityLabel="Ver ideas para mí"
+              accessibilityHint={`Eliges una idea y se la pedimos a ${tutor.nombre}`}
             >
               <View style={styles.webIcono} accessible={false}>
                 <Icono nombre="nuevo" color={palette.blanco} tamano={18} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[textNino.h3, { color: palette.lilaProfundo }]}>Explorar más ideas</Text>
-                <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>En la web de Guikidd</Text>
+                <Text style={[textNino.h3, { color: palette.lilaProfundo }]}>Ver ideas para mí</Text>
+                <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>Elige una y la pedimos</Text>
               </View>
               <Icono nombre="adelante" color={palette.lilaOscuro} tamano={14} />
             </Pressable>
