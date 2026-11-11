@@ -20,6 +20,9 @@ import { Boton } from '@/components/ui/Boton';
 import { CheckDibujado, RelojArena } from '@/components/ui/Animados';
 import { FondoMotivos } from '@/components/nino/FondoMotivos';
 
+/** "30 min" queda junto (espacio que no se corta): así "min" nunca queda solo en otra línea. */
+const sinCorteEnMinutos = (texto: string) => texto.replace(/(\d+) (min|minutos)\b/g, '$1\u00A0$2');
+
 /** Estado de la misión: ícono + texto corto (no solo color, WCAG 1.4.1). Mismos textos que las tarjetas. */
 const ESTADOS: Record<EstadoMision, { icono: NombreIcono; texto: string; fondo: string; color: string }> = {
   disponible: { icono: 'nuevo', texto: 'Por empezar', fondo: palette.lilaClaro, color: palette.lilaOscuro },
@@ -103,7 +106,7 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
           <Text style={{ fontSize: 40 }}>{m.icono}</Text>
         </View>
         <Text style={[textNino.h1, styles.centro, { color: palette.tinta }]} accessibilityRole="header">
-          {m.titulo}
+          {sinCorteEnMinutos(m.titulo)}
         </Text>
         <Text style={[textNino.cuerpo, styles.centro, { color: palette.tintaSuave }]}>{m.subtitulo}</Text>
         <View

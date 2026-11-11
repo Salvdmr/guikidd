@@ -164,8 +164,8 @@ export function insigniasDe(eventos: Evento[], ninoId: string, xp: number): Insi
   });
   return [
     meta('primera', '🌱', 'Primera misión', 'Termina tu primera misión', aprobadas.length, 1),
-    meta('racha3', '🔥', 'Racha de 3', '3 días seguidos con misiones', racha, 3),
-    meta('racha7', '🏅', 'Racha de 7', '7 días seguidos con misiones', racha, 7),
+    meta('racha3', '🔥', 'Racha de 3', 'Tu mejor racha: llega a 3 días seguidos', racha, 3),
+    meta('racha7', '🏅', 'Racha de 7', 'Tu mejor racha: llega a 7 días seguidos', racha, 7),
     meta('cinco', '🚀', '5 misiones', 'Termina 5 misiones', aprobadas.length, 5),
     meta('quince', '⭐', '15 misiones', 'Termina 15 misiones', aprobadas.length, 15),
     meta('lector', '📚', 'Gran lector', '3 misiones de lectura o estudio', deCategoria('Cognitiva'), 3),

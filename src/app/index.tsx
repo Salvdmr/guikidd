@@ -14,7 +14,7 @@ import { useFamilia } from '@/lib/familia';
 import { useSesionTutor } from '@/lib/sesionTutor';
 import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 
-/** Pantalla 1 — Iniciar sesión: ¿quién está usando el dispositivo hoy? */
+/** Pantalla 1 — Inicio: ¿quién usa Guikidd hoy? (selector de perfil, no hay inicio de sesión). */
 export default function Inicio() {
   const router = useRouter();
   const abrirSelector = useAbrirSelectorNino();
@@ -42,10 +42,10 @@ export default function Inicio() {
         <Logo tamano={52} />
         <Text style={styles.lema}>Tiempo positivo sin candados ni estrés</Text>
         <Text style={[textNino.h1, styles.centro, { color: palette.tinta }]} accessibilityRole="header">
-          Iniciar sesión
+          ¿Quién usa Guikidd hoy?
         </Text>
         <Text style={[textNino.cuerpo, styles.centro, { color: palette.gris }]}>
-          ¿Quién está usando el dispositivo hoy en casa?
+          Elige tu perfil para entrar.
         </Text>
       </View>
 
@@ -71,7 +71,7 @@ export default function Inicio() {
             >
               <AvatarNino nino={n} tamano={40} />
               <Text style={[textNino.cuerpoBold, styles.centro, { color: palette.tinta }]}>{n.nombre}</Text>
-              <Text style={[textNino.mini, styles.centro, { color: palette.lilaOscuro }]}>{n.minutos}m libre</Text>
+              <Text style={[textNino.mini, styles.centro, { color: palette.lilaOscuro }]}>{n.minutos} min libres</Text>
             </Pressable>
           ))}
         </View>

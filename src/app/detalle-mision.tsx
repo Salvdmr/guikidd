@@ -181,9 +181,12 @@ export default function DetalleMision() {
           <Text style={[textTutor.mini, { color: palette.tintaSuave }]}>
             {m.estado === 'enviada'
               ? `La envió ${tiempoRelativo(m.actualizadaEn).toLowerCase()}. Si le falta algo, devuélvesela sin perder nada.`
-              : 'Puedes aprobarla aunque no la haya enviado, por ejemplo si la viste hacerla.'}
+              : m.leFalta
+                ? `Ya se la devolviste. Cuando ${nino.nombre} la termine, te llegará de nuevo. También puedes aprobarla si la viste hacerla.`
+                : 'Puedes aprobarla aunque no la haya enviado, por ejemplo si la viste hacerla.'}
           </Text>
           <View style={styles.acciones}>
+            {!(m.leFalta && m.estado !== 'enviada') && (
             <Boton
               texto="Le falta"
               onPress={abrirFalta}
@@ -194,6 +197,7 @@ export default function DetalleMision() {
               accessibilityHint="Eliges qué pasos le faltan y vuelve a su lista"
               style={styles.botonFlex}
             />
+            )}
             <Boton
               texto="Aprobar"
               onPress={() => aprobar(m)}

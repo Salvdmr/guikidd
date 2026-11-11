@@ -103,7 +103,7 @@ export function EstandarteExplorador({
       <View style={styles.filaPie}>
         <View style={styles.minutos}>
           <Icono nombre="espera" color={palette.esmeraldaBorde} tamano={14} />
-          <Text style={[textNino.etiqueta, { color: palette.esmeraldaBorde }]}>{nino.minutos} min ganados</Text>
+          <Text style={[textNino.etiqueta, { color: palette.esmeraldaBorde }]}>{nino.minutos} min para usar</Text>
         </View>
         <Text style={[textNino.mini, { color: palette.estandarteTitulo, flexShrink: 1, textAlign: 'right' }]}>
           {nivel.xpSiguienteNivel ? `Faltan ${faltan} XP` : '¡Nivel máximo!'}

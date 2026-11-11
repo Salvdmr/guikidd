@@ -95,7 +95,7 @@ export function DesplegableNino({ nino, misiones, abierto, onAlternar }: Props) 
           accessibilityRole="button"
           accessibilityState={{ expanded: abierto }}
           accessibilityLabel={`${nino.nombre}, ${nino.edad} años. ${resumen}. ${
-            porAprobar > 0 ? `${porAprobar} por aprobar` : 'Todo al día'
+            porAprobar > 0 ? `${porAprobar} por aprobar` : misiones.length === 0 ? 'Sin misiones' : 'Todo al día'
           }`}
           accessibilityHint={abierto ? 'Toca para ocultar sus misiones' : 'Toca para ver sus misiones'}
           style={styles.cabecera}
@@ -113,6 +113,10 @@ export function DesplegableNino({ nino, misiones, abierto, onAlternar }: Props) 
             {porAprobar > 0 ? (
               <Text style={[styles.estado, { backgroundColor: palette.ambarClaro, color: palette.ambarTexto }]}>
                 ● {porAprobar} por aprobar
+              </Text>
+            ) : misiones.length === 0 ? (
+              <Text style={[styles.estado, { backgroundColor: palette.fondo, color: palette.tintaSuave }]}>
+                Sin misiones
               </Text>
             ) : (
               <View style={[styles.estadoPildora, { backgroundColor: palette.esmeraldaClaro }]}>

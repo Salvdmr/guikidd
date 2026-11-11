@@ -99,9 +99,10 @@ export default function InicioTutor() {
           accessible
           accessibilityLabel={`Tiempo libre disponible de la familia: ${minutosFamilia} minutos`}
         >
-          <Text style={[textTutor.mini, { color: palette.blanco, flexShrink: 1 }]}>
-            ⏱️ Tiempo libre disponible (familia)
-          </Text>
+          <View style={styles.disponibleTexto}>
+            <Icono nombre="espera" color={palette.blanco} tamano={13} />
+            <Text style={[textTutor.mini, { color: palette.blanco, flexShrink: 1 }]}>Tiempo libre de la familia</Text>
+          </View>
           <NumeroAnimado valor={minutosFamilia} sufijo=" min" style={[textTutor.etiqueta, { color: palette.blanco }]} />
         </View>
       </LinearGradient>
@@ -196,6 +197,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     padding: space.md,
   },
+  disponibleTexto: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, flexShrink: 1 },
   resumen: { borderRadius: radius.lg, padding: space.lg + 4, gap: space.md, ...sombra, shadowOpacity: 0.15 },
   cifras: { flexDirection: 'row', gap: space.sm + 2 },
   disponible: {

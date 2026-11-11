@@ -43,7 +43,7 @@ const MAX_PASOS = 6;
 const xpPorRecompensa = (minutos: number) => minutos * 2 + 10;
 const limitar = (n: number) => Math.max(5, Math.min(90, n));
 
-type Errores = Partial<Record<'titulo' | 'pasos' | 'dias', string>>;
+type Errores = Partial<Record<'titulo' | 'pasos' | 'dias' | 'quien', string>>;
 
 /**
  * Color que cambia suave (280 ms) cuando cambia el tipo de misión. Con "Reducir movimiento" cambia de golpe.
@@ -108,11 +108,14 @@ export default function NuevaMision() {
   const router = useRouter();
   const params = useLocalSearchParams<{ plantilla?: string; nino?: string; titulo?: string; pasos?: string; propuesta?: string }>();
   const aviso = useAviso();
-  const { tutor, ninos, ninoActivoId, actividadesWeb, enviar } = useFamilia();
+  const { tutor, ninos, actividadesWeb, enviar } = useFamilia();
   const { desbloqueado } = useSesionTutor();
 
   const plantilla = params.plantilla !== undefined && PLANTILLAS[Number(params.plantilla)] ? Number(params.plantilla) : null;
-  const ninoInicial = params.nino && ninos[params.nino] ? params.nino : (ninos[ninoActivoId]?.id ?? Object.keys(ninos)[0]);
+  // Si se abre desde un niño (o hay uno solo), ya viene elegido; si no, el tutor elige a quién
+  // (antes se elegía solo el último niño usado y las ideas eran para él sin que el tutor lo notara).
+  const idsNinos = Object.keys(ninos);
+  const ninoInicial = params.nino && ninos[params.nino] ? params.nino : idsNinos.length === 1 ? idsNinos[0] : '';
 
   const [b, setB] = useState<Borrador>(() => borradorInicial(plantilla, ninoInicial, tutor.premioPorDefecto));
   // Mientras el tutor no toque los pasos, se ajustan solos al nombre y la duración.
@@ -258,6 +261,7 @@ export default function NuevaMision() {
     if (b.titulo.trim().length < 3) e.titulo = 'Escribe un nombre de al menos 3 letras.';
     if (pasos.filter((p) => p.trim()).length === 0) e.pasos = 'Escribe al menos un paso.';
     if (b.frecuencia === 'Diaria' && b.dias.length === 0) e.dias = 'Elige al menos un día de la semana.';
+    if (!ninos[b.asignadaA]) e.quien = 'Elige a quién se la das.';
     setErrores(e);
     const cantidad = Object.keys(e).length;
     if (cantidad > 0) {
@@ -293,13 +297,8 @@ export default function NuevaMision() {
       <View style={styles.avance}>
         <View style={styles.avanceFila}>
           <Text style={[textTutor.etiqueta, { color: pendientes.length ? palette.tinta : palette.verdeOscuro }]}>
-            {pendientes.length ? `${cuantasListas} de 5 listo` : 'Todo listo para asignar'}
+            {pendientes.length ? `Te falta: ${pendientes.map((k) => FALTA[k]).join(' y ')}` : 'Todo listo para asignar'}
           </Text>
-          {pendientes.length > 0 && (
-            <Text style={[textTutor.mini, { color: palette.gris, flexShrink: 1, textAlign: 'right' }]}>
-              Falta {pendientes.map((k) => FALTA[k]).join(' y ')}
-            </Text>
-          )}
         </View>
         <ProgressBar resorte={false}
           progreso={cuantasListas / 5}
@@ -313,12 +312,14 @@ export default function NuevaMision() {
       <View style={styles.ideas}>
         <View style={{ gap: 2 }}>
           <Text style={[textTutor.h3, { color: palette.tinta }]} accessibilityRole="header">
-            Ideas para {nino?.nombre}
+            {nino ? `Ideas para ${nino.nombre}` : 'Ideas de misiones'}
           </Text>
           <Text style={[textTutor.mini, { color: palette.gris }]}>
-            {nino?.gustos?.length
-              ? `Según su edad y lo que le gusta. Toca una para cargarla.`
-              : `Según su edad. Toca una para cargarla.`}
+            {!nino
+              ? 'Elige abajo a quién se la das para ver ideas a su medida.'
+              : nino.gustos?.length
+                ? `Según su edad y lo que le gusta. Toca una para cargarla.`
+                : `Según su edad. Toca una para cargarla.`}
           </Text>
         </View>
         <ScrollView
@@ -501,7 +502,11 @@ export default function NuevaMision() {
 
       {/* 3. A quién */}
       <SeccionTutor numero={3} titulo="¿A quién se la asignas?" completa={listas.quien}>
-        <ElegirNinoTutor ninos={Object.values(ninos)} valor={b.asignadaA} onCambiar={(asignadaA) => cambiar({ asignadaA })} />
+        <ElegirNinoTutor ninos={Object.values(ninos)} valor={b.asignadaA} onCambiar={(asignadaA) => {
+            cambiar({ asignadaA });
+            setErrores((p) => ({ ...p, quien: undefined }));
+          }} />
+        {errores.quien && <TextoError texto={errores.quien} />}
       </SeccionTutor>
 
       {/* 4. Duración y recompensa, lado a lado */}
@@ -554,7 +559,7 @@ export default function NuevaMision() {
 
       {/* Vista previa: así la verá el niño */}
       <View style={[styles.previa, { borderColor: tono.borde }]}>
-        <Text style={[textTutor.etiqueta, { color: palette.lilaOscuro }]}>Así la verá {nino?.nombre}</Text>
+        <Text style={[textTutor.etiqueta, { color: palette.lilaOscuro }]}>{nino ? `Así la verá ${nino.nombre}` : 'Así la verá el niño'}</Text>
         <View style={styles.previaCabecera}>
           <Animated.View style={[styles.icono, { backgroundColor: fondoTipo, borderColor: tono.borde }]} accessible={false}>
             <Text style={{ fontSize: 24 }}>{b.icono}</Text>
@@ -585,10 +590,10 @@ export default function NuevaMision() {
         onPress={asignar}
         style={({ pressed }) => [styles.asignar, pressed && { opacity: 0.85 }]}
         accessibilityRole="button"
-        accessibilityLabel={`Asignar la misión a ${nino?.nombre}`}
+        accessibilityLabel={nino ? `Asignar la misión a ${nino.nombre}` : 'Asignar la misión'}
       >
         <Icono nombre="check" color={palette.blanco} tamano={16} />
-        <Text style={[textTutor.boton, { color: palette.blanco }]}>Asignar a {nino?.nombre}</Text>
+        <Text style={[textTutor.boton, { color: palette.blanco }]}>{nino ? `Asignar a ${nino.nombre}` : 'Asignar misión'}</Text>
       </Pressable>
 
       {/* Confirmación: misión asignada */}

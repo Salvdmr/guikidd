@@ -123,7 +123,7 @@ export default function PantallaPin() {
             {bloqueado ? `Demasiados intentos. Espera ${espera} s.` : error}
           </Text>
         )}
-        {esEjemplo && pinDeEjemplo && !error && (
+        {esEjemplo && pinDeEjemplo && (
           <View style={styles.pista}>
             <Icono nombre="nuevo" color={palette.ambarOscuro} tamano={13} />
             <Text style={[textTutor.etiqueta, { color: palette.ambarTexto }]}>Datos de ejemplo: el PIN es {PIN_EJEMPLO}</Text>
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
   punto: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: palette.verdeOscuro },
   puntoLleno: { backgroundColor: palette.verdeOscuro },
   puntoVacio: { backgroundColor: 'transparent' },
-  mensajes: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  mensajes: { minHeight: 44, alignItems: 'center', justifyContent: 'center', gap: space.sm },
   error: { color: palette.coralOscuro, textAlign: 'center' },
   pista: {
     flexDirection: 'row',

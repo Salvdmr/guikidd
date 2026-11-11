@@ -202,16 +202,18 @@ export function TarjetaMisionTutor({
             </Text>
           </Pressable>
         ) : null}
-        <Pressable
-          onPress={() => setConfirmarEliminar(true)}
-          style={styles.enlace}
-          accessibilityRole="button"
-          accessibilityLabel={`Eliminar ${m.titulo}`}
-          accessibilityHint="Pide confirmación"
-        >
-          <Icono nombre="basura" color={palette.coralOscuro} tamano={13} />
-          <Text style={[textTutor.etiqueta, { color: palette.coralOscuro }]}>Eliminar</Text>
-        </Pressable>
+        {!editando && (
+          <Pressable
+            onPress={() => setConfirmarEliminar(true)}
+            style={styles.enlace}
+            accessibilityRole="button"
+            accessibilityLabel={`Eliminar ${m.titulo}`}
+            accessibilityHint="Pide confirmación"
+          >
+            <Icono nombre="basura" color={palette.coralOscuro} tamano={13} />
+            <Text style={[textTutor.etiqueta, { color: palette.coralOscuro }]}>Eliminar</Text>
+          </Pressable>
+        )}
       </View>
 
       {/* Panel de edición desplegable, dentro de la misma tarjeta */}
