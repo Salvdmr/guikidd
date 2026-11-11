@@ -1,9 +1,12 @@
-import { ReactNode, useCallback } from 'react';
+import { ReactNode, useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { AvatarNino } from '@/components/ui/AvatarNino';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Screen } from '@/components/ui/Screen';
+import { Ventana } from '@/components/ui/Ventana';
+import { Boton } from '@/components/ui/Boton';
+import { Icono, NombreIcono } from '@/components/ui/Icono';
 import { Logo } from '@/components/brand/Logo';
 import { reiniciarIndicadorModo } from '@/components/ui/IndicadorModo';
 import { useAbrirSelectorNino } from '@/components/nino/SelectorNino';
@@ -16,6 +19,7 @@ export default function Inicio() {
   const router = useRouter();
   const abrirSelector = useAbrirSelectorNino();
   const { ninos, enviar } = useFamilia();
+  const [queEsAbierto, setQueEsAbierto] = useState(false);
 
   // Cada vez que se vuelve al Inicio, el indicador del próximo modo se anima de nuevo.
   const { bloquear } = useSesionTutor();
@@ -108,10 +112,46 @@ export default function Inicio() {
         </Text>
       </Pressable>
 
-      <Text style={styles.queEs}>¿QUÉ ES GUIKIDD?</Text>
+      <Pressable
+        onPress={() => setQueEsAbierto(true)}
+        style={({ pressed }) => [styles.queEsBoton, pressed && { opacity: 0.6 }]}
+        accessibilityRole="button"
+        accessibilityLabel="¿Qué es Guikidd?"
+        accessibilityHint="Abre una explicación breve"
+      >
+        <Icono nombre="nuevo" color={palette.lilaOscuro} tamano={13} />
+        <Text style={styles.queEs}>¿Qué es Guikidd?</Text>
+      </Pressable>
+
+      <Ventana visible={queEsAbierto} onCerrar={() => setQueEsAbierto(false)}>
+        <View style={styles.queEsContenido}>
+          <Text style={[textNino.h2, { color: palette.tinta }]} accessibilityRole="header">
+            ¿Qué es Guikidd?
+          </Text>
+          <Text style={[textNino.cuerpo, { color: palette.tintaSuave }]}>
+            Una app para que el tiempo de pantalla se gane con hábitos sanos, sin castigos ni candados.
+          </Text>
+          {QUE_ES.map((p) => (
+            <View key={p.texto} style={styles.queEsPunto}>
+              <View style={[styles.queEsIcono, { backgroundColor: p.fondo }]}>
+                <Icono nombre={p.icono} color={p.color} tamano={16} />
+              </View>
+              <Text style={[textNino.cuerpo, { color: palette.tinta, flex: 1 }]}>{p.texto}</Text>
+            </View>
+          ))}
+          <Boton texto="Entendido" onPress={() => setQueEsAbierto(false)} icono="check" ancho />
+        </View>
+      </Ventana>
     </Screen>
   );
 }
+
+/** Los tres pasos de Guikidd, con ícono y texto (no solo color). */
+const QUE_ES: { icono: NombreIcono; texto: string; fondo: string; color: string }[] = [
+  { icono: 'misiones', texto: 'El tutor crea misiones: leer, ordenar, jugar afuera…', fondo: palette.lilaClaro, color: palette.lilaOscuro },
+  { icono: 'checkCirculo', texto: 'El niño las cumple paso a paso y avisa con un toque.', fondo: palette.esmeraldaClaro, color: palette.esmeraldaOscuro },
+  { icono: 'trofeo', texto: 'Al aprobarlas gana XP y minutos de pantalla para usar cuando quiera.', fondo: palette.ambarClaro, color: palette.ambarOscuro },
+];
 
 /** Colores de cada tarjeta de rol. Ambas comparten la misma estructura. */
 const TEMAS = {
@@ -274,10 +314,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   registro: { minHeight: touch.min, alignItems: 'center', justifyContent: 'center' },
-  queEs: {
-    ...textNino.mini,
-    textAlign: 'center',
-    color: palette.gris,
-    letterSpacing: 2,
+  queEsBoton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    gap: space.xs + 2,
+    minHeight: touch.min,
+    paddingHorizontal: space.md,
   },
+  queEs: { ...textNino.etiqueta, color: palette.lilaOscuro },
+  queEsContenido: { gap: space.md },
+  queEsPunto: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  queEsIcono: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
 });

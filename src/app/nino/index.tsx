@@ -15,6 +15,7 @@ import { useReducedMotion } from '@/lib/useReducedMotion';
 import { Mision } from '@/lib/datos';
 import { palette, radius, space, textNino, touch } from '@/theme/tokens';
 import { FondoMotivos } from '@/components/nino/FondoMotivos';
+import { Boton } from '@/components/ui/Boton';
 
 /** Pantalla 2 — Misiones del niño. */
 export default function MisionesNino() {
@@ -58,10 +59,19 @@ export default function MisionesNino() {
         <Text style={[textNino.h2, { color: palette.tinta }]} accessibilityRole="header">
           {destacada ? 'Más para hoy' : 'Para hoy'}
         </Text>
-        {paraHoy.length === 0 ? (
-          <Text style={[textNino.cuerpo, styles.vacio]}>
-            {destacada ? '¡Empieza por tu aventura de arriba! Tú puedes.' : 'Ya no te quedan misiones por hacer hoy. ¡Bien hecho!'}
-          </Text>
+        {paraHoy.length === 0 && destacada ? (
+          <Text style={[textNino.cuerpo, styles.vacio]}>¡Empieza por tu aventura de arriba! Tú puedes.</Text>
+        ) : paraHoy.length === 0 ? (
+          // Sin nada por hacer: si ya cumplió algo hoy se le felicita; si no, se le invita a empezar.
+          // En los dos casos puede proponer una misión (nunca queda sin una acción).
+          <View style={styles.vacioCaja}>
+            <Text style={[textNino.cuerpo, styles.vacioTexto]}>
+              {esperando.length + cumplidas.length > 0
+                ? '¡Terminaste tus misiones de hoy! Bien hecho.'
+                : `Todavía no tienes misiones para hoy. ¿Se te ocurre una? Propónsela a ${tutor.nombre}.`}
+            </Text>
+            <Boton texto="Proponer una misión" onPress={() => router.push('/proponer-mision')} variante="secundario" icono="nuevo" />
+          </View>
         ) : (
           paraHoy.map((m, i) => (
             <EntradaEscalonada key={m.id} indice={i}>
@@ -157,4 +167,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   vacio: { color: palette.gris, textAlign: 'center', paddingVertical: space.xl },
+  vacioCaja: { gap: space.md, alignItems: 'center', paddingVertical: space.lg },
+  vacioTexto: { color: palette.gris, textAlign: 'center' },
 });
