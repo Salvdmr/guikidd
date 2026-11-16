@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Screen } from '@/components/ui/Screen';
 import { Icono } from '@/components/ui/Icono';
+import { Boton } from '@/components/ui/Boton';
 import { CifraResumen, IndicadorModoTutor } from '@/components/tutor/Comunes';
 import { PerfilTutor } from '@/components/tutor/PerfilTutor';
 import { DesplegableNino } from '@/components/tutor/DesplegableNino';
@@ -69,6 +70,16 @@ export default function InicioTutor() {
       <IndicadorModoTutor />
 
       <PerfilTutor pendientes={pendientes} />
+
+      {/* Actividades hechas en la web: el código de la tarjeta naranja da XP a los niños */}
+      <Boton
+        texto="Canjear código de la web"
+        onPress={() => router.push('/canjear-codigo')}
+        modo="tutor"
+        icono="ticket"
+        ancho
+        accessibilityHint="Para dar el premio de una actividad que terminaron en la web de Guikidd"
+      />
 
       {/* Mensaje positivo */}
       <View style={styles.mensaje}>

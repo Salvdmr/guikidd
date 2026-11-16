@@ -45,3 +45,20 @@ Se aplican los mismos límites que arriba. `categoria` debe ser `Cognitiva`, `F�
 ## 3. Cambiar la dirección
 
 La dirección vive en `URL_WEB_GUIKIDD` dentro de `src/lib/enlaceWeb.ts`, sin `/` al final. La página del banco es `actividades.html`; la dirección sin `.html` da 404 en Vercel.
+
+## Códigos de recompensa (GK)
+
+Cuando la familia cierra una actividad en la web ("Guardar registro"), la web muestra un código como `GK-FRAS-K7MP5`. El tutor lo canjea en la app con **Misiones → "Canjear código de la web"** (`src/app/canjear-codigo.tsx`) y elige qué hijo o hijos la hicieron: cada uno recibe la XP de la actividad, y la abre en su celebración ("¡Lo lograron!").
+
+La app valida el código **sin internet**, con las mismas reglas de `app.js` (`src/lib/codigoWeb.ts`):
+
+| Parte | Qué es |
+|---|---|
+| `GK-` | Prefijo fijo (en la app ya viene escrito) |
+| `FRAS` | 4 letras del id de la actividad sin `act-`, sin O ni I (relleno con X) |
+| `K7MP` | 4 caracteres al azar de `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` |
+| `5` | Dígito de control (2 a 9): suma de (posición en el alfabeto × posición 1–8), módulo 8 |
+
+- Las 4 letras dicen de qué actividad es (título, XP y pasos están en `ACTIVIDADES_CODIGO`). Si la web agrega una actividad nueva, la app igual acepta su código con 50 XP; conviene sumarla a esa lista.
+- Cada código se canjea una sola vez (`codigosCanjeados` en el estado de la familia).
+- **Si se cambian el alfabeto, el formato o el dígito de control en la web, hay que cambiarlos también en `codigoWeb.ts`.**

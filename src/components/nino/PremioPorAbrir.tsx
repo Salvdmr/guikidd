@@ -21,7 +21,9 @@ export function PremioPorAbrir() {
   const titulo = premios.length === 1 ? '¡Tienes un premio!' : `¡Tienes ${premios.length} premios!`;
   const detalle =
     premios.length === 1
-      ? `${tutor.nombre} aprobó "${primera.titulo}".`
+      ? primera.validacion === 'Código de la web'
+        ? `Terminaron "${primera.titulo}" en familia.`
+        : `${tutor.nombre} aprobó "${primera.titulo}".`
       : `${tutor.nombre} aprobó ${premios.length} misiones tuyas.`;
 
   return (

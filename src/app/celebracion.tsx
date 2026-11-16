@@ -42,16 +42,21 @@ export default function Celebracion() {
   const [lugares, setLugares] = useState<{ estrella?: Punto; minutos?: Punto; banco?: Punto }>({});
   const poner = (clave: 'estrella' | 'minutos' | 'banco', p: Punto) => setLugares((l) => ({ ...l, [clave]: p }));
   const porAbrir = !!m && m.estado !== 'enviada' && !!m.premioPorVer && !abierto;
+  // Actividad hecha en familia con la web (código GK canjeado por el tutor): solo da XP.
+  const esWeb = m?.validacion === 'Código de la web';
+  const ganas = (verbo: string) => (m ? (m.minutos > 0 ? `${verbo} ${m.xp} XP y ${m.minutos} minutos` : `${verbo} ${m.xp} XP`) : '');
 
   // Anuncia el premio al llegar (WCAG 4.1.3). Va antes del "return" porque los hooks no pueden ser condicionales.
   useEffect(() => {
     if (!m) return;
     anunciar(
       porAbrir
-        ? `¡${tutor.nombre} aprobó tu misión! Toca abrir mi premio.`
+        ? esWeb
+          ? `¡Lo lograron! Toca abrir mi premio.`
+          : `¡${tutor.nombre} aprobó tu misión! Toca abrir mi premio.`
         : m.estado === 'aprobada' || m.premioPorVer === false
-          ? `¡Misión cumplida! Ganaste ${m.xp} XP y ${m.minutos} minutos de tiempo libre.`
-          : `Cuando ${tutor.nombre} apruebe tu misión, ganarás ${m.xp} XP y ${m.minutos} minutos.`,
+          ? `¡Misión cumplida! ${ganas('Ganaste')}.`
+          : `Cuando ${tutor.nombre} apruebe tu misión, ${ganas('ganarás')}.`,
     );
     // Solo al llegar y al abrir el premio.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -106,10 +111,10 @@ export default function Celebracion() {
             </View>
 
             <Text style={[textNino.display, styles.textoCentro, { color: palette.tinta }]} accessibilityRole="header">
-              {porAbrir ? `¡${tutor.nombre} aprobó tu misión!` : aprobada ? '¡Misión cumplida!' : '¡Muy bien!'}
+              {esWeb ? '¡Lo lograron!' : porAbrir ? `¡${tutor.nombre} aprobó tu misión!` : aprobada ? '¡Misión cumplida!' : '¡Muy bien!'}
             </Text>
             <Text style={[textNino.cuerpo, styles.textoCentro, { color: palette.tintaSuave }]}>
-              {porAbrir ? 'Por ' : aprobada ? `${tutor.nombre} aprobó ` : `Cuando ${tutor.nombre} apruebe `}
+              {porAbrir ? 'Por ' : esWeb ? 'Terminaron en familia ' : aprobada ? `${tutor.nombre} aprobó ` : `Cuando ${tutor.nombre} apruebe `}
               <Text style={{ fontFamily: textNino.cuerpoBold.fontFamily, color: palette.tinta }}>"{m.titulo}"</Text>
               {porAbrir ? '. ¡Tu premio te espera!' : aprobada ? '.' : ', esto es lo que ganas.'}
             </Text>
@@ -139,13 +144,15 @@ export default function Celebracion() {
               poner('minutos', { x: x + width * 0.75, y: y + height / 2 });
             }}
             accessible
-            accessibilityLabel={`${aprobada ? 'Ganaste' : 'Ganarás'} ${m.xp} XP y ${m.minutos} minutos de tiempo libre`}
+            accessibilityLabel={ganas(aprobada ? 'Ganaste' : 'Ganarás')}
           >
             <Premio valor={m.xp} unidad="XP" etiqueta="de experiencia" fondo={palette.ambarClaro} color={palette.ambarOscuro} saltar={saltado} />
-            <Premio valor={m.minutos} unidad="min" etiqueta="de tiempo libre" fondo={palette.esmeraldaClaro} color={palette.esmeraldaOscuro} saltar={saltado} />
+            {m.minutos > 0 && (
+              <Premio valor={m.minutos} unidad="min" etiqueta="de tiempo libre" fondo={palette.esmeraldaClaro} color={palette.esmeraldaOscuro} saltar={saltado} />
+            )}
           </View>
           {/* Al abrirlo: el banco sube con los minutos nuevos */}
-          {aprobada && abierto && (
+          {aprobada && abierto && m.minutos > 0 && (
             <View
               style={styles.banco}
               onLayout={(e) => {
@@ -158,7 +165,9 @@ export default function Celebracion() {
             </View>
           )}
           <Text style={[textNino.cuerpo, styles.textoCentro, { color: palette.tintaSuave }]}>
-            {aprobada
+            {aprobada && m.minutos === 0
+              ? 'Tu XP te acerca a tu próximo nivel.'
+              : aprobada
               ? 'Úsalos en tus juegos y videos favoritos cuando quieras.'
               : `Te avisaremos cuando ${tutor.nombre} la apruebe.`}
           </Text>

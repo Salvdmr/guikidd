@@ -7,6 +7,7 @@ import { claveDia } from '@/lib/tiempo';
 import { pausar, restanteMs, seguir, sumar, TiempoLibre } from '@/lib/tiempoLibre';
 import { ACTIVIDADES } from '@/lib/actividades';
 import type { Actividad } from '@/lib/actividades';
+import type { ActividadCodigo } from '@/lib/codigoWeb';
 
 /**
  * Estado compartido de la familia: niños, misiones y quién está usando el modo niño.
@@ -44,6 +45,8 @@ type Estado = {
   ayudas: MensajeAyuda[];
   /** Misiones que propusieron los niños. */
   propuestas: PropuestaMision[];
+  /** Códigos de la web ya canjeados ("GK-FRAS-K7MP5"): cada uno sirve una sola vez. */
+  codigosCanjeados: string[];
   /** true mientras se usan los datos de ejemplo del prototipo (no una familia creada en el registro). */
   esEjemplo: boolean;
 };
@@ -112,7 +115,8 @@ type Accion =
   /** devolver: "Terminé antes" guarda en el banco los minutos que no usó. */
   | { tipo: 'terminarTiempo'; ninoId: string; devolver: boolean }
   /** Lo que la web tiene añadido a la app (lista completa, ya validada). */
-  | { tipo: 'recibirActividadesWeb'; actividades: Actividad[] };
+  | { tipo: 'recibirActividadesWeb'; actividades: Actividad[] }
+  | { tipo: 'canjearCodigoWeb'; codigo: string; actividad: ActividadCodigo; ninoIds: string[] };
 
 /** Datos de ejemplo del prototipo: con ellos parte la app si no hay nada guardado. */
 function estadoDeEjemplo(): Estado {
@@ -130,6 +134,7 @@ function estadoDeEjemplo(): Estado {
     actividadesWeb: [],
     ayudas: [],
     propuestas: [],
+    codigosCanjeados: [],
     esEjemplo: true,
   };
 }
@@ -188,7 +193,7 @@ function estadoInicial(): Estado {
   const estado = leerGuardado(esEstadoValido) ?? estadoDeEjemplo();
   // Al abrir, las misiones se ponen al día (renovar las diarias, marcar pendientes).
   // "tiempos" llegó después: lo guardado antes no lo trae y parte vacío.
-  return { ...estado, tiempos: estado.tiempos ?? {}, actividadesWeb: estado.actividadesWeb ?? [], ayudas: estado.ayudas ?? [], propuestas: estado.propuestas ?? [], misiones: renovarMisiones(estado.misiones, new Date()) };
+  return { ...estado, tiempos: estado.tiempos ?? {}, actividadesWeb: estado.actividadesWeb ?? [], ayudas: estado.ayudas ?? [], propuestas: estado.propuestas ?? [], codigosCanjeados: estado.codigosCanjeados ?? [], misiones: renovarMisiones(estado.misiones, new Date()) };
 }
 
 /** Tres pasos generales para una misión nueva: el tutor los puede cambiar en "Nueva misión". */
@@ -266,6 +271,7 @@ function reducir(estado: Estado, accion: Accion): Estado {
         actividadesWeb: [],
         ayudas: [],
         propuestas: [],
+        codigosCanjeados: [],
         esEjemplo: false,
       };
     }
@@ -704,6 +710,46 @@ function reducir(estado: Estado, accion: Accion): Estado {
       const ids = new Set(accion.actividades.map((a) => a.id));
       const resto = estado.actividadesWeb.filter((a) => !ids.has(a.id));
       return { ...estado, actividadesWeb: [...accion.actividades, ...resto].slice(0, 30) };
+    }
+
+    case 'canjearCodigoWeb': {
+      // Actividad hecha en la web: por cada niño queda una misión ya aprobada (con sus pasos
+      // marcados) y su XP entra al banco. El niño la "abre" en su celebración, como cualquier
+      // misión aprobada. Cada código sirve una sola vez.
+      const { codigo, actividad: a } = accion;
+      const ninos = accion.ninoIds.map((id) => estado.ninos[id]).filter(Boolean);
+      if (estado.codigosCanjeados.includes(codigo) || ninos.length === 0) return estado;
+      const base = Date.now();
+      const nuevas: Mision[] = ninos.map((nino, i) => ({
+        id: base + i,
+        ninoId: nino.id,
+        titulo: a.titulo,
+        subtitulo: 'Actividad de la web de Guikidd',
+        categoria: a.categoria,
+        icono: a.icono,
+        xp: a.xp,
+        minutos: 0,
+        duracion: a.duracion,
+        frecuencia: 'Una vez',
+        dias: [],
+        estado: 'aprobada',
+        premioPorVer: true,
+        dia: claveDia(new Date()),
+        validacion: 'Código de la web',
+        audio: `¡${nino.nombre}, lo lograron! Terminaron ${a.titulo} y ganaste ${a.xp} XP.`,
+        dato: 'La hicieron en familia con la web de Guikidd.',
+        actualizadaEn: ahoraIso(),
+        pasos: a.pasos.map((texto, j) => ({ id: `s${j + 1}`, texto, hecho: true })),
+      }));
+      const ninosActualizados = { ...estado.ninos };
+      for (const n of ninos) ninosActualizados[n.id] = { ...n, xp: n.xp + a.xp };
+      return {
+        ...estado,
+        ninos: ninosActualizados,
+        misiones: [...nuevas, ...estado.misiones],
+        eventos: [...estado.eventos, ...nuevas.map((m) => eventoDe('aprobada', m))],
+        codigosCanjeados: [...estado.codigosCanjeados, codigo],
+      };
     }
 
     case 'asignarMision': {

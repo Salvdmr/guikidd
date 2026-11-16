@@ -83,14 +83,14 @@ true;`;
 
 const CATEGORIAS: Categoria[] = ['Cognitiva', 'Física', 'Hogar', 'Creativa', 'Social'];
 /** "Enfoque" de la web → tipo de misión de la app. */
-const CATEGORIA_ENFOQUE: Record<string, Categoria> = {
+export const CATEGORIA_ENFOQUE: Record<string, Categoria> = {
   movimiento: 'Física',
   creatividad: 'Creativa',
   emociones: 'Social',
   naturaleza: 'Cognitiva',
   lenguaje: 'Cognitiva',
 };
-const ICONO_ENFOQUE: Record<string, string> = {
+export const ICONO_ENFOQUE: Record<string, string> = {
   movimiento: '🏃',
   creatividad: '🎨',
   emociones: '💛',
