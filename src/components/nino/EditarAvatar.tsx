@@ -569,7 +569,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: space.sm,
     minHeight: touch.min + 4,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     borderWidth: 2,
     borderColor: palette.lilaOscuro,
     paddingHorizontal: space.md,

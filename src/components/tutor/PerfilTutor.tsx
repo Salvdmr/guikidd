@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: touch.min + 4,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     borderWidth: 2,
     borderColor: palette.verdeOscuro,
     paddingHorizontal: space.md,

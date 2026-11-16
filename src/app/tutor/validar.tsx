@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   pendiente: {
     gap: space.xs,
     backgroundColor: palette.blanco,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     padding: space.md,
   },
   coralCabecera: { flexDirection: 'row', alignItems: 'center', gap: space.sm + 2 },

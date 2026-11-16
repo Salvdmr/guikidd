@@ -41,7 +41,12 @@ export const TextField = forwardRef<TextInputInstance, Props>(function TextField
         {obligatorio ? <Text style={styles.obligatorio}> (obligatorio)</Text> : null}
       </Text>
 
-      <View style={[styles.campo, { borderColor: bordeColor, borderWidth: bordeAncho }]}>
+      <View
+        style={[
+          styles.campo,
+          { borderColor: bordeColor, borderWidth: bordeAncho, borderRadius: inputProps.multiline ? radius.md : radius.pill },
+        ]}
+      >
         <TextInput
           ref={ref}
           {...inputProps}
@@ -107,14 +112,13 @@ const styles = StyleSheet.create({
   // Etiqueta visible ARRIBA del campo (WCAG 1.3.1 / 3.3.2).
   etiqueta: { ...textTutor.etiqueta, color: colors.texto },
   obligatorio: { fontFamily: textTutor.cuerpo.fontFamily, color: colors.textoSecundario },
-  // Mismo campo que en Configurar: rectangular, fondo suave y borde visible (≥ 3:1).
+  // Como los campos de la web: píldora con fondo crema, más un borde visible (≥ 3:1).
   campo: {
     minHeight: touch.min + 4,
     backgroundColor: palette.fondo,
-    borderRadius: radius.sm,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: space.md,
+    paddingLeft: space.lg,
     paddingRight: space.xs,
   },
   input: {

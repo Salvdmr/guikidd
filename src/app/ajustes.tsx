@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.blanco,
     borderWidth: 1,
     borderColor: palette.borde,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
   },
   seccionCabecera: { flexDirection: 'row', alignItems: 'center', gap: space.sm + 2 },
   seccionIcono: {

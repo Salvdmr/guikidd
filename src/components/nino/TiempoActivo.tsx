@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.lilaClaro,
     borderWidth: 2,
     borderColor: palette.lilaSuave,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     padding: space.md,
   },
   tarjetaAviso: { backgroundColor: palette.ambarFondo, borderColor: palette.ambarBorde },

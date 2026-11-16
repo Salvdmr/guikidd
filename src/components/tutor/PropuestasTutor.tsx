@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.blanco,
     borderWidth: 1,
     borderColor: palette.borde,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     paddingHorizontal: space.md,
     paddingTop: space.md,
   },

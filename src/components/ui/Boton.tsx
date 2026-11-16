@@ -26,7 +26,8 @@ const COLORES: Record<'nino' | 'tutor', Record<VarianteBoton, Colores>> = {
   },
   tutor: {
     primario: { fondo: palette.verdeOscuro, texto: palette.blanco },
-    secundario: { fondo: palette.blanco, texto: palette.verdeOscuro, borde: palette.verdeOscuro },
+    // Como el botón de contorno de la web: borde y texto oscuros, con el puntito verde.
+    secundario: { fondo: palette.blanco, texto: palette.tinta, borde: palette.tinta },
     texto: { fondo: 'transparent', texto: palette.verdeOscuro },
     suave: { fondo: palette.coralClaro, texto: palette.coralOscuro, borde: palette.coralBorde },
     premio: { fondo: palette.ambar, texto: palette.ambarProfundo },
@@ -128,7 +129,13 @@ export function Boton({
 
   const estiloTexto = esNino ? textNino.boton : { ...textTutor.etiqueta, fontSize: 17, lineHeight: 22 };
   const alto = esNino ? 56 : touch.min;
-  const forma = esNino ? 18 : radius.md;
+  // Píldora en los dos modos, como los botones de la web.
+  const forma = radius.pill;
+  // Sello de la web: un puntito al final de los botones del tutor que no llevan ícono
+  // (blanco sobre el verde, verde sobre el blanco). Es decorativo: el lector de pantalla no lo lee.
+  const punto = !esNino && !icono && !cargando && !completado && (variante === 'primario' || variante === 'secundario')
+    ? (variante === 'primario' ? palette.blanco : palette.verde)
+    : null;
 
   return (
     <Pressable
@@ -199,6 +206,7 @@ export function Boton({
             icono && <Icono nombre={icono} color={c.texto} tamano={esNino ? 18 : 16} />
           )}
           <Text style={[estiloTexto, styles.texto, { color: c.texto }]}>{texto}</Text>
+          {punto && !disabled && <View style={[styles.punto, { backgroundColor: punto }]} accessible={false} />}
         </Animated.View>
       </Animated.View>
     </Pressable>
@@ -216,4 +224,5 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm,
   },
   texto: { textAlign: 'center', flexShrink: 1 },
+  punto: { width: 8, height: 8, borderRadius: 4 },
 });

@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.md,
     backgroundColor: palette.blancoVelado,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     paddingLeft: space.lg,
     paddingRight: space.sm,
     paddingVertical: space.sm,
@@ -302,7 +302,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.ambarFondo,
     borderWidth: 1,
     borderColor: palette.ambarSuave,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     padding: space.lg,
   },
   pactoIcono: {

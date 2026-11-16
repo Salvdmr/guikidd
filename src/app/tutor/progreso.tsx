@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.esmeraldaFondo,
     borderWidth: 1,
     borderColor: palette.esmeraldaBorde,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     padding: space.md + 2,
   },
   tarjeta: {
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: space.sm,
     backgroundColor: palette.blanco,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: palette.borde,
     padding: space.md + 2,

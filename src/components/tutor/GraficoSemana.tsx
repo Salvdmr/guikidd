@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   punto: { width: 10, height: 10, borderRadius: 5 },
   detalle: {
     backgroundColor: palette.fondo,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     padding: space.lg,
     gap: space.md,
   },

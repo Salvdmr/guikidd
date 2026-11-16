@@ -278,15 +278,12 @@ export function EditorMision({
 const styles = StyleSheet.create({
   panel: {
     ...sombra,
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     backgroundColor: palette.blanco,
   },
   degradado: {
     gap: space.md,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: palette.verdeSuave,
     padding: space.md,

@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
   },
   tarjeta: {
     backgroundColor: palette.blanco,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: palette.borde,
     padding: space.md + 2,

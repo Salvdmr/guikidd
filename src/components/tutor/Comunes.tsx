@@ -425,7 +425,7 @@ const styles = StyleSheet.create({
     flexBasis: 140,
     gap: space.xs,
     backgroundColor: palette.blanco,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: palette.borde,
     padding: space.sm + 2,

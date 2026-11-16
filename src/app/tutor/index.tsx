@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.verdeClaro,
     borderWidth: 1,
     borderColor: palette.verdeSuave,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     padding: space.md,
   },
   disponibleTexto: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, flexShrink: 1 },
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.verdeClaro,
     borderWidth: 1,
     borderColor: palette.verdeSuave,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     padding: space.lg,
   },
   nueva: {

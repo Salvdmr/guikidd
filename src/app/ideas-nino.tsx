@@ -11,7 +11,7 @@ import { useFamilia } from '@/lib/familia';
 import { detenerVoz, leerEnVoz } from '@/lib/audioguia';
 import { anunciar } from '@/lib/anunciar';
 import { ACTIVIDADES, Actividad } from '@/lib/actividades';
-import { palette, sombra, space, textNino, touch } from '@/theme/tokens';
+import { palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 
 /** Ideas que se muestran a la vez: pocas, para no abrumar a los más chicos. */
 const POR_VEZ = 4;
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tarjeta: { gap: space.md, backgroundColor: palette.blanco, borderRadius: 24, padding: space.lg, ...sombra },
+  tarjeta: { gap: space.md, backgroundColor: palette.blanco, borderRadius: radius.lg, padding: space.lg, ...sombra },
   cabeza: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   dato: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   listo: { alignItems: 'center', gap: space.lg, paddingTop: space.xl * 2 },

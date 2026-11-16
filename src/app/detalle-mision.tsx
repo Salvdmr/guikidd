@@ -416,7 +416,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.verdeClaro,
     borderWidth: 1,
     borderColor: palette.verdeSuave,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     padding: space.md,
     gap: space.sm,
   },

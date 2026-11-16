@@ -2,7 +2,8 @@
  * Tokens de diseño de Guikidd.
  * Todos los colores, tipografías, espacios y radios de la app salen de aquí.
  * Si quieres cambiar un color en toda la app, cámbialo solo en este archivo.
- * Valores tomados del prototipo (guikidd/index.html e IMPLEMENTACION.md).
+ * Valores tomados del prototipo y alineados con la web de Guikidd (guikidd-web.vercel.app):
+ * mismos tonos cálidos, tarjetas planas sin sombra, esquinas grandes y botones en píldora.
  */
 
 export const palette = {
@@ -14,34 +15,34 @@ export const palette = {
   azul: '#378ADD', // datos y reportes
 
   // Variantes oscuras: texto pequeño, íconos y fondos de botones con texto blanco (≥ 4.5:1)
-  lilaOscuro: '#5E56B8', // 6.0:1 con blanco
-  verdeOscuro: '#147A59', // 5.3:1 con blanco
-  ambarOscuro: '#92400E', // 6.4:1 sobre ámbar claro
+  lilaOscuro: '#534AB7', // 6.9:1 con blanco (morado oscuro de la web)
+  verdeOscuro: '#13775A', // 5.5:1 con blanco (verde oscuro de la web)
+  ambarOscuro: '#8A5300', // 5.6:1 sobre ámbar claro (ámbar oscuro de la web)
   ambarMedio: '#B45309', // 5.0:1 con blanco
   ambarProfundo: '#451A03', // texto sobre amarillo
-  ambarTexto: '#78350F', // texto sobre ámbar claro (8.2:1)
+  ambarTexto: '#6B4100', // texto sobre ámbar claro (7.8:1)
   coralOscuro: '#A8401C',
-  esmeraldaOscuro: '#065F46', // 6.8:1 sobre esmeralda claro
-  esmeraldaTexto: '#064E3B',
+  esmeraldaOscuro: '#0B5E46', // 6.4:1 sobre esmeralda claro
+  esmeraldaTexto: '#08513C',
 
   // Variantes claras: fondos de chips y tarjetas
-  lilaClaro: '#F2F0FF',
-  lilaSuave: '#E5E2FF', // bordes decorativos en modo niño
-  lilaNiebla: '#F5F3FF', // fondo de la celebración
-  verdeClaro: '#EAF8F3',
-  verdeSuave: '#D0F0E4', // bordes decorativos en modo tutor
-  ambarClaro: '#FEF3C7',
-  ambarFondo: '#FFFBEB',
-  ambarSuave: '#FDE68A', // bordes y fondos de avisos ámbar
-  ambarBorde: '#FCD34D',
+  lilaClaro: '#EEEDFB',
+  lilaSuave: '#DCD9F6', // bordes decorativos en modo niño
+  lilaNiebla: '#F4F3FC', // fondo de la celebración
+  verdeClaro: '#E8F5F0',
+  verdeSuave: '#C9E9DC', // bordes decorativos en modo tutor
+  ambarClaro: '#FDF0D9',
+  ambarFondo: '#FEF8EC',
+  ambarSuave: '#F7C873', // bordes y fondos de avisos ámbar
+  ambarBorde: '#F7C873',
   coralClaro: '#FDF0EB',
   coralBorde: '#FED7AA',
-  esmeraldaClaro: '#D1FAE5',
-  esmeraldaFondo: '#ECFDF5',
-  esmeraldaBorde: '#A7F3D0',
-  azulClaro: '#EFF6FF',
-  azulBorde: '#BFDBFE',
-  azulOscuro: '#1D4ED8', // 6.7:1 con blanco
+  esmeraldaClaro: '#D7EFE5',
+  esmeraldaFondo: '#EEF7F2',
+  esmeraldaBorde: '#8FD1B7',
+  azulClaro: '#EBF3FB',
+  azulBorde: '#BCD5EE',
+  azulOscuro: '#2A66A8', // 5.9:1 con blanco (azul oscuro de la web)
   rosaClaro: '#FDF2F8',
   rosaBorde: '#FBCFE8',
   rosaOscuro: '#9D174D', // 7.9:1 con blanco
@@ -53,10 +54,10 @@ export const palette = {
   lilaProfundo: '#3F3889',
   lilaBase: '#C9C4F2',
   verdeHeroFin: '#0E5C43',
-  ninoTarjeta: ['#EDE9FE', '#E5E0FF', '#DDD6FE'] as const,
-  ninoTarjetaBorde: '#C4B5FD',
-  tutorTarjeta: ['#D1FAE5', '#A7F3D0', '#99F6E4'] as const,
-  tutorTarjetaBorde: '#6EE7B7',
+  ninoTarjeta: ['#EEEDFB', '#EEEDFB', '#E7E5F9'] as const,
+  ninoTarjetaBorde: '#B5B0EE',
+  tutorTarjeta: ['#E8F5F0', '#E8F5F0', '#DDF0E8'] as const,
+  tutorTarjetaBorde: '#8FD1B7',
   estrella: ['#FBBF24', '#FEF08A'] as const,
   ondaEstrella: 'rgba(252, 211, 77, 0.45)',
 
@@ -66,19 +67,19 @@ export const palette = {
   estandarteTitulo: '#D9D4FF', // ≥ 8:1 sobre la franja
   blancoTenue: 'rgba(255, 255, 255, 0.2)', // pista de barras sobre fondos oscuros
 
-  // Neutros (escala "slate" del prototipo, ajustada para contraste AA)
-  fondo: '#F4F1E5', // fondo de la app: crema cálido
-  campo: '#F1F5F9', // campos de texto y pistas de barras
-  borde: '#E2E8F0', // bordes decorativos de tarjetas (no de controles)
-  bordeControl: '#7C8799', // bordes de controles y campos: ≥ 3:1 sobre crema, blanco y campo (WCAG 1.4.11)
+  // Neutros cálidos, los mismos de la web (ajustados para contraste AA)
+  fondo: '#F5F1E4', // fondo de la app: crema de la web
+  campo: '#EFEADC', // pistas de barras y controles apagados (arena suave)
+  borde: '#E0DBCE', // bordes decorativos y divisores (no de controles)
+  bordeControl: '#858072', // bordes de controles y campos: ≥ 3:1 sobre crema, blanco y campo (WCAG 1.4.11)
   blanco: '#FFFFFF',
-  tinta: '#1E293B', // títulos y texto principal (14.6:1)
-  tintaSuave: '#475569', // texto secundario (7.6:1)
-  gris: '#556274', // texto de ayuda: 6.2:1 sobre blanco, 5.5:1 sobre crema (y ≥ 4.5:1 sobre el fondo estampado)
+  tinta: '#2C2C2A', // títulos y texto principal (12.4:1 sobre crema)
+  tintaSuave: '#55544D', // texto secundario (6.7:1 sobre crema)
+  gris: '#63625A', // texto de ayuda: 6.1:1 sobre blanco, 5.4:1 sobre crema (y ≥ 4.5:1 sobre el fondo estampado)
 
   // Capas translúcidas
-  velo: 'rgba(15, 23, 42, 0.55)', // detrás de las ventanas emergentes
-  aviso: 'rgba(15, 23, 42, 0.95)', // fondo del aviso flotante
+  velo: 'rgba(44, 44, 42, 0.55)', // detrás de las ventanas emergentes
+  aviso: 'rgba(44, 44, 42, 0.96)', // fondo del aviso flotante
   sombraClara: 'rgba(0, 0, 0, 0.2)', // pastillas y cajas sobre tarjetas de color (oscurece: blanco ≥ 7:1)
   blancoVelado: 'rgba(255, 255, 255, 0.9)', // cajas blancas sobre degradados claros
 } as const;
@@ -181,7 +182,8 @@ export const textTutor = {
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
 
-export const radius = { sm: 12, md: 20, lg: 28, pill: 999 } as const;
+/** Esquinas grandes como en la web: tarjetas 32, tarjetas destacadas 44, botones y chips en píldora. */
+export const radius = { sm: 16, md: 24, lg: 32, xl: 44, pill: 999 } as const;
 
 /** Área táctil mínima (pautas de Apple y Google, y recomendada para niños). */
 export const touch = { min: 48 } as const;
@@ -189,13 +191,17 @@ export const touch = { min: 48 } as const;
 /** Ancho a partir del cual la app usa diseño de dos columnas (tablet u horizontal). */
 export const breakpoints = { ancho: 760 } as const;
 
-/** Sombra suave de tarjetas (equivalente a shadow-sm del prototipo). */
+/**
+ * Tarjetas planas, como en la web: blanco sobre crema, sin sombra.
+ * Se mantiene el nombre para no tocar cada tarjeta; las capas flotantes (ventanas, avisos,
+ * barra de pestañas) definen su propia sombra.
+ */
 export const sombra = {
-  shadowColor: '#0F172A',
-  shadowOpacity: 0.06,
-  shadowRadius: 8,
-  shadowOffset: { width: 0, height: 2 },
-  elevation: 2,
+  shadowColor: '#2C2C2A',
+  shadowOpacity: 0,
+  shadowRadius: 0,
+  shadowOffset: { width: 0, height: 0 },
+  elevation: 0,
 } as const;
 
 /**

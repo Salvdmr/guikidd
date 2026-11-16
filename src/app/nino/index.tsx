@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
     gap: space.sm,
     minHeight: touch.min + 4,
     paddingHorizontal: space.md,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     backgroundColor: palette.blanco,
     borderWidth: 1,
     borderColor: palette.borde,

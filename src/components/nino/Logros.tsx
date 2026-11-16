@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: touch.min + 4,
     marginTop: space.xs,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     backgroundColor: palette.lilaOscuro,
   },
 });

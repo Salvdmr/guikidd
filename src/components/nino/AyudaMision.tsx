@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
   conversacion: {
     gap: space.sm,
     backgroundColor: palette.blanco,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: palette.borde,
     padding: space.md,
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: space.sm,
     minHeight: touch.min + 4,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     borderWidth: 2,
     borderColor: palette.lilaOscuro,
     backgroundColor: palette.lilaClaro,
@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.blanco,
     borderWidth: 1,
     borderColor: palette.bordeControl,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     paddingHorizontal: space.md,
   },
   enviar: {

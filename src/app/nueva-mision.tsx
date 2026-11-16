@@ -855,7 +855,7 @@ const styles = StyleSheet.create({
   previa: {
     gap: space.sm + 2,
     backgroundColor: palette.blanco,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 2,
     borderColor: palette.lilaSuave,
     padding: space.md,
@@ -871,7 +871,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: space.sm,
     minHeight: touch.min + 8,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     backgroundColor: palette.verdeOscuro,
     paddingHorizontal: space.lg,
   },

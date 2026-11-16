@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.blanco,
     borderWidth: 1,
     borderColor: palette.borde,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
   },
   avance: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   rejilla: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
