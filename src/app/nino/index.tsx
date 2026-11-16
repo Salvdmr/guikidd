@@ -7,6 +7,7 @@ import { EstandarteExplorador } from '@/components/nino/EstandarteExplorador';
 import { TiempoActivo } from '@/components/nino/TiempoActivo';
 import { PremioPorAbrir } from '@/components/nino/PremioPorAbrir';
 import { Icono } from '@/components/ui/Icono';
+import { Personajes } from '@/components/brand/Personajes';
 import { TarjetaMision } from '@/components/nino/TarjetaMision';
 import { EntradaEscalonada } from '@/components/ui/Animados';
 import { MisionEnCurso } from '@/components/nino/MisionEnCurso';
@@ -66,6 +67,7 @@ export default function MisionesNino() {
           // Sin nada por hacer: si ya cumplió algo hoy se le felicita; si no, se le invita a empezar.
           // En los dos casos puede proponer una misión (nunca queda sin una acción).
           <View style={styles.vacioCaja}>
+            <Personajes ancho={130} animo={esperando.length + cumplidas.length > 0 ? 'feliz' : 'normal'} adornos={false} />
             <Text style={[textNino.cuerpo, styles.vacioTexto]}>
               {esperando.length + cumplidas.length > 0
                 ? '¡Terminaste tus misiones de hoy! Bien hecho.'

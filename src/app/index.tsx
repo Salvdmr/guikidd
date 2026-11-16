@@ -8,6 +8,7 @@ import { Ventana } from '@/components/ui/Ventana';
 import { Boton } from '@/components/ui/Boton';
 import { Icono, NombreIcono } from '@/components/ui/Icono';
 import { Logo } from '@/components/brand/Logo';
+import { Personajes } from '@/components/brand/Personajes';
 import { reiniciarIndicadorModo } from '@/components/ui/IndicadorModo';
 import { useAbrirSelectorNino } from '@/components/nino/SelectorNino';
 import { useFamilia } from '@/lib/familia';
@@ -37,7 +38,7 @@ export default function Inicio() {
   };
 
   return (
-    <Screen scroll fondo={palette.blanco} contenidoStyle={styles.contenido}>
+    <Screen scroll contenidoStyle={styles.contenido}>
       <View style={styles.cabecera}>
         <Logo tamano={52} />
         <Text style={styles.lema}>Tiempo positivo sin candados ni estrés</Text>
@@ -122,6 +123,11 @@ export default function Inicio() {
         <Icono nombre="nuevo" color={palette.lilaOscuro} tamano={13} />
         <Text style={styles.queEs}>¿Qué es Guikidd?</Text>
       </Pressable>
+
+      {/* Los personajes de la web, para que app y web se reconozcan como la misma familia */}
+      <View style={{ alignItems: 'center', paddingTop: space.sm }}>
+        <Personajes ancho={170} />
+      </View>
 
       <Ventana visible={queEsAbierto} onCerrar={() => setQueEsAbierto(false)}>
         <View style={styles.queEsContenido}>

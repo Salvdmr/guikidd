@@ -6,7 +6,7 @@ import { FondoMotivos } from '@/components/nino/FondoMotivos';
 import { IndicadorModoNino } from '@/components/nino/IndicadorModoNino';
 import { Screen } from '@/components/ui/Screen';
 import { Boton } from '@/components/ui/Boton';
-import { Icono } from '@/components/ui/Icono';
+import { Personajes } from '@/components/brand/Personajes';
 import { palette, space, textNino } from '@/theme/tokens';
 import { useFamilia } from '@/lib/familia';
 import { Mision } from '@/lib/datos';
@@ -47,9 +47,7 @@ function SinMision() {
     <Screen decoracion={<FondoMotivos />} conPestanas contenidoStyle={styles.contenido}>
       <IndicadorModoNino />
       <View style={styles.centro}>
-        <View style={styles.icono} accessible={false}>
-          <Icono nombre="libro" color={palette.lilaOscuro} tamano={34} />
-        </View>
+        <Personajes ancho={160} />
         <Text style={[textNino.h2, styles.texto, { color: palette.tinta }]} accessibilityRole="header">
           Todavía no tienes una misión en marcha
         </Text>
@@ -65,14 +63,5 @@ function SinMision() {
 const styles = StyleSheet.create({
   contenido: { paddingTop: space.md },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md, paddingHorizontal: space.md },
-  icono: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: palette.lilaClaro,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: space.sm,
-  },
   texto: { textAlign: 'center', maxWidth: 340 },
 });

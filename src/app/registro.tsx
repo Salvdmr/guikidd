@@ -6,6 +6,7 @@ import { Screen } from '@/components/ui/Screen';
 import { TextField } from '@/components/ui/TextField';
 import { OptionGroup } from '@/components/ui/OptionGroup';
 import { Icono } from '@/components/ui/Icono';
+import { Personajes } from '@/components/brand/Personajes';
 import { EncabezadoTutor, SeccionTutor } from '@/components/tutor/Comunes';
 import { SelectorAvatar } from '@/components/ui/SelectorAvatar';
 import { SelectorGustos } from '@/components/ui/SelectorGustos';
@@ -156,6 +157,9 @@ export default function Registro() {
         volver={{ texto: 'Inicio', onPress: () => router.back() }}
         mostrarModoNino={false}
       />
+      <View style={{ alignItems: 'center' }}>
+        <Personajes ancho={150} />
+      </View>
 
       {/* 1. Datos del adulto */}
       <View onLayout={(e) => (posiciones.current[1] = e.nativeEvent.layout.y)}>

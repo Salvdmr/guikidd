@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Screen } from '@/components/ui/Screen';
 import { Icono } from '@/components/ui/Icono';
+import { Personajes } from '@/components/brand/Personajes';
 import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
 import { useAviso } from '@/components/ui/Aviso';
 import { EncabezadoTutor, IndicadorModoTutor, SegmentosTutor } from '@/components/tutor/Comunes';
@@ -80,7 +81,7 @@ export default function Validar() {
       <View style={{ gap: space.md }}>
         {lista.length === 0 ? (
           <View style={styles.vacio}>
-            <Icono nombre="checkCirculo" color={palette.verdeOscuro} tamano={28} />
+            <Personajes ancho={120} animo="feliz" adornos={false} />
             <Text style={[textTutor.h2, { color: palette.tinta }]}>¡Todo al día!</Text>
             <Text style={[textTutor.cuerpo, { color: palette.gris, textAlign: 'center' }]}>
               {elegido ? `${elegido.nombre} no tiene misiones en este filtro.` : 'No hay misiones en este filtro.'}

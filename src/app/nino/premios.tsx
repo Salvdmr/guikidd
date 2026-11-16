@@ -6,6 +6,7 @@ import { Screen } from '@/components/ui/Screen';
 import { IndicadorModoNino } from '@/components/nino/IndicadorModoNino';
 import { EncabezadoNino } from '@/components/nino/EncabezadoNino';
 import { Icono, NombreIcono } from '@/components/ui/Icono';
+import { Personajes } from '@/components/brand/Personajes';
 import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
 import { Ventana } from '@/components/ui/Ventana';
 import { useAviso } from '@/components/ui/Aviso';
@@ -151,6 +152,7 @@ export default function Premios() {
         ))}
         {esperando.length === 0 && historial.length === 0 ? (
           <View style={styles.vacio}>
+            <Personajes ancho={120} adornos={false} />
             <Text style={[textNino.cuerpo, styles.centro, { color: palette.tintaSuave }]}>
               Aún no terminas misiones. ¡Cuando envíes una, aparecerá aquí!
             </Text>
@@ -451,6 +453,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: palette.borde,
     padding: space.xl,
+    alignItems: 'center',
+    gap: space.md,
   },
   actividad: {
     flexDirection: 'row',
