@@ -11,6 +11,7 @@ import { DesplegableNino } from '@/components/tutor/DesplegableNino';
 import { FormularioHijo } from '@/components/tutor/FormularioHijo';
 import { AvisoAyudas } from '@/components/tutor/AyudaTutor';
 import { PropuestasTutor } from '@/components/tutor/PropuestasTutor';
+import { BotonNuevaMision } from '@/components/tutor/BotonNuevaMision';
 import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
 import { useFamilia } from '@/lib/familia';
 import { ganadoHoy } from '@/lib/estadisticas';
@@ -66,6 +67,7 @@ export default function InicioTutor() {
         (pendientes > 0 ? ` ${pendientes} ${pendientes === 1 ? 'espera' : 'esperan'} tu visto bueno.` : '');
 
   return (
+    <View style={{ flex: 1 }}>
     <Screen scroll conPestanas contenidoStyle={styles.contenido}>
       <IndicadorModoTutor />
 
@@ -182,16 +184,11 @@ export default function InicioTutor() {
         </View>
       </View>
 
-      <Pressable
-        onPress={() => router.push('/nueva-mision')}
-        style={({ pressed }) => [styles.nueva, pressed && { backgroundColor: palette.verdeHeroFin }]}
-        accessibilityRole="button"
-      >
-        <Icono nombre="mas" color={palette.blanco} tamano={14} />
-        <Text style={[textTutor.boton, { color: palette.blanco }]}>Nueva misión</Text>
-      </Pressable>
-
+      {/* Espacio para que "Nueva misión" (flotante) no tape lo último de la lista */}
+      <View style={{ height: 64 }} />
     </Screen>
+    <BotonNuevaMision />
+    </View>
   );
 }
 
@@ -230,18 +227,6 @@ const styles = StyleSheet.create({
     borderColor: palette.verdeSuave,
     borderRadius: radius.lg,
     padding: space.lg,
-  },
-  nueva: {
-    alignSelf: 'flex-end',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    minHeight: touch.min + 4,
-    paddingHorizontal: space.xl,
-    borderRadius: radius.pill,
-    backgroundColor: palette.verdeOscuro,
-    ...sombra,
-    shadowOpacity: 0.2,
   },
   agregar: {
     flexDirection: 'row',

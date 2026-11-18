@@ -9,6 +9,8 @@ type ValorBarra = {
   /** Alto total de la barra (con la zona segura): espacio que dejan abajo las pantallas. */
   altoBarra: number;
   mostrar: () => void;
+  /** 0 = barra visible, 1 = escondida: para que otros elementos flotantes la acompañen. */
+  oculta: Animated.Value;
 };
 
 const BarraContext = createContext<ValorBarra | null>(null);
@@ -82,7 +84,7 @@ export function useBarraOcultable(altoBase: number) {
     [reducido, lector, mover],
   );
 
-  const valor = useMemo(() => ({ alDesplazar, altoBarra: alto, mostrar: () => mover(false) }), [alDesplazar, alto, mover]);
+  const valor = useMemo(() => ({ alDesplazar, altoBarra: alto, mostrar: () => mover(false), oculta }), [alDesplazar, alto, mover, oculta]);
 
   // Flota sobre el contenido para poder deslizarse hacia abajo sin dejar un hueco.
   const estilo = {
