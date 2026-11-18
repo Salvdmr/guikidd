@@ -33,7 +33,7 @@ const PUNTOS = [
  * Con "Reducir movimiento" se muestra todo de una vez, sin animación.
  * El check y los adornos son decorativos: el título dice lo importante.
  */
-export function ExitoAnimado({ children }: { children: ReactNode }) {
+export function ExitoAnimado({ children, esquina }: { children: ReactNode; /** Botón de la esquina superior (por ejemplo, cerrar): visible desde el inicio. */ esquina?: ReactNode }) {
   const reducido = useReducedMotion();
   const trazo = useRef(new Animated.Value(reducido ? 1 : 0)).current;
   const relleno = useRef(new Animated.Value(reducido ? 1 : 0)).current;
@@ -71,6 +71,7 @@ export function ExitoAnimado({ children }: { children: ReactNode }) {
 
   return (
     <View style={styles.contenedor}>
+      {esquina && <View style={styles.esquina}>{esquina}</View>}
       <View style={styles.marca} accessible={false} importantForAccessibility="no-hide-descendants">
         {PUNTOS.map((p, i) => (
           <Animated.View
@@ -137,6 +138,7 @@ export function ExitoAnimado({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   contenedor: { alignItems: 'center', gap: space.md, alignSelf: 'stretch' },
+  esquina: { position: 'absolute', top: -space.sm, right: -space.sm, zIndex: 2 },
   marca: { width: LADO, height: LADO, alignItems: 'center', justifyContent: 'center' },
   punto: { position: 'absolute', width: 8, height: 8, borderRadius: 4 },
   contenido: { alignItems: 'center', gap: space.md, alignSelf: 'stretch' },

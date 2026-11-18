@@ -123,6 +123,8 @@ export default function NuevaMision() {
   const [pasosPropios, setPasosPropios] = useState(false);
   const [errores, setErrores] = useState<Errores>({});
   const [asignada, setAsignada] = useState<Borrador | null>(null);
+  // id de la misión recién asignada: permite "Deshacer" desde el aviso.
+  const [asignadaId, setAsignadaId] = useState<number | null>(null);
   // Paso recién agregado: recibe el foco para escribirlo de inmediato.
   const [pasoNuevo, setPasoNuevo] = useState<number | null>(null);
   const camposPaso = useRef<(TextInputInstance | null)[]>([]);
@@ -279,10 +281,20 @@ export default function NuevaMision() {
       irAlPrimerError(e);
       return;
     }
-    enviar({ tipo: 'asignarMision', borrador: b });
+    const id = Date.now();
+    enviar({ tipo: 'asignarMision', borrador: b, id });
+    setAsignadaId(id);
     // Si venía de una idea del niño, queda aceptada (él lo ve en su perfil).
     if (params.propuesta) enviar({ tipo: 'responderPropuesta', propuestaId: params.propuesta, estado: 'aceptada' });
     setAsignada(b);
+  };
+
+  // Deshacer: la misión se quita y el formulario queda como estaba, para corregirlo.
+  const deshacer = () => {
+    if (asignadaId !== null) enviar({ tipo: 'deshacerAsignacion', misionId: asignadaId, propuestaId: params.propuesta });
+    setAsignada(null);
+    setAsignadaId(null);
+    anunciar('Se deshizo la asignación. Puedes corregir la misión.');
   };
 
   const otra = () => {
@@ -616,7 +628,20 @@ export default function NuevaMision() {
       {/* Confirmación: misión asignada */}
       <Ventana visible={asignada !== null} onCerrar={() => setAsignada(null)}>
         {asignada && (
-          <ExitoAnimado>
+          <ExitoAnimado
+            esquina={
+              // Cerrar: deja la misión asignada y vuelve al formulario
+              <Pressable
+                onPress={() => setAsignada(null)}
+                style={({ pressed }) => [styles.cerrar, pressed && { opacity: 0.7 }]}
+                accessibilityRole="button"
+                accessibilityLabel="Cerrar aviso"
+                hitSlop={8}
+              >
+                <Icono nombre="cerrar" color={palette.tinta} tamano={16} />
+              </Pressable>
+            }
+          >
             <Text style={[textTutor.h1, styles.centro, { color: palette.tinta }]} accessibilityRole="header">
               ¡Misión asignada!
             </Text>
@@ -647,6 +672,14 @@ export default function NuevaMision() {
                 style={styles.botonFlex}
               />
             </View>
+            <Boton
+              texto="Deshacer"
+              onPress={deshacer}
+              modo="tutor"
+              variante="texto"
+              icono="deshacer"
+              accessibilityLabel={`Deshacer: quitar la misión de ${ninos[asignada.asignadaA]?.nombre ?? 'la lista'} y volver a editarla`}
+            />
           </ExitoAnimado>
         )}
       </Ventana>
@@ -907,6 +940,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
   },
   ventana: { alignItems: 'center', gap: space.md },
+  cerrar: {
+    width: touch.min,
+    height: touch.min,
+    borderRadius: touch.min / 2,
+    backgroundColor: palette.fondo,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 2,
+  },
   acciones: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   boton: {
     flexGrow: 1,

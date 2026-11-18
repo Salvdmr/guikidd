@@ -98,7 +98,10 @@ type Accion =
   /** Marca como leídos los mensajes de una misión que escribió el otro. */
   | { tipo: 'leerAyuda'; misionId: number; lector: 'nino' | 'tutor' }
   | { tipo: 'canjearMinutos'; ninoId: string; minutos: number; app: { nombre: string; icono: string } }
-  | { tipo: 'asignarMision'; borrador: Borrador }
+  /** id opcional: quien asigna lo elige para poder deshacerla después. */
+  | { tipo: 'asignarMision'; borrador: Borrador; id?: number }
+  /** El tutor se arrepiente justo después de asignar: la misión se quita y su registro también. */
+  | { tipo: 'deshacerAsignacion'; misionId: number; propuestaId?: string }
   | { tipo: 'restablecer' }
   | { tipo: 'crearFamilia'; tutorNombre: string; nino: NinoNuevo }
   | { tipo: 'agregarNino'; nino: NinoNuevo }
@@ -712,6 +715,21 @@ function reducir(estado: Estado, accion: Accion): Estado {
       return { ...estado, actividadesWeb: [...accion.actividades, ...resto].slice(0, 30) };
     }
 
+    case 'deshacerAsignacion': {
+      // Como si no se hubiera asignado: sale de la lista del niño y de la bitácora.
+      // Si venía de una idea del niño, la idea vuelve a quedar esperando respuesta.
+      const existe = estado.misiones.some((m) => m.id === accion.misionId);
+      if (!existe) return estado;
+      return {
+        ...estado,
+        misiones: estado.misiones.filter((m) => m.id !== accion.misionId),
+        eventos: estado.eventos.filter((e) => !(e.tipo === 'asignada' && e.misionId === accion.misionId)),
+        propuestas: accion.propuestaId
+          ? estado.propuestas.map((x) => (x.id === accion.propuestaId ? { ...x, estado: 'esperando' as const, vista: false } : x))
+          : estado.propuestas,
+      };
+    }
+
     case 'canjearCodigoWeb': {
       // Actividad hecha en la web: por cada niño queda una misión ya aprobada (con sus pasos
       // marcados) y su XP entra al banco. El niño la "abre" en su celebración, como cualquier
@@ -757,7 +775,7 @@ function reducir(estado: Estado, accion: Accion): Estado {
       const nino = estado.ninos[b.asignadaA];
       if (!nino) return estado;
       const nueva: Mision = {
-        id: Date.now(),
+        id: accion.id ?? Date.now(),
         ninoId: nino.id,
         ...camposDeBorrador(b),
         estado: 'disponible',
