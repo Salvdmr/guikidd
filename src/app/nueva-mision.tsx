@@ -8,6 +8,7 @@ import { Ventana } from '@/components/ui/Ventana';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { useAviso } from '@/components/ui/Aviso';
+import { ExitoAnimado } from '@/components/tutor/ExitoAnimado';
 import { TextoConCheck } from '@/components/ui/TextoConCheck';
 import { anunciar } from '@/lib/anunciar';
 import {
@@ -615,10 +616,7 @@ export default function NuevaMision() {
       {/* Confirmación: misión asignada */}
       <Ventana visible={asignada !== null} onCerrar={() => setAsignada(null)}>
         {asignada && (
-          <View style={styles.ventana}>
-            <View style={styles.check}>
-              <Icono nombre="check" color={palette.blanco} tamano={28} />
-            </View>
+          <ExitoAnimado>
             <Text style={[textTutor.h1, styles.centro, { color: palette.tinta }]} accessibilityRole="header">
               ¡Misión asignada!
             </Text>
@@ -649,7 +647,7 @@ export default function NuevaMision() {
                 style={styles.botonFlex}
               />
             </View>
-          </View>
+          </ExitoAnimado>
         )}
       </Ventana>
     </Screen>
@@ -909,14 +907,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
   },
   ventana: { alignItems: 'center', gap: space.md },
-  check: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: palette.verdeOscuro,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   acciones: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   boton: {
     flexGrow: 1,
