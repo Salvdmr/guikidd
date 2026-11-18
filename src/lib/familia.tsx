@@ -22,6 +22,8 @@ export type Tutor = {
   foto?: FotoNino;
   /** Minutos de premio con que parte una misión nueva en blanco (Ajustes). Si falta, 20. */
   premioPorDefecto?: number;
+  /** Sonidos de logro del modo niño ("ding" al completar un paso). Si falta, encendidos. */
+  sonidos?: boolean;
 };
 
 /** Premio con que parte una misión nueva si el tutor no eligió otro en Ajustes. */
@@ -88,6 +90,7 @@ type Accion =
   | { tipo: 'cambiarFotoTutor'; foto?: FotoNino }
   | { tipo: 'cambiarNombreTutor'; nombre: string }
   | { tipo: 'cambiarPremioPorDefecto'; minutos: number }
+  | { tipo: 'cambiarSonidos'; activos: boolean }
   | { tipo: 'proponerMision'; ninoId: string; titulo: string; categoria: Categoria; icono: string; actividadId?: string }
   /** Aceptar con un toque: se crea la misión con valores simples (o los de la idea elegida). */
   | { tipo: 'aceptarPropuesta'; propuestaId: string }
@@ -514,6 +517,9 @@ function reducir(estado: Estado, accion: Accion): Estado {
 
     case 'cambiarPremioPorDefecto':
       return { ...estado, tutor: { ...estado.tutor, premioPorDefecto: accion.minutos } };
+
+    case 'cambiarSonidos':
+      return { ...estado, tutor: { ...estado.tutor, sonidos: accion.activos } };
 
     case 'cambiarFotoTutor':
       return { ...estado, tutor: { ...estado.tutor, foto: accion.foto } };

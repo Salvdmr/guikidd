@@ -1,5 +1,5 @@
 import { ReactNode, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { Screen } from '@/components/ui/Screen';
 import { Icono, NombreIcono } from '@/components/ui/Icono';
@@ -204,6 +204,28 @@ export default function Ajustes() {
         />
       </Seccion>
 
+      <Seccion
+        icono="parlante"
+        titulo="Sonidos"
+        bajada="Un ding corto cuando tus hijos completan un paso. No suena si el teléfono está en silencio."
+      >
+        <View style={styles.interruptor}>
+          <Text style={[textTutor.etiqueta, { color: palette.tinta, flex: 1 }]} nativeID="etiqueta-sonidos">
+            {tutor.sonidos !== false ? 'Sonidos encendidos' : 'Sonidos apagados'}
+          </Text>
+          <Switch
+            value={tutor.sonidos !== false}
+            onValueChange={(activos) => {
+              enviar({ tipo: 'cambiarSonidos', activos });
+              anunciar(activos ? 'Sonidos encendidos' : 'Sonidos apagados');
+            }}
+            trackColor={{ true: palette.verdeOscuro, false: palette.bordeControl }}
+            thumbColor={palette.blanco}
+            accessibilityLabel="Sonidos de logro"
+          />
+        </View>
+      </Seccion>
+
       <Seccion icono="deshacer" titulo="Datos de ejemplo" bajada="Útil antes de una presentación. Borra el progreso guardado.">
         <Boton
           texto="Restablecer datos de ejemplo"
@@ -279,6 +301,7 @@ function Seccion({ icono, titulo, bajada, children }: { icono: NombreIcono; titu
 }
 
 const styles = StyleSheet.create({
+  interruptor: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: touch.min },
   contenido: { gap: space.lg, paddingTop: space.md, paddingBottom: space.xxl, maxWidth: 560 },
   centro: { textAlign: 'center' },
   seccion: {

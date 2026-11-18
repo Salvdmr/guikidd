@@ -14,6 +14,7 @@ import { AyudaMision } from '@/components/nino/AyudaMision';
 import { avanceMision, useFamilia } from '@/lib/familia';
 import { detenerVoz, leerEnVoz } from '@/lib/audioguia';
 import { anunciar } from '@/lib/anunciar';
+import { sonarFin, sonarPaso } from '@/lib/sonidos';
 import {EstadoMision, Mision } from '@/lib/datos';
 import { colorCategoria, palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 import { Boton } from '@/components/ui/Boton';
@@ -181,13 +182,23 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
             {/* La parada y, en el espacio libre del zigzag, el avance logrado con este paso */}
             <View style={[styles.filaParada, !izquierda && styles.filaParadaDer]}>
             <Pressable
-              onPress={() => enviar({ tipo: 'alternarPaso', misionId: m.id, pasoId: p.id })}
+              onPress={() => {
+                enviar({ tipo: 'alternarPaso', misionId: m.id, pasoId: p.id });
+                // Ding al completar un paso; escalera de notas si era el último (sin voz).
+                if (!p.hecho && tutor.sonidos !== false) {
+                  const quedan = m.pasos.filter((x) => !x.hecho && x.id !== p.id).length;
+                  if (quedan === 0) sonarFin();
+                  else sonarPaso();
+                }
+              }}
               disabled={bloqueada}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: p.hecho, disabled: bloqueada }}
               accessibilityLabel={`Paso ${i + 1}: ${p.texto}${p.hecho ? `. Llevas ${porcentajeHasta(i)}%` : ''}`}
               style={[styles.paso, styles.parada, p.hecho ? styles.pasoHecho : actual ? styles.pasoActual : styles.pasoPendiente]}
             >
+              {/* "Estás aquí": la bandera salta sobre el paso que toca ahora */}
+              {actual && <BanderaPaso lado={izquierda ? 'izq' : 'der'} />}
               <View style={[styles.circulo, p.hecho ? styles.circuloHecho : actual ? styles.circuloActual : styles.circuloPendiente]}>
                 {p.hecho ? (
                   <Icono nombre="check" color={palette.blanco} tamano={14} />
@@ -475,7 +486,63 @@ function Tramo({ ancho, desde, hasta, pintado }: { ancho: number; desde: keyof t
   );
 }
 
+/**
+ * Bandera "estás aquí" sobre el paso en curso, como en un mapa de juego: salta suave y, cuando el
+ * niño completa el paso, aparece sobre el siguiente. Con "Reducir movimiento" queda quieta.
+ * Decorativa: el paso ya dice "Ahora" en texto.
+ */
+function BanderaPaso({ lado }: { lado: 'izq' | 'der' }) {
+  const reducido = useReducedMotion();
+  const salto = useRef(new Animated.Value(0)).current;
+  const entrada = useRef(new Animated.Value(reducido ? 1 : 0)).current;
+
+  useEffect(() => {
+    if (reducido) return;
+    Animated.spring(entrada, { toValue: 1, friction: 5, tension: 140, useNativeDriver: true }).start();
+    const bucle = Animated.loop(
+      Animated.sequence([
+        Animated.timing(salto, { toValue: 1, duration: 520, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(salto, { toValue: 0, duration: 520, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      ]),
+    );
+    bucle.start();
+    return () => bucle.stop();
+  }, [reducido, salto, entrada]);
+
+  return (
+    <Animated.View
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      style={[
+        styles.banderaPaso,
+        lado === 'izq' ? { left: -10 } : { right: -10 },
+        {
+          transform: [
+            { translateY: salto.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }) },
+            { scale: entrada },
+          ],
+        },
+      ]}
+    >
+      <Icono nombre="misiones" color={palette.ambarProfundo} tamano={15} />
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
+  banderaPaso: {
+    position: 'absolute',
+    top: -18,
+    zIndex: 3,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 3,
+    borderColor: palette.blanco,
+    backgroundColor: palette.ambar,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   confirmarEnvio: { gap: space.md, alignItems: 'stretch' },
   confirmarIcono: {
     alignSelf: 'center',
