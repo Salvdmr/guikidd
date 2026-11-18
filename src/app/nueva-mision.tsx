@@ -338,25 +338,23 @@ export default function NuevaMision() {
           contentContainerStyle={styles.ideasFila}
           style={styles.ideasScroll}
         >
-          {/* Primero lo añadido desde la web, luego las recomendadas */}
-          {actividadesWeb.slice(0, 5).map((a) => (
-            <TarjetaIdea
-              key={a.id}
-              actividad={a}
-              deLaWeb
-              elegida={elegida === a.id}
-              onPress={() => elegirIdea(a)}
-            />
-          ))}
-          {ideas.map((a) => (
-            <TarjetaIdea
-              key={a.id}
-              actividad={a}
-              gusto={a.gustos.find((g) => nino?.gustos?.includes(g))}
-              elegida={elegida === a.id}
-              onPress={() => elegirIdea(a)}
-            />
-          ))}
+          {/* Solo 3 ideas (primero lo añadido desde la web, luego las recomendadas): con más,
+              la fila se volvía larga de recorrer. El resto está en "Más ideas en la web". */}
+          {[
+            ...actividadesWeb.map((a) => ({ a, web: true })),
+            ...ideas.map((a) => ({ a, web: false })),
+          ]
+            .slice(0, IDEAS_VISIBLES)
+            .map(({ a, web }) => (
+              <TarjetaIdea
+                key={a.id}
+                actividad={a}
+                deLaWeb={web}
+                gusto={web ? undefined : a.gustos.find((g) => nino?.gustos?.includes(g))}
+                elegida={elegida === a.id}
+                onPress={() => elegirIdea(a)}
+              />
+            ))}
           {/* Banco de actividades de la web de Guikidd */}
           <Pressable
             onPress={abrirWeb}
@@ -743,6 +741,9 @@ function TarjetaIdea({
     </Pressable>
   );
 }
+
+/** Ideas que se muestran en la fila de "Ideas de misiones" (más la tarjeta de la web). */
+const IDEAS_VISIBLES = 3;
 
 /** Error junto al campo, anunciado a VoiceOver (WCAG 3.3.1). */
 function TextoError({ texto }: { texto: string }) {
