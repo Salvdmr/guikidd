@@ -15,12 +15,15 @@ import { colorCategoria, palette, radius, space, textNino, touch } from '@/theme
  * Se abre desde "Cambiar niño". Solo avatar, nombre y nivel: los detalles están en cada pantalla.
  */
 
-const SelectorContext = createContext<() => void>(() => {});
+/** desdeTutor: se abre sobre el Modo Tutor y recién al elegir se entra al Modo Niño. */
+const SelectorContext = createContext<(opciones?: { desdeTutor?: boolean }) => void>(() => {});
 /** Si "¿Quién eres hoy?" está abierto (el saludo del Modo Niño espera a que elija). */
 const SelectorAbiertoContext = createContext(false);
 
+/** Abre "¿Quién eres hoy?" desde el Modo Niño o el Inicio (sirve directo como onPress). */
 export function useAbrirSelectorNino() {
-  return useContext(SelectorContext);
+  const abrir = useContext(SelectorContext);
+  return useCallback(() => abrir(), [abrir]);
 }
 
 export function useSelectorNinoAbierto() {
@@ -33,23 +36,29 @@ export function useSelectorNinoAbierto() {
  */
 export function useIrAModoNino() {
   const router = useRouter();
-  const abrirSelector = useAbrirSelectorNino();
+  const abrirSelector = useContext(SelectorContext);
   const { ninos } = useFamilia();
   return () => {
-    router.replace('/nino');
-    if (Object.keys(ninos).length > 1) abrirSelector();
+    // Primero se pregunta quién es (sobre la pantalla del tutor); se entra al elegir.
+    // Si se cierra sin elegir, sigue en el Modo Tutor.
+    if (Object.keys(ninos).length > 1) abrirSelector({ desdeTutor: true });
+    else router.replace('/nino');
   };
 }
 
 export function SelectorNinoProvider({ children }: { children: ReactNode }) {
   const [visible, setVisible] = useState(false);
-  const abrir = useCallback(() => setVisible(true), []);
+  const [desdeTutor, setDesdeTutor] = useState(false);
+  const abrir = useCallback((opciones?: { desdeTutor?: boolean }) => {
+    setDesdeTutor(!!opciones?.desdeTutor);
+    setVisible(true);
+  }, []);
 
   return (
     <SelectorContext.Provider value={abrir}>
       <SelectorAbiertoContext.Provider value={visible}>
         {children}
-        <SelectorNino visible={visible} onCerrar={() => setVisible(false)} />
+        <SelectorNino visible={visible} desdeTutor={desdeTutor} onCerrar={() => setVisible(false)} />
       </SelectorAbiertoContext.Provider>
     </SelectorContext.Provider>
   );
@@ -58,7 +67,7 @@ export function SelectorNinoProvider({ children }: { children: ReactNode }) {
 /** Color de cada personaje, para reconocerse incluso sin leer bien. */
 const COLORES = [colorCategoria.Cognitiva, colorCategoria.Física, colorCategoria.Creativa, colorCategoria.Social, colorCategoria.Hogar];
 
-function SelectorNino({ visible, onCerrar }: { visible: boolean; onCerrar: () => void }) {
+function SelectorNino({ visible, desdeTutor, onCerrar }: { visible: boolean; desdeTutor: boolean; onCerrar: () => void }) {
   const router = useRouter();
   const reducido = useReducedMotion();
   const { ninos, ninoActivoId, enviar } = useFamilia();
@@ -69,6 +78,9 @@ function SelectorNino({ visible, onCerrar }: { visible: boolean; onCerrar: () =>
     if (visible) eligiendo.current = false;
   }, [visible]);
 
+  // Desde el tutor se reemplaza la pantalla (no se vuelve al tutor con "atrás" sin PIN).
+  const entrar = () => (desdeTutor ? router.replace('/nino') : router.navigate('/nino'));
+
   const elegir = (id: string) => {
     if (eligiendo.current) return;
     eligiendo.current = true;
@@ -76,14 +88,14 @@ function SelectorNino({ visible, onCerrar }: { visible: boolean; onCerrar: () =>
       // Ya era el niño activo: no cambia nada, pero igual entra al Modo Niño
       // (desde el Inicio la ventana se abre antes de navegar; si ya está ahí, no pasa nada).
       onCerrar();
-      router.navigate('/nino');
+      entrar();
       return;
     }
     const seguir = () => {
       enviar({ tipo: 'elegirNino', ninoId: id });
       onCerrar();
       // El cambio lo muestra el indicador del Modo Niño (animado y anunciado a VoiceOver).
-      router.navigate('/nino');
+      entrar();
     };
     // Un instante para ver el salto del avatar (de inmediato con "Reducir movimiento").
     if (reducido) seguir();
@@ -118,7 +130,8 @@ function SelectorNino({ visible, onCerrar }: { visible: boolean; onCerrar: () =>
       <Pressable
         onPress={() => {
           onCerrar();
-          router.replace('/tutor');
+          // Si se abrió desde el tutor, ya está ahí: solo se cierra.
+          if (!desdeTutor) router.replace('/tutor');
         }}
         style={({ pressed }) => [styles.tutor, pressed && { transform: [{ scale: 0.97 }] }]}
         accessibilityRole="button"
