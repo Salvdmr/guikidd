@@ -25,7 +25,7 @@ import { useSesionTutor } from '@/lib/sesionTutor';
 import { Actividad, recomendadasPara } from '@/lib/actividades';
 import { actividadDesdeWeb, tomarPendiente, webDisponible } from '@/lib/enlaceWeb';
 import { Categoria, Frecuencia, PLANTILLAS } from '@/lib/datos';
-import { colorCategoria, colors, palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens';
+import { colorCategoria, colors, fonts, palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens';
 import { Boton } from '@/components/ui/Boton';
 
 const FRECUENCIAS: Frecuencia[] = ['Una vez', 'Diaria', 'Fin de semana'];
@@ -658,7 +658,12 @@ export default function NuevaMision() {
   );
 }
 
-/** Tarjeta de una actividad recomendada: ícono, nombre, descripción, duración y premio. */
+/**
+ * Tarjeta de una idea de misión. Lo importante manda: el premio va grande abajo ("+40 min de
+ * pantalla"), el tipo es una etiqueta chica arriba y las ideas de la web llevan una franja verde
+ * con "GUIKIDD" en el borde (se reconocen de lejos). La duración se lee en VoiceOver y en el
+ * formulario al cargarla.
+ */
 function TarjetaIdea({
   actividad: a,
   gusto,
@@ -680,6 +685,8 @@ function TarjetaIdea({
       onPress={onPress}
       style={({ pressed }) => [
         styles.idea,
+        styles.ideaTarjeta,
+        deLaWeb && styles.ideaConFranja,
         { backgroundColor: t.fondo, borderColor: elegida ? t.fuerte : t.borde },
         elegida && styles.ideaElegida,
         pressed && { opacity: 0.85 },
@@ -702,26 +709,37 @@ function TarjetaIdea({
             </TextoConCheck>
           </View>
         ) : (
-          <Text style={[textTutor.mini, { color: t.texto }]}>{a.categoria}</Text>
+          <View style={styles.ideaTipo}>
+            <Text style={[textTutor.mini, { color: t.texto }]}>{a.categoria}</Text>
+          </View>
         )}
       </View>
-      <Text style={[textTutor.etiqueta, { color: palette.tinta }]}>{a.titulo}</Text>
-      <Text style={[textTutor.mini, { color: palette.tintaSuave, flexGrow: 1 }]}>{a.descripcion}</Text>
+      <Text style={[textTutor.h3, { color: palette.tinta }]} numberOfLines={2}>
+        {a.titulo}
+      </Text>
+      <Text style={[textTutor.cuerpo, { color: palette.tintaSuave }]} numberOfLines={2}>
+        {a.descripcion}
+      </Text>
       {gusto && (
         <Text style={[textTutor.mini, { color: palette.verdeOscuro }]}>
           Le gusta: {gusto}
         </Text>
       )}
+      {/* El premio, grande: es lo que más importa al elegir */}
+      <View style={styles.ideaPremio}>
+        <Text style={styles.ideaPremioNumero}>+{a.minutos}</Text>
+        <Text style={[textTutor.etiqueta, { color: palette.esmeraldaOscuro }]}>min de pantalla</Text>
+      </View>
+      {/* Franja de marca: solo las ideas que vienen de la web de Guikidd */}
       {deLaWeb && (
-        <View style={styles.deLaWeb}>
-          <Icono nombre="nuevo" color={palette.verdeOscuro} tamano={11} />
-          <Text style={[textTutor.mini, { color: palette.verdeOscuro }]}>De la web</Text>
+        <View style={styles.franja} accessible={false}>
+          {'GUIKIDD'.split('').map((letra, i) => (
+            <Text key={i} style={styles.franjaLetra}>
+              {letra}
+            </Text>
+          ))}
         </View>
       )}
-      <View style={styles.premios}>
-        <EtiquetaTutor texto={`Dura ${a.duracion} min`} fondo={palette.campo} color={palette.tintaSuave} />
-        <EtiquetaTutor texto={`+${a.minutos} min`} fondo={palette.esmeraldaClaro} color={palette.esmeraldaOscuro} />
-      </View>
     </Pressable>
   );
 }
@@ -744,7 +762,7 @@ const styles = StyleSheet.create({
   ideasScroll: { marginHorizontal: -space.lg },
   ideasFila: { gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.xs },
   idea: {
-    width: 190,
+    width: 214,
     gap: space.xs,
     backgroundColor: palette.blanco,
     borderRadius: radius.md,
@@ -754,7 +772,31 @@ const styles = StyleSheet.create({
     ...sombra,
   },
   ideaElegida: { borderWidth: 2 },
+  ideaTarjeta: { minHeight: 236, gap: space.xs + 2, borderRadius: radius.lg, overflow: 'hidden' },
+  // Deja lugar a la franja de la derecha.
+  ideaConFranja: { paddingRight: space.md + 28 },
+  ideaTipo: {
+    backgroundColor: palette.blanco,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.sm,
+    paddingVertical: 2,
+  },
+  ideaPremio: { marginTop: 'auto', paddingTop: space.xs },
+  ideaPremioNumero: { fontFamily: fonts.tituloBold, fontSize: 36, lineHeight: 40, color: palette.esmeraldaOscuro },
+  franja: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    width: 28,
+    backgroundColor: palette.verdeOscuro,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  franjaLetra: { fontFamily: fonts.cuerpoBold, fontSize: 12, lineHeight: 15, color: palette.blanco },
   ideaWeb: {
+    minHeight: 236,
+    borderRadius: radius.lg,
     justifyContent: 'center',
     borderStyle: 'dashed',
     borderWidth: 1.5,
@@ -770,16 +812,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: space.xs,
-  },
-  deLaWeb: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 4,
-    backgroundColor: palette.blancoVelado,
-    borderRadius: radius.pill,
-    paddingHorizontal: space.sm,
-    paddingVertical: 2,
   },
   ideaMarca: {
     backgroundColor: palette.verdeOscuro,
