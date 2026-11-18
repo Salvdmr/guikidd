@@ -29,6 +29,8 @@ export function Personajes({
   ancho = 180,
   animo = 'normal',
   adornos = true,
+  conOjos = true,
+  unaPorUna = false,
 }: {
   /** Ancho total del grupo en puntos. */
   ancho?: number;
@@ -36,6 +38,10 @@ export function Personajes({
   animo?: Animo;
   /** Círculos de color alrededor, como en la web. */
   adornos?: boolean;
+  /** false: solo las barras del logo, sin ojos (para usarlas como gráfico de logro). */
+  conOjos?: boolean;
+  /** Las barras suben de a una, cada una con un pequeño rebote, en vez de casi juntas. */
+  unaPorUna?: boolean;
 }) {
   const k = ancho / BASE_ANCHO;
   const reducido = useReducedMotion();
@@ -46,15 +52,20 @@ export function Personajes({
       crecer.forEach((v) => v.setValue(1));
       return;
     }
-    const a = Animated.stagger(
-      90,
-      crecer.map((v) =>
-        Animated.timing(v, { toValue: 1, duration: 700, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: true }),
-      ),
-    );
+    const a = unaPorUna
+      ? Animated.stagger(
+          260,
+          crecer.map((v) => Animated.spring(v, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true })),
+        )
+      : Animated.stagger(
+          90,
+          crecer.map((v) =>
+            Animated.timing(v, { toValue: 1, duration: 700, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: true }),
+          ),
+        );
     a.start();
     return () => a.stop();
-  }, [reducido, crecer]);
+  }, [reducido, crecer, unaPorUna]);
 
   const arriba = adornos ? ALTO_ADORNOS : 0;
   const colores = [palette.lila, palette.verde, palette.ambar];
@@ -91,9 +102,11 @@ export function Personajes({
             },
           ]}
         >
-          <View style={{ position: 'absolute', left: OJOS_IZQ * k, top: OJOS_ARRIBA * k }}>
-            <Ojos tipo={ojos[i]} ancho={OJOS_ANCHO * k} />
-          </View>
+          {conOjos && (
+            <View style={{ position: 'absolute', left: OJOS_IZQ * k, top: OJOS_ARRIBA * k }}>
+              <Ojos tipo={ojos[i]} ancho={OJOS_ANCHO * k} />
+            </View>
+          )}
         </Animated.View>
       ))}
     </View>

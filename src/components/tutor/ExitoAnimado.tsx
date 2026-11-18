@@ -28,7 +28,7 @@ const PUNTOS = [
 /**
  * Confirmación con la misma animación que el botón "Añadir a la app" de la web:
  * el borde del círculo se recorre como una carga, se rellena de verde y se dibuja el check.
- * Al cerrarse el check salen puntitos con los colores de la marca, crecen los personajes y
+ * Al cerrarse el check salen puntitos con los colores de la marca, suben las barras del logo y
  * aparece el contenido (título, texto y botones). Termina con una vibración de éxito.
  * Con "Reducir movimiento" se muestra todo de una vez, sin animación.
  * El check y los adornos son decorativos: el título dice lo importante.
@@ -129,8 +129,8 @@ export function ExitoAnimado({ children }: { children: ReactNode }) {
         {children}
       </Animated.View>
 
-      {/* Los personajes de Guikidd celebran (crecen desde abajo) */}
-      <View style={styles.personajes}>{personajes && <Personajes ancho={64} animo="feliz" adornos={false} />}</View>
+      {/* Las barras del logo suben de a una, como un gráfico que crece */}
+      <View style={styles.personajes}>{personajes && <Personajes ancho={64} adornos={false} conOjos={false} unaPorUna />}</View>
     </View>
   );
 }
