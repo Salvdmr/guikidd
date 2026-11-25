@@ -38,9 +38,13 @@ export type ActividadCodigo = {
   categoria: Categoria;
   icono: string;
   pasos: string[];
+  /** Edad mínima y máxima que indica la web. */
+  edades: [number, number];
+  /** Resumen corto, en palabras simples. */
+  descripcion: string;
 };
 
-const act = (letras: string, id: string, titulo: string, xp: number, enfoque: string, duracion: number, pasos: string[]): ActividadCodigo => ({
+const act = (letras: string, id: string, titulo: string, xp: number, enfoque: string, duracion: number, pasos: string[], edades: [number, number], descripcion: string): ActividadCodigo => ({
   letras,
   id,
   titulo,
@@ -49,20 +53,22 @@ const act = (letras: string, id: string, titulo: string, xp: number, enfoque: st
   categoria: CATEGORIA_ENFOQUE[enfoque] ?? 'Cognitiva',
   icono: ICONO_ENFOQUE[enfoque] ?? '⭐',
   pasos,
+  edades,
+  descripcion,
 });
 
 export const ACTIVIDADES_CODIGO: ActividadCodigo[] = [
-  act('TESR', 'act-tesoro', 'Búsqueda del tesoro en casa', 60, 'creatividad', 30, ['Preparar el terreno', 'Entregar el mapa', 'La búsqueda', 'Clasificación']),
-  act('CRCU', 'act-circuito', 'Circuito de obstáculos sensorial', 50, 'movimiento', 25, ['Despejar el espacio', 'Armar estaciones', 'Recorrerlo con calma', 'Inventar variaciones']),
-  act('FRAS', 'act-frasco', 'Frasco de la calma y las emociones', 50, 'emociones', 20, ['Llenar el frasco', 'Agregar la escarcha', 'Agitar y observar', 'Ponerle nombre']),
-  act('SMBR', 'act-sombras', 'Teatro de sombras chinescas', 70, 'lenguaje', 40, ['Diseñar personajes', 'Montar el escenario', 'Inventar la historia', 'Presentar la función']),
-  act('JARD', 'act-jardineria', 'Jardinería consciente en maceteros', 70, 'naturaleza', 45, ['Preparar el macetero', 'Sembrar', 'Regar con atención', 'Crear un diario']),
-  act('CUEN', 'act-cuentacuentos', 'Cuentacuentos con tarjetas', 50, 'lenguaje', 35, ['Preparar las tarjetas', 'Sacar el inicio', 'Contar por turnos', 'Cerrar la historia']),
-  act('CAMN', 'act-caminata', 'Caminata sensorial 5-4-3-2-1', 40, 'emociones', 15, ['Cinco cosas que ves', 'Cuatro cosas que tocas', 'Tres cosas que escuchas', 'Dos olores y un sabor']),
-  act('HSTR', 'act-historias', 'Historias cooperativas con cartas', 50, 'lenguaje', 30, ['Elegir un personaje', 'Plantear un problema', 'Resolver en equipo', 'Conversar el final']),
-  act('PLAS', 'act-plasticina', 'Taller de plasticina emocional', 70, 'emociones', 40, ['Calentar las manos', 'Modelar una emoción', 'Presentar la figura', 'Transformarla']),
-  act('CARR', 'act-carrera', 'Carrera de obstáculos en el patio', 70, 'movimiento', 45, ['Diseñar el recorrido', 'Armarlo en el patio', 'Correr por turnos', 'Celebrar los logros']),
-  act('RGAM', 'act-origami', 'Caja de respiración con origami', 70, 'emociones', 45, ['Respirar antes de empezar', 'Plegar la caja', 'Decorarla', 'Llenarla de ideas']),
+  act('TESR', 'act-tesoro', 'Búsqueda del tesoro en casa', 60, 'creatividad', 30, ['Preparar el terreno', 'Entregar el mapa', 'La búsqueda', 'Clasificación'], [7, 10], 'Un mapa de pistas para buscar juntos'),
+  act('CRCU', 'act-circuito', 'Circuito de obstáculos sensorial', 50, 'movimiento', 25, ['Despejar el espacio', 'Armar estaciones', 'Recorrerlo con calma', 'Inventar variaciones'], [6, 9], 'Muévete y descarga energía en casa'),
+  act('FRAS', 'act-frasco', 'Frasco de la calma y las emociones', 50, 'emociones', 20, ['Llenar el frasco', 'Agregar la escarcha', 'Agitar y observar', 'Ponerle nombre'], [6, 12], 'Agua y escarcha para observar en calma'),
+  act('SMBR', 'act-sombras', 'Teatro de sombras chinescas', 70, 'lenguaje', 40, ['Diseñar personajes', 'Montar el escenario', 'Inventar la historia', 'Presentar la función'], [7, 12], 'Personajes de cartulina y una linterna'),
+  act('JARD', 'act-jardineria', 'Jardinería consciente en maceteros', 70, 'naturaleza', 45, ['Preparar el macetero', 'Sembrar', 'Regar con atención', 'Crear un diario'], [8, 12], 'Sembrar y cuidar una planta'),
+  act('CUEN', 'act-cuentacuentos', 'Cuentacuentos con tarjetas', 50, 'lenguaje', 35, ['Preparar las tarjetas', 'Sacar el inicio', 'Contar por turnos', 'Cerrar la historia'], [6, 11], 'Armar historias por turnos con tarjetas'),
+  act('CAMN', 'act-caminata', 'Caminata sensorial 5-4-3-2-1', 40, 'emociones', 15, ['Cinco cosas que ves', 'Cuatro cosas que tocas', 'Tres cosas que escuchas', 'Dos olores y un sabor'], [7, 11], 'Atención plena al aire libre'),
+  act('HSTR', 'act-historias', 'Historias cooperativas con cartas', 50, 'lenguaje', 30, ['Elegir un personaje', 'Plantear un problema', 'Resolver en equipo', 'Conversar el final'], [6, 12], 'Historias improvisadas en familia'),
+  act('PLAS', 'act-plasticina', 'Taller de plasticina emocional', 70, 'emociones', 40, ['Calentar las manos', 'Modelar una emoción', 'Presentar la figura', 'Transformarla'], [8, 12], 'Modelar cómo se sienten y conversar'),
+  act('CARR', 'act-carrera', 'Carrera de obstáculos en el patio', 70, 'movimiento', 45, ['Diseñar el recorrido', 'Armarlo en el patio', 'Correr por turnos', 'Celebrar los logros'], [7, 12], 'Desafíos simples para moverse por turnos'),
+  act('RGAM', 'act-origami', 'Caja de respiración con origami', 70, 'emociones', 45, ['Respirar antes de empezar', 'Plegar la caja', 'Decorarla', 'Llenarla de ideas'], [7, 12], 'Plegar papel con calma'),
 ];
 
 /** Los 9 caracteres que el tutor escribe después de "GK-" (sin guiones). */
@@ -106,6 +112,8 @@ export function revisarCodigo(limpio: string): ResultadoCodigo {
     categoria: 'Cognitiva',
     icono: '⭐',
     pasos: [],
+    edades: [6, 12],
+    descripcion: '',
   };
   return { estado: 'valido', codigo: `GK-${letras}-${azar}${control}`, actividad: conocida };
 }

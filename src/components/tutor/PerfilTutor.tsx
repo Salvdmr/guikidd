@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  textos: { flexGrow: 1, flexShrink: 1, flexBasis: 130, gap: 2 },
+  textos: { flexGrow: 1, flexShrink: 1, flexBasis: 112, gap: 2 },
   // Modo Niño y Ajustes, uno sobre otro: así el saludo conserva su ancho.
   botonesPerfil: { alignItems: 'flex-start' },
   modoNino: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, minHeight: touch.min, paddingHorizontal: space.xs },

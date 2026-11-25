@@ -558,6 +558,7 @@ const styles = StyleSheet.create({
   etiqueta: {
     ...textTutor.etiqueta,
     alignSelf: 'flex-start',
+    flexShrink: 0, // en la web el texto se encoge y se partiría ("+20 / min")
     paddingHorizontal: space.sm + 2,
     paddingVertical: 3,
     borderRadius: radius.pill,

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import * as SecureStore from 'expo-secure-store';
+import { llavero } from '@/lib/llavero';
 
 /**
  * PIN del Modo Tutor, guardado CIFRADO en el llavero del teléfono (Keychain en iPhone,
@@ -22,20 +22,20 @@ const avisarCambio = () => oyentes.forEach((f) => f());
 
 export async function guardarPin(pin: string): Promise<void> {
   // Volver a 1234 es volver al PIN de ejemplo: no se guarda, así la pista "el PIN es 1234" sigue siendo cierta.
-  if (pin === PIN_EJEMPLO) await SecureStore.deleteItemAsync(CLAVE);
-  else await SecureStore.setItemAsync(CLAVE, pin);
+  if (pin === PIN_EJEMPLO) await llavero.borrar(CLAVE);
+  else await llavero.guardar(CLAVE, pin);
   avisarCambio();
 }
 
 export async function borrarPin(): Promise<void> {
-  await SecureStore.deleteItemAsync(CLAVE);
+  await llavero.borrar(CLAVE);
   avisarCambio();
 }
 
 /** true si el tutor ya eligió su propio PIN (si no, vale el de ejemplo). */
 export async function hayPinPropio(): Promise<boolean> {
   try {
-    return (await SecureStore.getItemAsync(CLAVE)) !== null;
+    return (await llavero.leer(CLAVE)) !== null;
   } catch {
     return false;
   }
@@ -62,7 +62,7 @@ export function usePinDeEjemplo(): boolean {
 
 export async function verificarPin(pin: string): Promise<boolean> {
   try {
-    const guardado = await SecureStore.getItemAsync(CLAVE);
+    const guardado = await llavero.leer(CLAVE);
     return pin === (guardado ?? PIN_EJEMPLO);
   } catch {
     return false;

@@ -1,5 +1,5 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, NativeScrollEvent, NativeSyntheticEvent, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 
@@ -27,6 +27,9 @@ export function BarraPestanasProvider({ valor, children }: { valor: ValorBarra; 
 function useLectorPantalla() {
   const [activo, setActivo] = useState(false);
   useEffect(() => {
+    // El navegador no puede saber si hay lector de pantalla (siempre respondería "sí").
+    // Ahí la barra solo se desplaza a la vista: sigue en la página y el lector la encuentra igual.
+    if (Platform.OS === 'web') return;
     AccessibilityInfo.isScreenReaderEnabled().then(setActivo).catch(() => {});
     const sub = AccessibilityInfo.addEventListener('screenReaderChanged', setActivo);
     return () => sub.remove();

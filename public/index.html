@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es-CL">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <meta name="description" content="Guikidd: tiempo de pantalla que se gana con hábitos sanos, en familia." />
+    <!-- Versión de prueba: que no aparezca en buscadores -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#F5F1E4" />
+    <link rel="manifest" href="/manifest.json" />
+    <!-- Agregar a inicio en iPhone -->
+    <link rel="apple-touch-icon" href="/icono-apple.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Guikidd" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        background: #f5f1e4;
+        /* Evita que Safari agrande la letra al girar y que la página rebote entera */
+        -webkit-text-size-adjust: 100%;
+        overscroll-behavior: none;
+      }
+      body {
+        overflow: hidden;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+      /* Los toques se sienten como en una app: sin destello gris ni espera del doble toque */
+      * {
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+      }
+      /* Los campos de varias líneas miden lo que pide su texto (si no, el navegador les da dos líneas) */
+      textarea {
+        field-sizing: content;
+      }
+      /* Los campos se achican con su fila en vez de salirse de ella */
+      input,
+      textarea {
+        min-width: 0;
+      }
+      /* Foco visible con teclado (WCAG 2.4.7) */
+      :where(:focus-visible) {
+        outline: 3px solid #534ab7;
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>Para usar Guikidd, activa JavaScript en tu navegador.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

@@ -125,6 +125,8 @@ const styles = StyleSheet.create({
     fontFamily: fonts.cuerpo,
     fontSize: 16,
     flex: 1,
+    // El foco lo muestra el borde del campo (en la web, sin el recuadro extra del navegador).
+    outlineWidth: 0,
     color: colors.texto,
     paddingVertical: space.sm + 2,
   },

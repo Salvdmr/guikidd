@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   prefijo: { fontFamily: fonts.cuerpoBold, fontSize: 22, letterSpacing: 2, color: palette.tinta },
-  input: { flex: 1, fontFamily: fonts.cuerpoBold, fontSize: 22, letterSpacing: 2, color: palette.tinta, paddingVertical: space.sm },
+  input: { flex: 1, outlineWidth: 0, fontFamily: fonts.cuerpoBold, fontSize: 22, letterSpacing: 2, color: palette.tinta, paddingVertical: space.sm },
   actividad: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,7 +1,7 @@
-import Storage from 'expo-sqlite/kv-store';
+import { cajon } from '@/lib/cajon';
 
 /**
- * Guardado local de la app (en el teléfono), con el almacén clave-valor de expo-sqlite.
+ * Guardado local de la app (en el teléfono o en el navegador, ver cajon.ts y cajon.web.ts).
  *
  * Es el ÚNICO lugar que sabe dónde se guardan los datos: las pantallas no lo conocen.
  * Fase 3: al pasar a Supabase se cambia solo este archivo.
@@ -22,7 +22,7 @@ type Guardado<T> = { version: number; guardadoEn: string; datos: T };
  */
 export function leerGuardado<T>(esValido: (datos: unknown) => datos is T): T | null {
   try {
-    const texto = Storage.getItemSync(CLAVE);
+    const texto = cajon.leer(CLAVE);
     if (!texto) return null;
     const guardado = JSON.parse(texto) as Partial<Guardado<unknown>>;
     if (guardado.version !== VERSION) return null;
@@ -35,7 +35,7 @@ export function leerGuardado<T>(esValido: (datos: unknown) => datos is T): T | n
 /** Guarda en segundo plano (no bloquea la pantalla). Un error de guardado no detiene la app. */
 export function guardar<T>(datos: T): void {
   const bloque: Guardado<T> = { version: VERSION, guardadoEn: new Date().toISOString(), datos };
-  Storage.setItemAsync(CLAVE, JSON.stringify(bloque)).catch((error) => {
+  cajon.guardar(CLAVE, JSON.stringify(bloque)).catch((error) => {
     console.warn('No se pudieron guardar los datos de la familia', error);
   });
 }

@@ -26,7 +26,9 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "output": "single",
+      "favicon": "./assets/favicon.png",
+      "lang": "es-CL"
     },
     "plugins": [
       "expo-router",

@@ -195,13 +195,16 @@ export default function Ajustes() {
         titulo="Misiones nuevas"
         bajada="Minutos de pantalla con que parte cada misión nueva. Al crearla puedes ajustarlos."
       >
-        <ContadorCompacto
-          etiqueta="Gana"
-          valor={`${premio} min`}
-          que="el premio por defecto"
-          onMenos={() => enviar({ tipo: 'cambiarPremioPorDefecto', minutos: limitarPremio(premio - 5) })}
-          onMas={() => enviar({ tipo: 'cambiarPremioPorDefecto', minutos: limitarPremio(premio + 5) })}
-        />
+        {/* En fila: así la caja mide lo que ocupa (en columna, la web le daba alto de más) */}
+        <View style={{ flexDirection: 'row' }}>
+          <ContadorCompacto
+            etiqueta="Gana"
+            valor={`${premio} min`}
+            que="el premio por defecto"
+            onMenos={() => enviar({ tipo: 'cambiarPremioPorDefecto', minutos: limitarPremio(premio - 5) })}
+            onMas={() => enviar({ tipo: 'cambiarPremioPorDefecto', minutos: limitarPremio(premio + 5) })}
+          />
+        </View>
       </Seccion>
 
       <Seccion

@@ -1,7 +1,8 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts, palette, radius, space } from '@/theme/tokens';
+import { anunciar } from '@/lib/anunciar';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 
 /**
@@ -26,7 +27,7 @@ export function AvisoProvider({ children }: { children: ReactNode }) {
   const mostrar = useCallback<MostrarAviso>((icono, texto, accion) => {
     if (temporizador.current) clearTimeout(temporizador.current);
     setAviso({ icono, texto, accion, clave: Date.now() });
-    AccessibilityInfo.announceForAccessibility(accion ? `${texto} Puedes tocar ${accion.texto}.` : texto);
+    anunciar(accion ? `${texto} Puedes tocar ${accion.texto}.` : texto);
     temporizador.current = setTimeout(() => setAviso(null), accion ? 6000 : 3200);
   }, []);
 

@@ -1,5 +1,5 @@
 import * as Crypto from 'expo-crypto';
-import * as SecureStore from 'expo-secure-store';
+import { llavero } from '@/lib/llavero';
 
 /**
  * Recuperar el PIN del Modo Tutor con el correo y la contraseña del registro, en este teléfono.
@@ -19,16 +19,16 @@ const hashDe = (sal: string, contrasena: string) =>
 export async function guardarRecuperacion(correo: string, contrasena: string): Promise<void> {
   const sal = Crypto.randomUUID();
   const guardado: Guardado = { correo: normalizar(correo), sal, hash: await hashDe(sal, contrasena) };
-  await SecureStore.setItemAsync(CLAVE, JSON.stringify(guardado));
+  await llavero.guardar(CLAVE, JSON.stringify(guardado));
 }
 
 export async function borrarRecuperacion(): Promise<void> {
-  await SecureStore.deleteItemAsync(CLAVE);
+  await llavero.borrar(CLAVE);
 }
 
 async function leer(): Promise<Guardado | null> {
   try {
-    const texto = await SecureStore.getItemAsync(CLAVE);
+    const texto = await llavero.leer(CLAVE);
     return texto ? (JSON.parse(texto) as Guardado) : null;
   } catch {
     return null;
