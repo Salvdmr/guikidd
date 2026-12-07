@@ -14,7 +14,7 @@ type Detalle = ['f' | 'l', string, string];
 /**
  * Íconos de la barra inferior, dibujados para Guikidd con el mismo lenguaje de la app y la web:
  * planos, esquinas redondeadas, contorno suave y un detalle en lila, verde o ámbar.
- * "Progreso" son las tres barras del logo. Cuadrícula de 24 × 24.
+ * "Progreso" son las tres barras de la marca, de menor a mayor. Cuadrícula de 24 × 24.
  */
 const ICONOS: Record<NombreNav, { cuerpo: Trazo[]; detalles: Detalle[] }> = {
   // Modo niño
@@ -56,9 +56,9 @@ const ICONOS: Record<NombreNav, { cuerpo: Trazo[]; detalles: Detalle[] }> = {
   grafico: {
     cuerpo: [],
     detalles: [
-      ['f', 'M3 10.5 Q3 9 4.5 9 H6.5 Q8 9 8 10.5 V21 H3 Z', palette.lila],
-      ['f', 'M9.5 5.5 Q9.5 4 11 4 H13 Q14.5 4 14.5 5.5 V21 H9.5 Z', palette.verde],
-      ['f', 'M16 13.5 Q16 12 17.5 12 H19.5 Q21 12 21 13.5 V21 H16 Z', palette.ambar],
+      ['f', 'M3 15.5 Q3 14 4.5 14 H6.5 Q8 14 8 15.5 V21 H3 Z', palette.ambar],
+      ['f', 'M9.5 10.5 Q9.5 9 11 9 H13 Q14.5 9 14.5 10.5 V21 H9.5 Z', palette.lila],
+      ['f', 'M16 5.5 Q16 4 17.5 4 H19.5 Q21 4 21 5.5 V21 H16 Z', palette.verde],
     ],
   },
   biblioteca: {
@@ -102,7 +102,9 @@ export function IconoNav({
         const c = invertido ? (nombre === 'grafico' ? palette.blanco : color) : acento;
         if (k === 'l') return linea2(d, c, 2, `d${i}`);
         // Los ojos de la carita van sin contorno; el resto lleva el mismo contorno del cuerpo.
-        const contorno = nombre === 'perfil' ? {} : { stroke: linea, strokeWidth: 1.8, strokeLinejoin: 'round' as const };
+        // En "Progreso" sobre el círculo, el contorno va del color del círculo para separar las barras blancas.
+        const borde = invertido && nombre === 'grafico' ? color : linea;
+        const contorno = nombre === 'perfil' ? {} : { stroke: borde, strokeWidth: 1.8, strokeLinejoin: 'round' as const };
         return <Path key={`d${i}`} d={d} fill={c} {...contorno} />;
       })}
     </Svg>
