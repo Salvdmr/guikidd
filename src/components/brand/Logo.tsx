@@ -161,3 +161,31 @@ export function LogoFijo({ tamano = 48 }: Props) {
     </Svg>
   );
 }
+
+/**
+ * Logo apilado y quieto: las tres barras arriba y "Guikidd." abajo (para la pantalla de carga).
+ * "ancho" es el ancho del nombre; las barras miden la mitad.
+ */
+export function LogoApilado({ ancho = 260 }: { ancho?: number }) {
+  // Zona del nombre con el punto final, y zona de las barras, dentro del archivo original.
+  const nombre = { x: NOMBRE.x, ancho: PUNTO.cx + PUNTO.r + 2 - NOMBRE.x, y: 30, alto: 92 };
+  const barras = { x: 28, ancho: 155, y: 14, alto: 100 }; // con un pequeño margen para que no se recorten las puntas
+  const kNombre = ancho / nombre.ancho;
+  const anchoBarras = ancho * 0.5;
+  const kBarras = anchoBarras / barras.ancho;
+  return (
+    <View style={{ alignItems: 'center', gap: ancho * 0.1 }} accessible accessibilityRole="image" accessibilityLabel="Guikidd">
+      <Svg width={anchoBarras} height={barras.alto * kBarras} viewBox={`${barras.x} ${barras.y} ${barras.ancho} ${barras.alto}`}>
+        {BARRAS.map((b) => (
+          <Rect key={b.color} x={b.x} y={b.y} width={ANCHO_BARRA} height={b.alto} rx={ANCHO_BARRA / 2} fill={b.color} />
+        ))}
+      </Svg>
+      <Svg width={ancho} height={nombre.alto * kNombre} viewBox={`${nombre.x} ${nombre.y} ${nombre.ancho} ${nombre.alto}`}>
+        {LETRAS.map((d, i) => (
+          <Path key={i} d={d} fill={COLOR_NOMBRE} />
+        ))}
+        <Circle cx={PUNTO.cx} cy={PUNTO.cy} r={PUNTO.r} fill="#1D9E75" />
+      </Svg>
+    </View>
+  );
+}
