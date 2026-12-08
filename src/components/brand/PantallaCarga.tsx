@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { router, useRootNavigationState } from 'expo-router';
 import { LogoApilado } from '@/components/brand/Logo';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 
@@ -27,6 +28,10 @@ const FIGURAS = [
  * 3. Una pausa corta y todo se desvanece dejando ver la app.
  * Dura cerca de 1,8 s. Con "Reducir movimiento" todo aparece quieto y solo se desvanece.
  * Las figuras son decorativas. Mientras se ve, tapa la app (no se puede tocar nada detrás).
+ *
+ * Al abrir, la app siempre parte en el inicio ("¿Quién usa Guikidd hoy?"), aunque Expo Go o el
+ * navegador intenten volver a la última pantalla. El cambio ocurre detrás del logo, sin que se vea.
+ * Así cada participante de las pruebas parte desde el mismo lugar.
  */
 export function PantallaCarga() {
   const reducido = useReducedMotion();
@@ -36,6 +41,22 @@ export function PantallaCarga() {
   const figuras = useRef(FIGURAS.map(() => new Animated.Value(reducido ? 1 : 0))).current;
   const capa = useRef(new Animated.Value(1)).current;
   const [visible, setVisible] = useState(true);
+  const navegacion = useRootNavigationState();
+  const listo = !!navegacion?.key;
+  const yaVolvio = useRef(false);
+
+  // Volver al inicio una sola vez, apenas la navegación esté lista.
+  useEffect(() => {
+    if (!listo || yaVolvio.current) return;
+    // Se espera un instante: si la app abrió en el Modo Tutor, primero su candado redirige al PIN,
+    // y recién después se vuelve al inicio.
+    const t = setTimeout(() => {
+      yaVolvio.current = true;
+      if (router.canDismiss()) router.dismissAll();
+      router.replace('/');
+    }, 150);
+    return () => clearTimeout(t);
+  }, [listo]);
 
   useEffect(() => {
     const salir = Animated.timing(capa, { toValue: 0, duration: 320, easing: Easing.out(Easing.quad), useNativeDriver: true });
