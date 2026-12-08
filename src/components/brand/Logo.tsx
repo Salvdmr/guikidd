@@ -1,7 +1,7 @@
 import { useCallback, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 
 /**
@@ -141,3 +141,23 @@ const styles = StyleSheet.create({
   nombre: { position: 'absolute', top: 0, overflow: 'hidden' },
   punto: { position: 'absolute', backgroundColor: '#1D9E75' },
 });
+
+/**
+ * El mismo logo, quieto y dibujado en un solo SVG (barras, nombre y punto).
+ * Sirve fuera de la navegación (por ejemplo, en la pantalla de carga), donde el logo animado
+ * no puede usarse porque depende de saber si la pantalla está visible.
+ */
+export function LogoFijo({ tamano = 48 }: Props) {
+  const ancho = (ANCHO / ALTO) * tamano;
+  return (
+    <Svg width={ancho} height={tamano} viewBox={`0 0 ${ANCHO} ${ALTO}`} accessible accessibilityRole="image" accessibilityLabel="Guikidd">
+      {BARRAS.map((b) => (
+        <Rect key={b.color} x={b.x} y={b.y} width={ANCHO_BARRA} height={b.alto} rx={ANCHO_BARRA / 2} fill={b.color} />
+      ))}
+      {LETRAS.map((d, i) => (
+        <Path key={i} d={d} fill={COLOR_NOMBRE} />
+      ))}
+      <Circle cx={PUNTO.cx} cy={PUNTO.cy} r={PUNTO.r} fill="#1D9E75" />
+    </Svg>
+  );
+}

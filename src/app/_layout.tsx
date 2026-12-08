@@ -17,6 +17,7 @@ import { SesionTutorProvider } from '@/lib/sesionTutor';
 import { AvisoProvider } from '@/components/ui/Aviso';
 import { SelectorNinoProvider } from '@/components/nino/SelectorNino';
 import { NotificacionModoProvider } from '@/components/ui/IndicadorModo';
+import { PantallaCarga } from '@/components/brand/PantallaCarga';
 import { colors } from '@/theme/tokens';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 
@@ -67,6 +68,8 @@ export default function RootLayout() {
                 <Stack.Screen name="mision-nino" options={{ animation: reducido ? 'fade' : 'fade_from_bottom' }} />
                 <Stack.Screen name="celebracion" options={{ animation: reducido ? 'fade' : 'fade_from_bottom' }} />
               </Stack>
+              {/* Logo animado al abrir la app (encima de todo, se quita solo). */}
+              <PantallaCarga />
             </SelectorNinoProvider>
           </NotificacionModoProvider>
         </AvisoProvider>
