@@ -1,6 +1,6 @@
 import { createContext, ReactNode, useContext, useEffect, useMemo, useReducer } from 'react';
 import { AppState } from 'react-native';
-import { Categoria, Evento, Evidencia, FotoNino, Frecuencia, MensajeAyuda, PropuestaMision, historialDeEjemplo, Mision, misionesDeEjemplo, Nino, NINOS, TipoEvento } from '@/lib/datos';
+import { AppOcio, Categoria, Evento, Evidencia, FotoNino, Frecuencia, MensajeAyuda, PropuestaMision, historialDeEjemplo, Mision, misionesDeEjemplo, Nino, NINOS, TipoEvento } from '@/lib/datos';
 import { guardar, leerGuardado } from '@/lib/almacen';
 import { limpiarEvidencias } from '@/lib/evidencia';
 import { diasDeFrecuencia, esDeHoy, renovarMisiones } from '@/lib/recurrencia';
@@ -92,6 +92,7 @@ type Accion =
   /** El niño abrió su premio (la celebración ya se mostró). */
   | { tipo: 'verPremio'; misionId: number }
   | { tipo: 'cambiarGustos'; ninoId: string; gustos: string[] }
+  | { tipo: 'cambiarAppsCandado'; ninoId: string; apps: AppOcio[] }
   | { tipo: 'cambiarImagenNino'; ninoId: string; avatar: string; foto?: FotoNino }
   | { tipo: 'cambiarFotoTutor'; foto?: FotoNino }
   | { tipo: 'cambiarNombreTutor'; nombre: string }
@@ -200,12 +201,21 @@ function esEstadoValido(datos: unknown): datos is Estado {
   );
 }
 
+/** Los niños de ejemplo guardados antes de existir las apps con candado reciben las suyas. */
+function conAppsDeEjemplo(ninos: Estado['ninos']): Estado['ninos'] {
+  const salida = { ...ninos };
+  for (const n of Object.values(ninos)) {
+    if (!n.appsCandado && NINOS[n.id]?.appsCandado) salida[n.id] = { ...n, appsCandado: NINOS[n.id].appsCandado };
+  }
+  return salida;
+}
+
 /** Estado al abrir la app: lo guardado en el teléfono o, si no hay, los datos de ejemplo. */
 function estadoInicial(): Estado {
   const estado = leerGuardado(esEstadoValido) ?? estadoDeEjemplo();
   // Al abrir, las misiones se ponen al día (renovar las diarias, marcar pendientes).
   // "tiempos" llegó después: lo guardado antes no lo trae y parte vacío.
-  return { ...estado, tiempos: estado.tiempos ?? {}, actividadesWeb: estado.actividadesWeb ?? [], ayudas: estado.ayudas ?? [], propuestas: estado.propuestas ?? [], codigosCanjeados: estado.codigosCanjeados ?? [], misiones: renovarMisiones(estado.misiones, new Date()) };
+  return { ...estado, tiempos: estado.tiempos ?? {}, actividadesWeb: estado.actividadesWeb ?? [], ayudas: estado.ayudas ?? [], propuestas: estado.propuestas ?? [], codigosCanjeados: estado.codigosCanjeados ?? [], misiones: renovarMisiones(estado.misiones, new Date()), ninos: conAppsDeEjemplo(estado.ninos) };
 }
 
 /** Tres pasos generales para una misión nueva: el tutor los puede cambiar en "Nueva misión". */
@@ -539,6 +549,12 @@ function reducir(estado: Estado, accion: Accion): Estado {
         })),
         eventos: [...estado.eventos, eventoDe('reprogramada', mision)],
       };
+    }
+
+    case 'cambiarAppsCandado': {
+      const nino = estado.ninos[accion.ninoId];
+      if (!nino) return estado;
+      return { ...estado, ninos: { ...estado.ninos, [nino.id]: { ...nino, appsCandado: accion.apps } } };
     }
 
     case 'cambiarGustos': {

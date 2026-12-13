@@ -149,6 +149,12 @@ export type Nino = {
   gustos?: string[];
   /** Foto de la galería (aprobada con el PIN del tutor). Si no hay, se muestra su personaje. */
   foto?: FotoNino;
+  /**
+   * Apps que más usa y que el tutor dejó "con candado": se abren con minutos ganados.
+   * El bloqueo real lo hace el tutor en Tiempo en pantalla (iPhone) o Family Link (Android);
+   * Guikidd lo guía (ver apps-candado.tsx). Si falta, se usan las apps de ejemplo (APPS_OCIO).
+   */
+  appsCandado?: AppOcio[];
 };
 
 export type AppOcio = { id: string; nombre: string; icono: string; categoria: string; costo: number };
@@ -196,10 +202,34 @@ export const GUSTOS = [
 
 export const AVATARES = ['👦🏻', '👧🏻', '🧒🏼', '👦🏽', '👧🏽', '🧑🏾', '👦🏿', '👧🏿'] as const;
 
+/**
+ * Bloque de minutos que cuesta abrir una app con candado: 15, porque es lo mínimo que se puede
+ * aprobar en "Pedir más tiempo" de Tiempo en pantalla. Así lo que el niño canjea calza con lo que el tutor da.
+ */
+export const BLOQUE_CANDADO = 15;
+
+/** Apps que suelen usar más los niños: el tutor elige de aquí cuáles quedan con candado (o escribe otra). */
+export const APPS_CONOCIDAS: AppOcio[] = [
+  { id: 'youtube', nombre: 'YouTube', icono: '▶️', categoria: 'Videos', costo: BLOQUE_CANDADO },
+  { id: 'youtube-kids', nombre: 'YouTube Kids', icono: '📺', categoria: 'Videos', costo: BLOQUE_CANDADO },
+  { id: 'tiktok', nombre: 'TikTok', icono: '🎵', categoria: 'Videos cortos', costo: BLOQUE_CANDADO },
+  { id: 'roblox', nombre: 'Roblox', icono: '🧱', categoria: 'Juego', costo: BLOQUE_CANDADO },
+  { id: 'minecraft', nombre: 'Minecraft', icono: '⛏️', categoria: 'Juego', costo: BLOQUE_CANDADO },
+  { id: 'free-fire', nombre: 'Free Fire', icono: '🔥', categoria: 'Juego', costo: BLOQUE_CANDADO },
+  { id: 'brawl-stars', nombre: 'Brawl Stars', icono: '⭐', categoria: 'Juego', costo: BLOQUE_CANDADO },
+  { id: 'netflix', nombre: 'Netflix', icono: '🎬', categoria: 'Series', costo: BLOQUE_CANDADO },
+  { id: 'whatsapp', nombre: 'WhatsApp', icono: '💬', categoria: 'Mensajes', costo: BLOQUE_CANDADO },
+  { id: 'instagram', nombre: 'Instagram', icono: '📷', categoria: 'Red social', costo: BLOQUE_CANDADO },
+];
+
+function appsDeEjemplo(...ids: string[]): AppOcio[] {
+  return APPS_CONOCIDAS.filter((a) => ids.includes(a.id));
+}
+
 export const NINOS: Record<string, Nino> = {
-  mateo: { id: 'mateo', nombre: 'Mateo', edad: 8, avatar: '👦🏻', xp: 320, minutos: 45, gustos: ['Ciencia', 'Deportes'] },
-  rafael: { id: 'rafael', nombre: 'Rafael', edad: 10, avatar: '🧑🏽', xp: 540, minutos: 30, gustos: ['Construir', 'Música'] },
-  sofia: { id: 'sofia', nombre: 'Sofía', edad: 7, avatar: '👧🏻', xp: 210, minutos: 50, gustos: ['Animales', 'Manualidades'] },
+  mateo: { id: 'mateo', nombre: 'Mateo', edad: 8, avatar: '👦🏻', xp: 320, minutos: 45, gustos: ['Ciencia', 'Deportes'], appsCandado: appsDeEjemplo('youtube', 'roblox') },
+  rafael: { id: 'rafael', nombre: 'Rafael', edad: 10, avatar: '🧑🏽', xp: 540, minutos: 30, gustos: ['Construir', 'Música'], appsCandado: appsDeEjemplo('minecraft', 'youtube') },
+  sofia: { id: 'sofia', nombre: 'Sofía', edad: 7, avatar: '👧🏻', xp: 210, minutos: 50, gustos: ['Animales', 'Manualidades'], appsCandado: appsDeEjemplo('youtube-kids') },
 };
 
 /** Misión de ejemplo: en vez de la fecha guarda cuántos minutos atrás cambió (se calcula al cargar). */

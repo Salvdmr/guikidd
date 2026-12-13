@@ -46,6 +46,10 @@ export default function Premios() {
     .sort((a, b) => b.fecha.localeCompare(a.fecha))
     .slice(0, 30);
 
+  // Las apps con candado que eligió el tutor (o las de ejemplo si todavía no elige).
+  const conCandado = !!nino.appsCandado?.length;
+  const apps = conCandado ? nino.appsCandado! : APPS_OCIO;
+
   const canjear = (app: AppOcio) => {
     if (nino.minutos < app.costo) {
       aviso('💡', `Te faltan unos minutos. ¡Completa una misión rápida para recargar!`);
@@ -53,7 +57,12 @@ export default function Premios() {
     }
     enviar({ tipo: 'canjearMinutos', ninoId: nino.id, minutos: app.costo, app: { nombre: app.nombre, icono: app.icono } });
     setCanjeVisible(false);
-    aviso('🎮', `¡Disfruta ${app.nombre} por ${app.costo} min! Te quedan ${nino.minutos - app.costo} min.`);
+    aviso(
+      '🔓',
+      conCandado
+        ? `¡Listo! Pídele a ${tutor.nombre} que te abra ${app.nombre} por ${app.costo} min en tu teléfono.`
+        : `¡Disfruta ${app.nombre} por ${app.costo} min! Te quedan ${nino.minutos - app.costo} min.`,
+    );
   };
 
   return (
@@ -180,24 +189,33 @@ export default function Premios() {
           ¿En qué usas tu tiempo?
         </Text>
         <Text style={[textNino.cuerpo, { color: palette.gris, marginBottom: space.lg }]}>
-          Los minutos se descuentan de tu banco.
+          {conCandado
+            ? `Tus apps tienen candado. Ábrelas con tus minutos y ${tutor.nombre} te da el tiempo en el teléfono.`
+            : 'Los minutos se descuentan de tu banco.'}
         </Text>
         <View style={{ gap: space.sm + 2, marginBottom: space.lg }}>
-          {APPS_OCIO.map((app) => (
+          {apps.map((app) => (
             <View key={app.id} style={styles.app}>
               <View style={styles.appIcono} accessible={false}>
                 <Text style={{ fontSize: 24 }}>{app.icono}</Text>
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[textNino.cuerpoBold, { color: palette.tinta }]}>{app.nombre}</Text>
-                <Text style={[textNino.cuerpo, { color: palette.gris }]}>{app.categoria}</Text>
+                {conCandado ? (
+                  <View style={styles.candado}>
+                    <Icono nombre="candado" color={palette.lilaOscuro} tamano={12} />
+                    <Text style={[textNino.mini, { color: palette.lilaOscuro }]}>Con candado</Text>
+                  </View>
+                ) : (
+                  <Text style={[textNino.cuerpo, { color: palette.gris }]}>{app.categoria}</Text>
+                )}
               </View>
               {nino.minutos >= app.costo ? (
                 <Pressable
                   onPress={() => canjear(app)}
                   style={({ pressed }) => [styles.usar, pressed && { opacity: 0.85 }]}
                   accessibilityRole="button"
-                  accessibilityLabel={`Usar ${app.costo} minutos en ${app.nombre}`}
+                  accessibilityLabel={conCandado ? `Abrir ${app.nombre} con ${app.costo} minutos` : `Usar ${app.costo} minutos en ${app.nombre}`}
                 >
                   <Text style={[textNino.etiqueta, { color: palette.blanco }]}>{app.costo} min</Text>
                 </Pressable>
@@ -369,6 +387,7 @@ function Fila(p: {
 }
 
 const styles = StyleSheet.create({
+  candado: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   contenido: { gap: space.lg, paddingTop: space.md, paddingBottom: space.xl, maxWidth: 560 },
   centro: { textAlign: 'center' },
   banco: {

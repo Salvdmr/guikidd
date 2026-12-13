@@ -208,6 +208,14 @@ export default function Ajustes() {
       </Seccion>
 
       <Seccion
+        icono="candado"
+        titulo="Apps con candado"
+        bajada="Las apps que más usan tus hijos se abren con los minutos que ganan."
+      >
+        <Boton texto="Elegir apps y ver cómo bloquearlas" onPress={() => router.push('/apps-candado')} modo="tutor" variante="secundario" icono="candado" />
+      </Seccion>
+
+      <Seccion
         icono="parlante"
         titulo="Sonidos"
         bajada="Un ding corto cuando tus hijos completan un paso. No suena si el teléfono está en silencio."

@@ -14,6 +14,7 @@ import { PropuestasTutor } from '@/components/tutor/PropuestasTutor';
 import { BotonNuevaMision } from '@/components/tutor/BotonNuevaMision';
 import { NumeroAnimado } from '@/components/ui/NumeroAnimado';
 import { useFamilia } from '@/lib/familia';
+import { restanteMs } from '@/lib/tiempoLibre';
 import { ganadoHoy } from '@/lib/estadisticas';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 
@@ -22,7 +23,7 @@ import { palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens
 /** Pantalla 7 — Inicio del tutor: resumen del día y aprobación con un toque. */
 export default function InicioTutor() {
   const router = useRouter();
-  const { ninos, misiones, misionesDe, misionesDeHoy, eventos } = useFamilia();
+  const { ninos, misiones, misionesDe, misionesDeHoy, eventos, tiempos } = useFamilia();
   const reducido = useReducedMotion();
   // Solo un niño desplegado a la vez, para no sobrecargar la pantalla. Empiezan todos cerrados.
   const [abierto, setAbierto] = useState<string | null>(null);
@@ -82,6 +83,41 @@ export default function InicioTutor() {
         ancho
         accessibilityHint="Para dar el premio de una actividad que terminaron en la web de Guikidd"
       />
+
+      {/* Apps con candado: elegir cuáles y la guía para bloquearlas en su teléfono */}
+      <Boton
+        texto="Apps con candado"
+        onPress={() => router.push('/apps-candado')}
+        modo="tutor"
+        variante="secundario"
+        icono="candado"
+        ancho
+        accessibilityHint="Elige las apps que más usan tus hijos y cómo ponerles candado en su teléfono"
+      />
+
+      {/* Si un niño canjeó minutos en una app con candado, el tutor se la abre en su teléfono */}
+      {listaNinos.map((n) => {
+        const t = tiempos[n.id];
+        if (!t || restanteMs(t) <= 0 || !n.appsCandado?.some((a) => a.nombre === t.app.nombre)) return null;
+        return (
+          <Pressable
+            key={n.id}
+            onPress={() => router.push({ pathname: '/apps-candado', params: { nino: n.id } })}
+            style={({ pressed }) => [styles.canje, pressed && { opacity: 0.85 }]}
+            accessibilityRole="button"
+            accessibilityLabel={`${n.nombre} canjeó ${t.minutos} minutos de ${t.app.nombre}. Dale el tiempo en su teléfono. Toca para ver cómo`}
+          >
+            <Text style={{ fontSize: 22 }} accessible={false}>{t.app.icono}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={[textTutor.etiqueta, { color: palette.ambarTexto }]}>
+                {n.nombre} canjeó {t.minutos} min de {t.app.nombre}
+              </Text>
+              <Text style={[textTutor.mini, { color: palette.ambarTexto }]}>Dale el tiempo en su teléfono · Ver cómo</Text>
+            </View>
+            <Icono nombre="adelante" color={palette.ambarTexto} tamano={13} />
+          </Pressable>
+        );
+      })}
 
       {/* Mensaje positivo */}
       <View style={styles.mensaje}>
@@ -193,6 +229,15 @@ export default function InicioTutor() {
 }
 
 const styles = StyleSheet.create({
+  canje: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: touch.min,
+    padding: space.md,
+    borderRadius: radius.md,
+    backgroundColor: palette.ambarClaro,
+  },
   contenido: { gap: space.lg, paddingTop: space.md, paddingBottom: space.xl, maxWidth: 560 },
   filaEntre: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   mensaje: {
