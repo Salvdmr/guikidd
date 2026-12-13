@@ -10,7 +10,13 @@ export type EstadoMision = 'disponible' | 'en_curso' | 'enviada' | 'aprobada';
 
 export type Categoria = 'Cognitiva' | 'Física' | 'Hogar' | 'Creativa' | 'Social';
 
-export type Paso = { id: string; texto: string; hecho: boolean };
+export type Paso = {
+  id: string;
+  texto: string;
+  hecho: boolean;
+  /** Si el paso tiene cantidad ("escribir 5 pistas"): cuántas lleva el niño (ver guias.ts). */
+  contados?: number;
+};
 
 /**
  * Evidencia que el niño entrega al terminar una misión, para que el tutor la revise antes de aprobar:
@@ -48,6 +54,10 @@ export type Mision = {
   frecuencia: Frecuencia;
   /** El tutor la aprobó y el niño todavía no abre su premio (lo verá en Misiones y en Mis premios). */
   premioPorVer?: boolean;
+  /** "Antes de empezar" que escribió el tutor (si falta, se usa la de guias.ts). */
+  preparar?: string[];
+  /** Cosas de "Antes de empezar" que el niño ya tiene listas (posiciones en la lista). */
+  preparados?: number[];
   /** Lo que el niño entregó al enviarla (foto o "en persona"). Se quita al deshacer, al devolverla o al renovarse. */
   evidencia?: Evidencia;
   /** El tutor la devolvió con "Le falta": el niño ve un aviso amable con lo que falta. */

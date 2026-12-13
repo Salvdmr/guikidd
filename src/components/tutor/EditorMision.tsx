@@ -10,6 +10,8 @@ import { useReducedMotion } from '@/lib/useReducedMotion';
 import { Frecuencia, Mision } from '@/lib/datos';
 import { colors, palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens';
 import { Boton } from '@/components/ui/Boton';
+import { CampoPreparar } from '@/components/tutor/CampoPreparar';
+import { prepararDe } from '@/lib/guias';
 
 const FRECUENCIAS: Frecuencia[] = ['Una vez', 'Diaria', 'Fin de semana'];
 /** XP según la recompensa (misma regla que al asignar). */
@@ -30,7 +32,7 @@ function borradorDe(m: Mision, conPasos: boolean): Borrador {
     frecuencia: m.frecuencia,
     dias: m.frecuencia === 'Diaria' && m.dias.length > 0 ? m.dias : ['L', 'M', 'Mi', 'J', 'V'],
     // Solo si se editan los pasos (pantalla de detalle); si no, la misión los conserva tal cual.
-    ...(conPasos ? { pasos: m.pasos.map((p) => p.texto) } : {}),
+    ...(conPasos ? { pasos: m.pasos.map((p) => p.texto), preparar: prepararDe(m) } : {}),
   };
 }
 
@@ -244,6 +246,9 @@ export function EditorMision({
             )}
           </View>
         )}
+
+        {/* Antes de empezar (solo en la pantalla de detalle, junto a los pasos) */}
+        {conPasos && <CampoPreparar valor={b.preparar ?? []} onCambiar={(preparar) => cambiar({ preparar })} />}
 
         {error && (
           <Text style={[textTutor.etiqueta, { color: colors.error }]} accessibilityRole="alert">

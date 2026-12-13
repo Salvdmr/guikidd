@@ -28,6 +28,8 @@ import { actividadDesdeWeb, tomarPendiente, webDisponible } from '@/lib/enlaceWe
 import { Categoria, Frecuencia, PLANTILLAS } from '@/lib/datos';
 import { colorCategoria, colors, fonts, palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens';
 import { Boton } from '@/components/ui/Boton';
+import { CampoPreparar } from '@/components/tutor/CampoPreparar';
+import { prepararDeTitulo } from '@/lib/guias';
 
 const FRECUENCIAS: Frecuencia[] = ['Una vez', 'Diaria', 'Fin de semana'];
 /** Ícono de la misión según su categoría (si no viene de una plantilla). */
@@ -139,6 +141,8 @@ export default function NuevaMision() {
   };
   // Actividad recomendada (o de la web) que se cargó en el formulario.
   const [elegida, setElegida] = useState<string | null>(null);
+  // Al cargar otra actividad, el campo "Antes de empezar" se vuelve a armar con su lista.
+  const [versionPreparar, setVersionPreparar] = useState(0);
 
   // Carga una actividad completa; los pasos terminan siempre con "Avísale a tu tutor".
   const aplicarActividad = (a: Actividad) => {
@@ -153,7 +157,9 @@ export default function NuevaMision() {
       recompensa: a.minutos,
       xp: xpPorRecompensa(a.minutos),
       pasos: propios.length ? [...propios, PASO_AVISAR] : pasosSugeridos(a.titulo, a.duracion),
+      preparar: prepararDeTitulo(a.titulo),
     }));
+    setVersionPreparar((v) => v + 1);
     setPasosPropios(true);
     setElegida(a.id);
     setErrores({});
@@ -522,6 +528,7 @@ export default function NuevaMision() {
             <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Agregar paso</Text>
           </Pressable>
         )}
+        <CampoPreparar key={versionPreparar} valor={b.preparar ?? []} onCambiar={(preparar) => setB((prev) => ({ ...prev, preparar }))} />
       </SeccionTutor>
       </View>
 

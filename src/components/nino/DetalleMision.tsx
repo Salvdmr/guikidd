@@ -15,7 +15,8 @@ import { avanceMision, useFamilia } from '@/lib/familia';
 import { detenerVoz, leerEnVoz } from '@/lib/audioguia';
 import { anunciar } from '@/lib/anunciar';
 import { sonarFin, sonarPaso } from '@/lib/sonidos';
-import { EstadoMision, Evidencia, Mision } from '@/lib/datos';
+import { EstadoMision, Evidencia, Mision, Paso } from '@/lib/datos';
+import { cuentaDe, guiaDe, prepararDe, textoParaEscuchar } from '@/lib/guias';
 import { elegirFotoEvidencia, sacarFotoEvidencia, uriEvidencia } from '@/lib/evidencia';
 import { colorCategoria, palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 import { Boton } from '@/components/ui/Boton';
@@ -47,6 +48,9 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
   const [confirmarEnvio, setConfirmarEnvio] = useState(false);
   // Antes de enviar, el niño muestra lo que hizo: una foto o "se lo muestro en persona".
   const [pedirEvidencia, setPedirEvidencia] = useState(false);
+  // Paso cuya guía "¿Cómo lo hago?" está abierta.
+  const [pasoGuia, setPasoGuia] = useState<string | null>(null);
+  const preparar = prepararDe(m);
   const [anchoMapa, setAnchoMapa] = useState(0);
   // Avance acumulado al llegar a cada paso (pasos hechos hasta ese, sobre el total).
   const porcentajeHasta = (i: number) => Math.round((100 * m.pasos.slice(0, i + 1).filter((p) => p.hecho).length) / Math.max(1, m.pasos.length));
@@ -161,6 +165,15 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
 
       </View>
 
+      {/* Antes de empezar: lo que necesita tener a mano (lo va marcando) */}
+      {!bloqueada && preparar.length > 0 && (
+        <AntesDeEmpezar
+          cosas={preparar}
+          listos={m.preparados ?? []}
+          onMarcar={(i) => enviar({ tipo: 'marcarPreparado', misionId: m.id, indice: i })}
+        />
+      )}
+
       {/* Salida del camino: empezar la misión (o la señal de que ya empezó) */}
       {sinEmpezar && (
         <Boton
@@ -189,6 +202,9 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
             )}
             {/* La parada y, en el espacio libre del zigzag, el avance logrado con este paso */}
             <View style={[styles.filaParada, !izquierda && styles.filaParadaDer]}>
+            <View style={[styles.paso, styles.parada, p.hecho ? styles.pasoHecho : actual ? styles.pasoActual : styles.pasoPendiente]}>
+            {/* "Estás aquí": la bandera salta sobre el paso que toca ahora */}
+            {actual && <BanderaPaso lado={izquierda ? 'izq' : 'der'} />}
             <Pressable
               onPress={() => {
                 enviar({ tipo: 'alternarPaso', misionId: m.id, pasoId: p.id });
@@ -203,10 +219,8 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
               accessibilityRole="checkbox"
               accessibilityState={{ checked: p.hecho, disabled: bloqueada }}
               accessibilityLabel={`Paso ${i + 1}: ${p.texto}${p.hecho ? `. Llevas ${porcentajeHasta(i)}%` : ''}`}
-              style={[styles.paso, styles.parada, p.hecho ? styles.pasoHecho : actual ? styles.pasoActual : styles.pasoPendiente]}
+              style={styles.pasoFila}
             >
-              {/* "Estás aquí": la bandera salta sobre el paso que toca ahora */}
-              {actual && <BanderaPaso lado={izquierda ? 'izq' : 'der'} />}
               <View style={[styles.circulo, p.hecho ? styles.circuloHecho : actual ? styles.circuloActual : styles.circuloPendiente]}>
                 {p.hecho ? (
                   <Icono nombre="check" color={palette.blanco} tamano={14} />
@@ -226,6 +240,11 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
                 </Text>
               </View>
             </Pressable>
+            {/* Ayuda del paso: cuánto lleva (si tiene cantidad) y "¿Cómo lo hago?" */}
+            {!p.hecho && !bloqueada && (guiaDe(p) || cuentaDe(p)) && (
+              <AyudaPaso paso={p} onAbrir={() => setPasoGuia(p.id)} />
+            )}
+            </View>
             <PorcentajePaso valor={porcentajeHasta(i)} visible={p.hecho} />
             </View>
             </View>
@@ -321,6 +340,13 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
         </View>
       </Ventana>
 
+      <GuiaPaso
+        mision={m}
+        paso={m.pasos.find((p) => p.id === pasoGuia) ?? null}
+        numero={m.pasos.findIndex((p) => p.id === pasoGuia) + 1}
+        onCerrar={() => setPasoGuia(null)}
+      />
+
       <VentanaEvidencia
         visible={pedirEvidencia}
         mision={m}
@@ -339,6 +365,174 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
         onDeshacer={deshacer}
       />
     </Screen>
+  );
+}
+
+/**
+ * "Antes de empezar": lo que el niño necesita tener a mano. Cada cosa es una casilla de 48 pt.
+ * Al tenerlo todo, aparece "¡Todo listo!". Nunca bloquea: puede empezar igual.
+ */
+function AntesDeEmpezar({ cosas, listos, onMarcar }: { cosas: string[]; listos: number[]; onMarcar: (i: number) => void }) {
+  const todo = cosas.every((_, i) => listos.includes(i));
+  return (
+    <View style={styles.preparar}>
+      <View style={styles.prepararCabecera}>
+        <View style={styles.prepararIcono} accessible={false}>
+          <Icono nombre="mochila" color={palette.ambarOscuro} tamano={18} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[textNino.h3, { color: palette.ambarProfundo }]} accessibilityRole="header">
+            Antes de empezar
+          </Text>
+          <Text style={[textNino.mini, { color: palette.ambarProfundo }]}>
+            {todo ? '¡Todo listo!' : `Junta esto · ${listos.length} de ${cosas.length}`}
+          </Text>
+        </View>
+        {todo && <Icono nombre="checkCirculo" color={palette.esmeraldaOscuro} tamano={22} />}
+      </View>
+      {cosas.map((cosa, i) => {
+        const listo = listos.includes(i);
+        return (
+          <Pressable
+            key={`${i}-${cosa}`}
+            onPress={() => onMarcar(i)}
+            style={({ pressed }) => [styles.prepararItem, pressed && { opacity: 0.7 }]}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: listo }}
+            accessibilityLabel={cosa}
+          >
+            <View style={[styles.casilla, listo && styles.casillaLista]}>
+              {listo && <Icono nombre="check" color={palette.blanco} tamano={13} />}
+            </View>
+            <Text style={[textNino.cuerpo, { color: palette.tinta, flex: 1 }, listo && { color: palette.tintaSuave }]}>{cosa}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Puntos de avance de un paso con cantidad (hasta 10; con más, "7 de 20"). */
+function PuntosCuenta({ lleva, total }: { lleva: number; total: number }) {
+  if (total > 10) {
+    return <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>{lleva} de {total}</Text>;
+  }
+  return (
+    <View style={styles.puntos}>
+      {Array.from({ length: total }, (_, i) => (
+        <View key={i} style={[styles.punto, i < lleva && styles.puntoLleno]} />
+      ))}
+    </View>
+  );
+}
+
+/** Debajo de un paso: cuánto lleva y el botón "¿Cómo lo hago?". */
+function AyudaPaso({ paso, onAbrir }: { paso: Paso; onAbrir: () => void }) {
+  const cuenta = cuentaDe(paso);
+  const lleva = paso.contados ?? 0;
+  return (
+    <View style={styles.ayudaPaso}>
+      {cuenta && (
+        <View accessible accessibilityLabel={`Llevas ${lleva} de ${cuenta.total} ${cuenta.que}`}>
+          <PuntosCuenta lleva={lleva} total={cuenta.total} />
+        </View>
+      )}
+      <Pressable
+        onPress={onAbrir}
+        style={({ pressed }) => [styles.comoLoHago, pressed && { opacity: 0.7 }]}
+        accessibilityRole="button"
+        accessibilityLabel={`¿Cómo lo hago? ${paso.texto}`}
+        hitSlop={4}
+      >
+        <Icono nombre="idea" color={palette.lilaOscuro} tamano={14} />
+        <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>{cuenta ? 'Contar y ver cómo' : '¿Cómo lo hago?'}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/**
+ * "¿Cómo lo hago?": la idea y un ejemplo del paso (se pueden escuchar) y, si el paso tiene cantidad,
+ * el contador para sumar de a una. Al completar la cantidad, el paso queda hecho.
+ */
+function GuiaPaso({ mision: m, paso, numero, onCerrar }: { mision: Mision; paso: Paso | null; numero: number; onCerrar: () => void }) {
+  const { tutor, enviar } = useFamilia();
+  const guia = paso ? guiaDe(paso) : null;
+  const cuenta = paso ? cuentaDe(paso) : null;
+  const lleva = paso ? (paso.hecho && cuenta ? cuenta.total : (paso.contados ?? 0)) : 0;
+  const completo = !!cuenta && lleva >= cuenta.total;
+
+  const cerrar = () => {
+    detenerVoz();
+    onCerrar();
+  };
+
+  const contar = (cambio: 1 | -1) => {
+    if (!paso || !cuenta) return;
+    enviar({ tipo: 'contarPaso', misionId: m.id, pasoId: paso.id, total: cuenta.total, cambio });
+    const nuevo = Math.max(0, Math.min(cuenta.total, lleva + cambio));
+    if (cambio === 1 && tutor.sonidos !== false) {
+      if (nuevo >= cuenta.total) {
+        const quedan = m.pasos.filter((x) => !x.hecho && x.id !== paso.id).length;
+        if (quedan === 0) sonarFin();
+        else sonarPaso();
+      }
+    }
+    anunciar(nuevo >= cuenta.total ? `¡Listo! Completaste las ${cuenta.total} ${cuenta.que}. Paso hecho.` : `Llevas ${nuevo} de ${cuenta.total}`);
+  };
+
+  return (
+    <Ventana visible={!!paso} onCerrar={cerrar}>
+      {paso && (
+        <View style={styles.guia}>
+          <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>Paso {numero}</Text>
+          <Text style={[textNino.h2, { color: palette.tinta }]} accessibilityRole="header">
+            {paso.texto}
+          </Text>
+          <Boton
+            texto="Escuchar"
+            onPress={() => leerEnVoz(textoParaEscuchar(paso, guia))}
+            variante="secundario"
+            icono="parlante"
+            ancho
+            accessibilityLabel="Escuchar cómo hacer este paso"
+          />
+          {guia && (
+            <View style={styles.idea}>
+              <View style={styles.ideaCabecera}>
+                <Icono nombre="idea" color={palette.ambarOscuro} tamano={16} />
+                <Text style={[textNino.cuerpoBold, { color: palette.ambarProfundo }]}>Idea</Text>
+              </View>
+              <Text style={[textNino.cuerpo, { color: palette.ambarProfundo }]}>{guia.idea}</Text>
+              {guia.ejemplo && (
+                <>
+                  <Text style={[textNino.cuerpoBold, { color: palette.ambarProfundo, marginTop: space.xs }]}>Por ejemplo</Text>
+                  <Text style={[textNino.cuerpo, { color: palette.ambarProfundo }]}>{guia.ejemplo}</Text>
+                </>
+              )}
+            </View>
+          )}
+          {cuenta && (
+            <View style={styles.contador}>
+              <Text style={[textNino.cuerpoBold, { color: palette.tinta }]} accessibilityLiveRegion="polite">
+                {completo ? `¡Completaste las ${cuenta.total} ${cuenta.que}!` : `Llevas ${lleva} de ${cuenta.total} ${cuenta.que}`}
+              </Text>
+              <PuntosCuenta lleva={lleva} total={cuenta.total} />
+              {!completo && (
+                <Boton texto="¡Hice una!" onPress={() => contar(1)} icono="mas" ancho vibracion="exito" accessibilityLabel={`Hice una. Llevas ${lleva} de ${cuenta.total}`} />
+              )}
+              {lleva > 0 && (
+                <Pressable onPress={() => contar(-1)} style={styles.enlace} accessibilityRole="button" accessibilityLabel="Me equivoqué, quitar una">
+                  <Icono nombre="deshacer" color={palette.lilaOscuro} tamano={13} />
+                  <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>Me equivoqué, quitar una</Text>
+                </Pressable>
+              )}
+            </View>
+          )}
+          <Boton texto={completo ? '¡Seguir!' : 'Entendido'} onPress={cerrar} variante={completo ? 'primario' : 'secundario'} icono={completo ? 'play' : 'check'} ancho />
+        </View>
+      )}
+    </Ventana>
   );
 }
 
@@ -734,14 +928,52 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   paso: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
     padding: space.lg,
     borderRadius: radius.md,
     borderWidth: 1,
-    minHeight: touch.min + 16,
+    gap: space.sm,
   },
+  pasoFila: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: touch.min },
+  ayudaPaso: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.sm },
+  comoLoHago: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    minHeight: touch.min,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    backgroundColor: palette.lilaClaro,
+    marginLeft: 'auto',
+  },
+  puntos: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  punto: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: palette.lilaOscuro, backgroundColor: palette.blanco },
+  puntoLleno: { backgroundColor: palette.lilaOscuro },
+  preparar: {
+    backgroundColor: palette.ambarFondo,
+    borderColor: palette.ambarSuave,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    padding: space.lg,
+    gap: space.xs,
+  },
+  prepararCabecera: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.xs },
+  prepararIcono: { width: 36, height: 36, borderRadius: 18, backgroundColor: palette.blanco, alignItems: 'center', justifyContent: 'center' },
+  prepararItem: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: touch.min },
+  casilla: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: palette.ambarOscuro,
+    backgroundColor: palette.blanco,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  casillaLista: { backgroundColor: palette.esmeraldaOscuro, borderColor: palette.esmeraldaOscuro },
+  guia: { gap: space.md },
+  idea: { backgroundColor: palette.ambarFondo, borderRadius: radius.md, padding: space.md, gap: 2 },
+  ideaCabecera: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  contador: { gap: space.sm, alignItems: 'center' },
   pasoHecho: { backgroundColor: palette.esmeraldaFondo, borderColor: palette.esmeraldaBorde },
   // El paso actual se distingue con borde grueso morado, además del número en amarillo.
   pasoActual: { backgroundColor: palette.blanco, borderColor: palette.lilaOscuro, borderWidth: 2 },

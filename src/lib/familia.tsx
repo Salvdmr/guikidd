@@ -71,11 +71,16 @@ export type Borrador = {
   subtitulo?: string;
   /** Pasos a seguir que escribió el tutor. Opcional: si faltan, se usan tres pasos generales. */
   pasos?: string[];
+  /** "Antes de empezar": lo que el niño necesita tener a mano. Opcional. */
+  preparar?: string[];
 };
 
 type Accion =
   | { tipo: 'elegirNino'; ninoId: string }
   | { tipo: 'alternarPaso'; misionId: number; pasoId: string }
+  /** Suma o resta uno en un paso con cantidad ("5 pistas"); al llegar al total, el paso queda hecho. */
+  | { tipo: 'contarPaso'; misionId: number; pasoId: string; total: number; cambio: 1 | -1 }
+  | { tipo: 'marcarPreparado'; misionId: number; indice: number }
   | { tipo: 'empezarMision'; misionId: number }
   | { tipo: 'enviarMision'; misionId: number; evidencia?: Evidencia }
   | { tipo: 'deshacerEnvio'; misionId: number }
@@ -227,6 +232,7 @@ function camposDeBorrador(b: Borrador) {
     xp: b.xp,
     minutos: b.recompensa,
     duracion: b.duracion,
+    ...(b.preparar ? { preparar: b.preparar.map((t) => t.trim()).filter(Boolean) } : {}),
     frecuencia: b.frecuencia,
     dias: diasDeFrecuencia(b.frecuencia, b.dias),
   };
@@ -297,7 +303,8 @@ function reducir(estado: Estado, accion: Accion): Estado {
         misiones: cambiarMision(estado.misiones, mision.id, (m) => ({
           ...m,
           estado: 'disponible',
-          pasos: m.pasos.map((p) => ({ ...p, hecho: false })),
+          pasos: m.pasos.map((p) => ({ ...p, hecho: false, contados: undefined })),
+          preparados: undefined,
           dia: claveDia(new Date()),
           pendienteDesde: undefined,
           actualizadaEn: ahoraIso(),
@@ -328,7 +335,8 @@ function reducir(estado: Estado, accion: Accion): Estado {
             ninoId: b.asignadaA,
             // Si pasa a otro niño, empieza de cero para él.
             ...(cambiaDeNino
-              ? { estado: 'disponible' as const, pasos: m.pasos.map((p) => ({ ...p, hecho: false })), pendienteDesde: undefined }
+              ? { estado: 'disponible' as const, pasos: m.pasos.map((p) => ({ ...p, hecho: false, contados: undefined })),
+          preparados: undefined, pendienteDesde: undefined }
               : {}),
             actualizadaEn: ahoraIso(),
           };
@@ -381,7 +389,7 @@ function reducir(estado: Estado, accion: Accion): Estado {
         misiones: cambiarMision(estado.misiones, accion.misionId, (m) => {
           // Una misión enviada o aprobada ya no se puede modificar.
           if (m.estado === 'enviada' || m.estado === 'aprobada') return m;
-          const pasos = m.pasos.map((p) => (p.id === accion.pasoId ? { ...p, hecho: !p.hecho } : p));
+          const pasos = m.pasos.map((p) => (p.id === accion.pasoId ? { ...p, hecho: !p.hecho, contados: p.hecho ? undefined : p.contados } : p));
           const algunoHecho = pasos.some((p) => p.hecho);
           return {
             ...m,
@@ -389,6 +397,38 @@ function reducir(estado: Estado, accion: Accion): Estado {
             estado: algunoHecho && m.estado === 'disponible' ? 'en_curso' : m.estado,
             actualizadaEn: ahoraIso(),
           };
+        }),
+      };
+
+    case 'contarPaso':
+      return {
+        ...estado,
+        misiones: cambiarMision(estado.misiones, accion.misionId, (m) => {
+          if (m.estado === 'enviada' || m.estado === 'aprobada') return m;
+          const pasos = m.pasos.map((p) => {
+            if (p.id !== accion.pasoId) return p;
+            const llevaba = p.hecho ? accion.total : (p.contados ?? 0);
+            const contados = Math.max(0, Math.min(accion.total, llevaba + accion.cambio));
+            return { ...p, contados, hecho: contados >= accion.total };
+          });
+          return {
+            ...m,
+            pasos,
+            estado: m.estado === 'disponible' ? 'en_curso' : m.estado,
+            actualizadaEn: ahoraIso(),
+          };
+        }),
+      };
+
+    case 'marcarPreparado':
+      return {
+        ...estado,
+        misiones: cambiarMision(estado.misiones, accion.misionId, (m) => {
+          if (m.estado === 'enviada' || m.estado === 'aprobada') return m;
+          const listos = new Set(m.preparados ?? []);
+          if (listos.has(accion.indice)) listos.delete(accion.indice);
+          else listos.add(accion.indice);
+          return { ...m, preparados: [...listos] };
         }),
       };
 
@@ -647,7 +687,7 @@ function reducir(estado: Estado, accion: Accion): Estado {
         ...estado,
         misiones: cambiarMision(estado.misiones, mision.id, (m) => ({
           ...m,
-          pasos: m.pasos.map((p) => ({ ...p, hecho: hechos.has(p.id) })),
+          pasos: m.pasos.map((p) => ({ ...p, hecho: hechos.has(p.id), contados: hechos.has(p.id) ? p.contados : undefined })),
           estado: hechos.size > 0 ? 'en_curso' : 'disponible',
           leFalta: true,
           evidencia: undefined,
