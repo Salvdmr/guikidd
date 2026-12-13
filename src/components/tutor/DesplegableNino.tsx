@@ -175,6 +175,26 @@ export function DesplegableNino({ nino, misiones, abierto, onAlternar }: Props) 
             <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Asignar misión a {nino.nombre}</Text>
           </Pressable>
 
+          {/* Apps por ganar de este niño: las que abre con sus minutos (y la guía para su teléfono) */}
+          <Pressable
+            onPress={() => router.push({ pathname: '/apps-por-ganar', params: { nino: nino.id } })}
+            style={({ pressed }) => [styles.apps, pressed && { opacity: 0.7 }]}
+            accessibilityRole="button"
+            accessibilityLabel={`Apps por ganar de ${nino.nombre}: ${
+              nino.appsCandado?.length ? nino.appsCandado.map((a) => a.nombre).join(', ') : 'ninguna todavía'
+            }. Toca para elegirlas`}
+          >
+            <Icono nombre="juego" color={palette.verdeOscuro} tamano={15} />
+            <View style={{ flex: 1 }}>
+              <Text style={[textTutor.etiqueta, { color: palette.tinta }]}>Apps por ganar</Text>
+              <Text style={[textTutor.mini, { color: palette.tintaSuave }]} numberOfLines={1}>
+                {nino.appsCandado?.length ? nino.appsCandado.map((a) => a.nombre).join(' · ') : 'Elige las que más usa'}
+              </Text>
+            </View>
+            <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>{nino.appsCandado?.length ? 'Cambiar' : 'Elegir'}</Text>
+            <Icono nombre="adelante" color={palette.verdeOscuro} tamano={12} />
+          </Pressable>
+
           {/* Su perfil: editar los datos o eliminarlo (con confirmación) */}
           {editarMontado ? (
             <FormularioHijo
@@ -354,6 +374,16 @@ const styles = StyleSheet.create({
     backgroundColor: palette.verdeClaro,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  apps: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    minHeight: touch.min,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: radius.sm,
+    backgroundColor: palette.verdeClaro,
   },
   asignar: {
     flexDirection: 'row',

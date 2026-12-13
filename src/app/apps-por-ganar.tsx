@@ -42,8 +42,10 @@ export default function AppsPorGanar() {
   const propias = elegidas.filter((a) => !APPS_CONOCIDAS.some((c) => c.id === a.id));
   const lista = [...APPS_CONOCIDAS, ...propias];
   const nombres = elegidas.map((a) => a.nombre);
-  // Con un solo hijo no se pregunta "¿Para quién?": las secciones parten en 1.
-  const varios = Object.keys(ninos).length > 1;
+  // Si no se pregunta "¿Para quién?" (un solo hijo o desde un niño), las secciones parten en 1.
+  // Si se abrió desde un niño (Inicio › su desplegable), la pantalla es solo de él: no se pregunta "¿Para quién?".
+  const desdeNino = !!params.nino && !!ninos[params.nino];
+  const varios = !desdeNino && Object.keys(ninos).length > 1;
   const n0 = varios ? 1 : 0;
 
   const guardar = (apps: AppOcio[]) => enviar({ tipo: 'cambiarAppsCandado', ninoId: nino.id, apps });
@@ -102,7 +104,7 @@ export default function AppsPorGanar() {
     <Screen scroll contenidoStyle={styles.contenido}>
       <IndicadorModoTutor />
       <EncabezadoTutor
-        titulo="Apps por ganar"
+        titulo={desdeNino ? `Apps por ganar de ${nino.nombre}` : 'Apps por ganar'}
         bajada="Las apps que más usa se abren con los minutos que gana en sus misiones."
         volver={{ texto: 'Volver', onPress: volver }}
         mostrarModoNino={false}

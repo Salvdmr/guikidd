@@ -84,17 +84,6 @@ export default function InicioTutor() {
         accessibilityHint="Para dar el premio de una actividad que terminaron en la web de Guikidd"
       />
 
-      {/* Apps por ganar: elegir cuáles y la guía para bloquearlas en su teléfono */}
-      <Boton
-        texto="Apps por ganar"
-        onPress={() => router.push('/apps-por-ganar')}
-        modo="tutor"
-        variante="secundario"
-        icono="juego"
-        ancho
-        accessibilityHint="Elige las apps que más usan tus hijos y cómo ponerles un límite en su teléfono"
-      />
-
       {/* Si un niño canjeó minutos en una app por ganar, el tutor se la abre en su teléfono */}
       {listaNinos.map((n) => {
         const t = tiempos[n.id];
