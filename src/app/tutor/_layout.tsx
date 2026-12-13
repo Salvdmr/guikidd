@@ -41,7 +41,7 @@ export default function LayoutTutor() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Misiones',
+          title: 'Inicio',
           // Cada pestaña con su color.
           tabBarActiveTintColor: palette.verdeOscuro,
         }}
