@@ -70,15 +70,6 @@ export function PerfilTutor({ avisos, cajonAbierto, onCampana }: { avisos: numbe
             Hola, {tutor.nombre}
           </Text>
           <Text style={[textTutor.mini, { color: palette.gris }]}>¿Qué hábitos gestionamos hoy?</Text>
-          <Pressable
-            onPress={irAModoNino}
-            style={({ pressed }) => [styles.modoNino, pressed && { opacity: 0.6 }]}
-            accessibilityRole="button"
-            accessibilityLabel="Cambiar al modo niño"
-          >
-            <Icono nombre="cambiar" color={palette.verdeOscuro} tamano={13} />
-            <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Modo Niño</Text>
-          </Pressable>
         </View>
 
         <Pressable
@@ -105,6 +96,29 @@ export function PerfilTutor({ avisos, cajonAbierto, onCampana }: { avisos: numbe
           accessibilityHint="Tu nombre, tu PIN, la voz de la audioguía y salir del Modo Tutor"
         >
           <Icono nombre="ajustes" color={palette.verdeOscuro} tamano={19} />
+        </Pressable>
+      </View>
+
+      {/* Debajo: Modo Niño a la izquierda; Canjear código bajo la campana y Ajustes */}
+      <View style={styles.enlaces}>
+        <Pressable
+          onPress={irAModoNino}
+          style={({ pressed }) => [styles.enlace, pressed && { opacity: 0.6 }]}
+          accessibilityRole="button"
+          accessibilityLabel="Cambiar al modo niño"
+        >
+          <Icono nombre="cambiar" color={palette.verdeOscuro} tamano={14} />
+          <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Modo Niño</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => router.push('/canjear-codigo')}
+          style={({ pressed }) => [styles.enlace, pressed && { opacity: 0.6 }]}
+          accessibilityRole="button"
+          accessibilityLabel="Canjear código de la web"
+          accessibilityHint="Para dar el premio de una actividad que terminaron en la web de Guikidd"
+        >
+          <Icono nombre="ticket" color={palette.verdeOscuro} tamano={14} />
+          <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Canjear código</Text>
         </Pressable>
       </View>
 
@@ -236,7 +250,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.08,
   },
   // Con letra grande, Modo Niño baja a su propia línea en vez de apretar el saludo.
-  fila: { flexDirection: 'row', alignItems: 'center', gap: space.sm + 2, padding: space.md + 2 },
+  fila: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.md + 2, paddingVertical: space.md },
   avatar: {
     width: TAMANO + 6,
     height: TAMANO + 6,
@@ -260,8 +274,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  textos: { flexGrow: 1, flexShrink: 1, flexBasis: 112, gap: 2 },
-  modoNino: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, minHeight: touch.min - 8, alignSelf: 'flex-start' },
+  textos: { flex: 1, gap: 2, justifyContent: 'center' },
+  enlaces: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: space.sm,
+    borderTopWidth: 1,
+    borderTopColor: palette.borde,
+    paddingHorizontal: space.md + 2,
+  },
+  enlace: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, minHeight: touch.min },
   // Campana y Ajustes: botones redondos de 48 pt.
   redondo: {
     width: touch.min,
