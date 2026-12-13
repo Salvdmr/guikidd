@@ -14,6 +14,7 @@ import { useRestablecerEjemplo } from '@/lib/restablecer';
 import { useSesionTutor } from '@/lib/sesionTutor';
 import { anunciar } from '@/lib/anunciar';
 import { palette, radius, space, textTutor, touch } from '@/theme/tokens';
+import { VozAudioguia } from '@/components/tutor/VozAudioguia';
 
 /**
  * Campos del PIN: 4 números, sin autocompletar. "oneTimeCode" evita que iOS ofrezca crear o
@@ -213,6 +214,14 @@ export default function Ajustes() {
         bajada="Las apps que más usan tus hijos se abren con los minutos que ganan."
       >
         <Boton texto="Elegir apps y ver cómo bloquearlas" onPress={() => router.push('/apps-por-ganar')} modo="tutor" variante="secundario" icono="juego" />
+      </Seccion>
+
+      <Seccion
+        icono="audifonos"
+        titulo="Voz de la audioguía"
+        bajada="La voz que lee las misiones a tus hijos. Toca una para escucharla."
+      >
+        <VozAudioguia />
       </Seccion>
 
       <Seccion

@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import { AppOcio, Categoria, Evento, Evidencia, FotoNino, Frecuencia, MensajeAyuda, PropuestaMision, historialDeEjemplo, Mision, misionesDeEjemplo, Nino, NINOS, TipoEvento } from '@/lib/datos';
 import { guardar, leerGuardado } from '@/lib/almacen';
 import { limpiarEvidencias } from '@/lib/evidencia';
+import { cargarVoces, elegirVoz } from '@/lib/audioguia';
 import { diasDeFrecuencia, esDeHoy, renovarMisiones } from '@/lib/recurrencia';
 import { claveDia } from '@/lib/tiempo';
 import { pausar, restanteMs, seguir, sumar, TiempoLibre } from '@/lib/tiempoLibre';
@@ -25,6 +26,8 @@ export type Tutor = {
   premioPorDefecto?: number;
   /** Sonidos de logro del modo niño ("ding" al completar un paso). Si falta, encendidos. */
   sonidos?: boolean;
+  /** Voz de la audioguía que eligió en Ajustes (id del teléfono). Si falta, la más natural. */
+  voz?: string;
 };
 
 /** Premio con que parte una misión nueva si el tutor no eligió otro en Ajustes. */
@@ -98,6 +101,7 @@ type Accion =
   | { tipo: 'cambiarNombreTutor'; nombre: string }
   | { tipo: 'cambiarPremioPorDefecto'; minutos: number }
   | { tipo: 'cambiarSonidos'; activos: boolean }
+  | { tipo: 'cambiarVoz'; voz?: string }
   | { tipo: 'proponerMision'; ninoId: string; titulo: string; categoria: Categoria; icono: string; actividadId?: string }
   /** Aceptar con un toque: se crea la misión con valores simples (o los de la idea elegida). */
   | { tipo: 'aceptarPropuesta'; propuestaId: string }
@@ -578,6 +582,9 @@ function reducir(estado: Estado, accion: Accion): Estado {
     case 'cambiarPremioPorDefecto':
       return { ...estado, tutor: { ...estado.tutor, premioPorDefecto: accion.minutos } };
 
+    case 'cambiarVoz':
+      return { ...estado, tutor: { ...estado.tutor, voz: accion.voz } };
+
     case 'cambiarSonidos':
       return { ...estado, tutor: { ...estado.tutor, sonidos: accion.activos } };
 
@@ -882,6 +889,12 @@ export function FamiliaProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     guardar(estado);
   }, [estado]);
+
+  // Audioguía: deja listas las voces del teléfono y usa la que eligió el tutor (o la más natural).
+  useEffect(() => {
+    elegirVoz(estado.tutor.voz);
+    void cargarVoces();
+  }, [estado.tutor.voz]);
 
   // Borra las fotos de evidencia que ya ninguna misión necesita (por ejemplo, al aprobarse o devolverse).
   useEffect(() => {
