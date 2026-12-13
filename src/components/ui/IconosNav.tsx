@@ -9,7 +9,7 @@ export type NombreNav = 'misiones' | 'libro' | 'trofeo' | 'perfil' | 'casa' | 'c
  * Todos se arman con las piezas del logo de Guikidd: pastillas (rectángulos de puntas redondas)
  * y círculos, con un solo grosor de línea (2,4 en una cuadrícula de 32 × 32) y puntas redondas.
  *  - Misiones: bandera.         - En curso: barra de tiempo que se va llenando.
- *  - Premios: estrella.          - Perfil: cabeza-pastilla con ojos.
+ *  - Premios: estrella.          - Perfil: el personaje-pastilla con ojos y sonrisa.
  *  - Inicio (tutor): casa con puerta-pastilla.   - Validar: check dentro de un círculo.
  *  - Progreso: las tres barras del logo, de menor a mayor.   - Biblioteca: tres tarjetas-pastilla.
  * Regla para el UI kit: un grosor, esquinas siempre redondas y la pastilla como forma base.
@@ -49,12 +49,13 @@ const ICONOS: Record<NombreNav, Dibujo> = {
       {linea('M11 28.5 H21', c)}
     </>
   ),
+  // El personaje-pastilla de cuerpo entero, como los de la web: "este eres tú en Guikidd".
   perfil: (c, r) => (
     <>
-      <Rect x={10.5} y={3.5} width={11} height={14} rx={5.5} fill={r} stroke={c} strokeWidth={GROSOR} />
-      <Circle cx={14} cy={9.5} r={1.3} fill={c} />
-      <Circle cx={18} cy={9.5} r={1.3} fill={c} />
-      {linea('M5.5 28.5 Q5.5 21.5 16 21.5 Q26.5 21.5 26.5 28.5', c)}
+      <Rect x={9} y={3} width={14} height={26} rx={7} fill={r} stroke={c} strokeWidth={GROSOR} />
+      <Circle cx={13.3} cy={11} r={1.6} fill={c} />
+      <Circle cx={18.7} cy={11} r={1.6} fill={c} />
+      {linea('M12.8 16.2 Q16 19 19.2 16.2', c, 2.2)}
     </>
   ),
   casa: (c, r) => (

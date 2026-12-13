@@ -80,8 +80,8 @@ export default function LayoutNino() {
           name="perfil"
           options={{
             title: "Perfil",
-            // Cada pestaña con su color.
-            tabBarActiveTintColor: palette.rosaOscuro,
+            // Morado: el color del Modo Niño.
+            tabBarActiveTintColor: palette.lilaOscuro,
             tabBarBadge: respuestas > 0 ? respuestas : undefined,
             tabBarBadgeStyle: {
               // El número va en la esquina, sin tapar el ícono.
