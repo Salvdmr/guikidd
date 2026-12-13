@@ -26,6 +26,13 @@ const normalizar = (texto: string) =>
 /** Lo que conviene tener listo, por título de misión o actividad. */
 const PREPARAR: Record<string, string[]> = {
   // Misiones de ejemplo
+  'Leer un cuento': ['Tu cuento favorito', 'Un lugar cómodo y con luz'],
+  'Jugar afuera': ['Zapatillas cómodas', 'Una botella con agua', 'Avisarle a un adulto adónde vas'],
+  'Ordenar tu pieza': ['Un canasto para la ropa sucia', 'Las cajas de tus juguetes'],
+  'Poner la mesa': ['Saber cuántas personas van a comer'],
+  'Dibujar a tu familia': ['Una hoja', 'Lápices de colores'],
+  'Regar las plantas': ['Una botella o regadera'],
+  // Misiones de ejemplo anteriores (por si quedaron guardadas en un teléfono)
   'Volcán en erupción': ['Bicarbonato y vinagre', 'Colorante (si tienes)', 'Una bandeja o fuente', 'Un adulto cerca'],
   'Jugar afuera 30 minutos': ['Zapatillas cómodas', 'Una botella con agua', 'Avisarle a un adulto adónde vas'],
   'Circuito ninja': ['Cojines y 2 sillas', 'Un espacio sin cosas que se rompan', 'Un cronómetro (puede ser el de un adulto)'],
@@ -54,12 +61,31 @@ const PREPARAR: Record<string, string[]> = {
   'Juego de mesa en familia': ['Un juego de mesa', 'Una mesa despejada', 'Al menos una persona más'],
   'Inventar un juego': ['Hoja y lápiz', 'Objetos de la casa para jugar'],
   'Ordenar la pieza': ['Un canasto para la ropa sucia', 'Las cajas de tus juguetes'],
-  'Poner la mesa': ['Saber cuántas personas van a comer'],
   'Carta para alguien querido': ['Una hoja bonita', 'Lápices de colores', 'Un sobre (si tienes)'],
 };
 
 /** Una idea y un ejemplo por paso (por el texto del paso). */
 const GUIAS: Record<string, Guia> = {
+  // Leer un cuento
+  'Elegir un cuento': { idea: 'Busca uno que te guste o que tengas ganas de leer.', ejemplo: 'Puede ser uno que ya leíste: ¡igual vale!' },
+  'Leer 15 minutos': { idea: 'Siéntate cómodo y lee con calma. Pide a un adulto que te avise cuando pasen los 15 minutos.' },
+  'Contar de qué se trataba': { idea: 'Cuéntale a tu tutor quién era el personaje y qué le pasó.', ejemplo: '"Era un perro que se perdió y al final volvió a su casa".' },
+  // Jugar afuera
+  'Salir a jugar 30 minutos': { idea: 'Elige un juego: pelota, bici, tombo o columpios.', ejemplo: 'Pídele a un adulto que te avise cuando pasen los 30 minutos.' },
+  'Volver y contar qué jugaste': { idea: 'Al llegar, cuéntale a tu tutor a qué jugaste y con quién.' },
+  // Ordenar tu pieza
+  'Hacer la cama': { idea: 'Estira la sábana y el plumón, y deja la almohada arriba.' },
+  'Guardar ropa y juguetes': { idea: 'La ropa sucia al canasto y cada juguete a su caja.', ejemplo: 'Empieza por lo que está en el suelo.' },
+  'Mostrar cómo quedó': { idea: 'Llama a tu tutor para que vea tu pieza ordenada.' },
+  // Poner la mesa
+  'Poner platos, vasos y cubiertos': { idea: 'Un plato, un vaso, un tenedor y un cuchillo por cada persona.' },
+  'Avisar que la mesa está lista': { idea: 'Di en voz alta: "¡A comer, la mesa está lista!".' },
+  // Dibujar a tu familia
+  'Dibujar a tu familia': { idea: 'Dibuja a cada persona de tu casa. Puedes agregar a tu mascota.', ejemplo: 'Ponle a cada uno algo que le guste: una pelota, un libro, una flor.' },
+  'Mostrar tu dibujo': { idea: 'Enséñale tu dibujo a tu familia y cuéntales quién es quién.' },
+  // Regar las plantas
+  'Llenar una botella con agua': { idea: 'Llénala hasta la mitad para que no pese tanto.' },
+  'Regar cada planta': { idea: 'Echa el agua despacio en la tierra, no en las hojas.', ejemplo: 'Si la tierra ya está mojada, esa planta no necesita más.' },
   // Volcán en erupción
   'Reunir bicarbonato, vinagre y colorante': { idea: 'Pídele a un adulto que te ayude a encontrarlos en la cocina.', ejemplo: 'El bicarbonato es un polvo blanco; el vinagre huele fuerte.' },
   'Armar el volcán en una bandeja': { idea: 'Pon un vaso en el centro y forma el cerro a su alrededor con plasticina o papel.', ejemplo: 'Deja el vaso destapado arriba: por ahí saldrá la lava.' },
