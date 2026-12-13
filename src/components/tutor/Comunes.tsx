@@ -41,8 +41,9 @@ export function FiltroTutor({
 /**
  * Encabezado ÚNICO y sutil de las pantallas del tutor (igual en todas):
  *  - (Solo en pantallas a las que se entra desde otra) enlace "‹ Volver a …".
- *  - Título y bajada a la izquierda; "Modo Niño" a la derecha como botón discreto
- *    (solo ícono y texto, sin fondo), alineado con el título. Sin logo.
+ *  - Título y bajada a la izquierda. Sin logo.
+ *  - "Modo Niño" ya no va aquí: el cambio de modo vive solo en el Inicio del tutor
+ *    (y "Salir del Modo Tutor" en Ajustes). mostrarModoNino lo vuelve a mostrar si hiciera falta.
  *  - Debajo, un elemento opcional (por ejemplo, "3 por aprobar").
  * Si algo no cabe (pantalla angosta o letra grande), se reacomoda en otra línea (WCAG 1.4.10).
  */
@@ -52,11 +53,11 @@ export function EncabezadoTutor({
   tituloAccesible,
   volver,
   accion,
-  mostrarModoNino = true,
+  mostrarModoNino = false,
 }: {
   titulo: string;
   bajada: string;
-  /** Registro no lleva "Modo Niño" (todavía no hay familia creada). */
+  /** Muestra "Modo Niño" a la derecha del título (apagado por defecto). */
   mostrarModoNino?: boolean;
   /** Lo que lee VoiceOver si el título lleva un emoji decorativo. */
   tituloAccesible?: string;
