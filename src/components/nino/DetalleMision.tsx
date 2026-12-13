@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { useRouter } from 'expo-router';
@@ -15,7 +15,8 @@ import { avanceMision, useFamilia } from '@/lib/familia';
 import { detenerVoz, leerEnVoz } from '@/lib/audioguia';
 import { anunciar } from '@/lib/anunciar';
 import { sonarFin, sonarPaso } from '@/lib/sonidos';
-import {EstadoMision, Mision } from '@/lib/datos';
+import { EstadoMision, Evidencia, Mision } from '@/lib/datos';
+import { elegirFotoEvidencia, sacarFotoEvidencia, uriEvidencia } from '@/lib/evidencia';
 import { colorCategoria, palette, radius, sombra, space, textNino, touch } from '@/theme/tokens';
 import { Boton } from '@/components/ui/Boton';
 import { CheckDibujado, RelojArena } from '@/components/ui/Animados';
@@ -44,6 +45,8 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
   const [enviadaVisible, setEnviadaVisible] = useState(false);
   // Si toca "Marcar como listo" con pasos sin marcar, se le pregunta (sin retarlo) antes de enviar.
   const [confirmarEnvio, setConfirmarEnvio] = useState(false);
+  // Antes de enviar, el niño muestra lo que hizo: una foto o "se lo muestro en persona".
+  const [pedirEvidencia, setPedirEvidencia] = useState(false);
   const [anchoMapa, setAnchoMapa] = useState(0);
   // Avance acumulado al llegar a cada paso (pasos hechos hasta ese, sobre el total).
   const porcentajeHasta = (i: number) => Math.round((100 * m.pasos.slice(0, i + 1).filter((p) => p.hecho).length) / Math.max(1, m.pasos.length));
@@ -70,12 +73,17 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
   const pasosPendientes = m.pasos.filter((p) => !p.hecho).length;
   const pedirListo = () => {
     if (pasosPendientes > 0) setConfirmarEnvio(true);
-    else marcarListo();
+    else abrirEvidencia();
   };
 
-  const marcarListo = () => {
+  const abrirEvidencia = () => {
     setConfirmarEnvio(false);
-    enviar({ tipo: 'enviarMision', misionId: m.id });
+    setPedirEvidencia(true);
+  };
+
+  const marcarListo = (evidencia: Evidencia) => {
+    setPedirEvidencia(false);
+    enviar({ tipo: 'enviarMision', misionId: m.id, evidencia });
     setEnviadaVisible(true);
     // Mensaje de estado para VoiceOver (WCAG 4.1.3).
     anunciar(`¡Listo! Tu misión se envió a ${tutor.nombre}. Cuando la apruebe, ganas ${m.xp} XP y ${m.minutos} minutos.`);
@@ -309,9 +317,16 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
             Si ya los hiciste, márcalos en el camino. ¿O quieres enviarla igual a {tutor.nombre}?
           </Text>
           <Boton texto="Seguir con mis pasos" onPress={() => setConfirmarEnvio(false)} icono="play" ancho />
-          <Boton texto="Enviarla igual" onPress={marcarListo} variante="secundario" icono="checkCirculo" ancho />
+          <Boton texto="Enviarla igual" onPress={abrirEvidencia} variante="secundario" icono="checkCirculo" ancho />
         </View>
       </Ventana>
+
+      <VentanaEvidencia
+        visible={pedirEvidencia}
+        mision={m}
+        onCerrar={() => setPedirEvidencia(false)}
+        onEnviar={marcarListo}
+      />
 
       <VentanaEnviada
         visible={enviadaVisible}
@@ -324,6 +339,82 @@ export function DetalleMision({ mision: m, enPestana = false }: { mision: Mision
         onDeshacer={deshacer}
       />
     </Screen>
+  );
+}
+
+/**
+ * Evidencia antes de enviar: "¡Muéstrale a Ana lo que hiciste!".
+ * El niño saca una foto (con un toque) o elige "Se lo muestro en persona", así nunca queda trabado.
+ * Si no hay cámara o no dio permiso, se abre su galería de fotos en su lugar.
+ * Al sacar la foto la ve en grande y decide: enviarla o sacar otra.
+ */
+function VentanaEvidencia({
+  visible,
+  mision: m,
+  onCerrar,
+  onEnviar,
+}: {
+  visible: boolean;
+  mision: Mision;
+  onCerrar: () => void;
+  onEnviar: (evidencia: Evidencia) => void;
+}) {
+  const { tutor } = useFamilia();
+  const [foto, setFoto] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  // Al cerrar o enviar, queda sin foto para la próxima vez.
+  const cerrar = () => {
+    setFoto(null);
+    onCerrar();
+  };
+  const entregar = (evidencia: Evidencia) => {
+    setFoto(null);
+    onEnviar(evidencia);
+  };
+
+  const sacarFoto = async () => {
+    setOcupado(true);
+    let r = await sacarFotoEvidencia(m.id);
+    if ('sinCamara' in r) r = await elegirFotoEvidencia(m.id);
+    setOcupado(false);
+    if ('archivo' in r) {
+      setFoto(r.archivo);
+      anunciar(`Foto lista. ¿Se la mandas a ${tutor.nombre}?`);
+    }
+  };
+
+  const uri = foto ? uriEvidencia(foto) : null;
+
+  return (
+    <Ventana visible={visible} onCerrar={cerrar}>
+      <View style={styles.ventana}>
+        {uri ? (
+          <>
+            <Image source={{ uri }} style={styles.fotoEvidencia} resizeMode="cover" accessibilityLabel="Tu foto de la misión" />
+            <Text style={[textNino.h2, styles.centro, { color: palette.tinta }]} accessibilityRole="header">
+              ¿Le mandas esta foto a {tutor.nombre}?
+            </Text>
+            <Boton texto={`Enviar a ${tutor.nombre}`} onPress={() => foto && entregar({ tipo: 'foto', archivo: foto })} icono="checkCirculo" ancho vibracion="exito" />
+            <Boton texto="Sacar otra" onPress={sacarFoto} variante="secundario" icono="camara" ancho cargando={ocupado} />
+          </>
+        ) : (
+          <>
+            <View style={styles.confirmarIcono} accessible={false}>
+              <Icono nombre="camara" color={palette.lilaOscuro} tamano={26} />
+            </View>
+            <Text style={[textNino.h2, styles.centro, { color: palette.tinta }]} accessibilityRole="header">
+              ¡Muéstrale a {tutor.nombre} lo que hiciste!
+            </Text>
+            <Text style={[textNino.cuerpo, styles.centro, { color: palette.tintaSuave }]}>
+              Saca una foto de tu misión “{m.titulo}”.
+            </Text>
+            <Boton texto="Sacar foto" onPress={sacarFoto} icono="camara" ancho cargando={ocupado} />
+            <Boton texto="Se lo muestro en persona" onPress={() => entregar({ tipo: 'enPersona' })} variante="secundario" icono="mano" ancho />
+          </>
+        )}
+      </View>
+    </Ventana>
   );
 }
 
@@ -699,6 +790,7 @@ const styles = StyleSheet.create({
   botonBorde: { backgroundColor: palette.blanco },
   botonRelleno: { backgroundColor: palette.lilaOscuro },
   ventana: { alignItems: 'center', gap: space.md },
+  fotoEvidencia: { alignSelf: 'stretch', aspectRatio: 4 / 3, borderRadius: radius.md, backgroundColor: palette.campo },
   checkGrande: {
     width: 64,
     height: 64,

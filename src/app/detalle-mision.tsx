@@ -12,6 +12,7 @@ import { useAviso } from '@/components/ui/Aviso';
 import { EncabezadoTutor, EtiquetaTutor, IndicadorModoTutor } from '@/components/tutor/Comunes';
 import { EditorMision } from '@/components/tutor/EditorMision';
 import { ConversacionTutor } from '@/components/tutor/AyudaTutor';
+import { EvidenciaTutor } from '@/components/tutor/EvidenciaTutor';
 import { useAccionesTutor } from '@/components/tutor/useAccionesTutor';
 import { avanceMision, useFamilia } from '@/lib/familia';
 import { useSesionTutor } from '@/lib/sesionTutor';
@@ -185,6 +186,8 @@ export default function DetalleMision() {
                 ? `Ya se la devolviste. Cuando ${nino.nombre} la termine, te llegará de nuevo. También puedes aprobarla si la viste hacerla.`
                 : 'Puedes aprobarla aunque no la haya enviado, por ejemplo si la viste hacerla.'}
           </Text>
+          {/* La foto que mandó (en grande) o el aviso de que te la mostrará en persona */}
+          {m.estado === 'enviada' && <EvidenciaTutor mision={m} nombreNino={nino.nombre} grande />}
           <View style={styles.acciones}>
             {!(m.leFalta && m.estado !== 'enviada') && (
             <Boton

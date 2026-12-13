@@ -8,6 +8,7 @@ import { TextoConCheck } from '@/components/ui/TextoConCheck';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Ventana } from '@/components/ui/Ventana';
 import { EditorMision } from '@/components/tutor/EditorMision';
+import { EvidenciaTutor } from '@/components/tutor/EvidenciaTutor';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { useAviso } from '@/components/ui/Aviso';
 import { useAccionesTutor } from '@/components/tutor/useAccionesTutor';
@@ -114,6 +115,8 @@ export function TarjetaMisionTutor({
           <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>
             {mostrarNino ? 'Requiere tu visto bueno' : `Requiere tu visto bueno · ${tiempoRelativo(m.actualizadaEn)}`}
           </Text>
+          {/* Lo que el niño entregó (foto o "en persona"), para revisarlo antes de aprobar */}
+          <EvidenciaTutor mision={m} nombreNino={nino.nombre} />
           {/*
             Dos botones del mismo tamaño con etiquetas cortas y paralelas, en una sola línea.
             Los minutos ya están en la pastilla de arriba; VoiceOver igual los dice en la etiqueta.

@@ -54,8 +54,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Guikidd usa tus fotos solo si el tutor elige una imagen de perfil para un niño. Se queda en este teléfono.",
-          "cameraPermission": false,
+          "photosPermission": "Guikidd usa tus fotos solo para la imagen de perfil de un niño o para mostrar una misión cumplida. Se quedan en este teléfono.",
+          "cameraPermission": "Guikidd usa la cámara solo cuando el niño saca una foto de su misión para mostrársela al tutor. La foto se queda en este teléfono.",
           "microphonePermission": false
         }
       ],

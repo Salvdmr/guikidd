@@ -49,6 +49,7 @@ export function renovarMisiones(misiones: Mision[], ahora: Date): Mision[] {
       estado: 'disponible' as const,
       pasos: m.pasos.map((p) => ({ ...p, hecho: false })),
       pendienteDesde: undefined,
+      evidencia: undefined,
     };
   });
   return cambio ? resultado : misiones;

@@ -1,7 +1,8 @@
 import { createContext, ReactNode, useContext, useEffect, useMemo, useReducer } from 'react';
 import { AppState } from 'react-native';
-import { Categoria, Evento, FotoNino, Frecuencia, MensajeAyuda, PropuestaMision, historialDeEjemplo, Mision, misionesDeEjemplo, Nino, NINOS, TipoEvento } from '@/lib/datos';
+import { Categoria, Evento, Evidencia, FotoNino, Frecuencia, MensajeAyuda, PropuestaMision, historialDeEjemplo, Mision, misionesDeEjemplo, Nino, NINOS, TipoEvento } from '@/lib/datos';
 import { guardar, leerGuardado } from '@/lib/almacen';
+import { limpiarEvidencias } from '@/lib/evidencia';
 import { diasDeFrecuencia, esDeHoy, renovarMisiones } from '@/lib/recurrencia';
 import { claveDia } from '@/lib/tiempo';
 import { pausar, restanteMs, seguir, sumar, TiempoLibre } from '@/lib/tiempoLibre';
@@ -76,7 +77,7 @@ type Accion =
   | { tipo: 'elegirNino'; ninoId: string }
   | { tipo: 'alternarPaso'; misionId: number; pasoId: string }
   | { tipo: 'empezarMision'; misionId: number }
-  | { tipo: 'enviarMision'; misionId: number }
+  | { tipo: 'enviarMision'; misionId: number; evidencia?: Evidencia }
   | { tipo: 'deshacerEnvio'; misionId: number }
   | { tipo: 'aprobarMision'; misionId: number }
   | { tipo: 'deshacerAprobacion'; misionId: number }
@@ -410,6 +411,7 @@ function reducir(estado: Estado, accion: Accion): Estado {
           pasos: m.pasos.map((p) => ({ ...p, hecho: true })),
           estado: 'enviada',
           leFalta: undefined,
+          evidencia: accion.evidencia,
           actualizadaEn: ahoraIso(),
         })),
         eventos: [...estado.eventos, eventoDe('enviada', mision)],
@@ -429,6 +431,7 @@ function reducir(estado: Estado, accion: Accion): Estado {
           misiones: cambiarMision(estado.misiones, accion.misionId, (m) => ({
             ...m,
             estado: 'en_curso',
+            evidencia: undefined,
             actualizadaEn: ahoraIso(),
           })),
           eventos: ultimo ? estado.eventos.filter((e) => e.id !== ultimo.id) : estado.eventos,
@@ -491,6 +494,7 @@ function reducir(estado: Estado, accion: Accion): Estado {
           ...m,
           estado: 'disponible',
           pendienteDesde: undefined,
+          evidencia: undefined,
           actualizadaEn: ahoraIso(),
         })),
         eventos: [...estado.eventos, eventoDe('reprogramada', mision)],
@@ -630,7 +634,8 @@ function reducir(estado: Estado, accion: Accion): Estado {
     case 'verPremio':
       return {
         ...estado,
-        misiones: cambiarMision(estado.misiones, accion.misionId, (m) => ({ ...m, premioPorVer: false })),
+        // Ya no se puede deshacer la aprobación: la foto de evidencia deja de hacer falta.
+        misiones: cambiarMision(estado.misiones, accion.misionId, (m) => ({ ...m, premioPorVer: false, evidencia: undefined })),
       };
 
     case 'pedirCompletar': {
@@ -645,6 +650,7 @@ function reducir(estado: Estado, accion: Accion): Estado {
           pasos: m.pasos.map((p) => ({ ...p, hecho: hechos.has(p.id) })),
           estado: hechos.size > 0 ? 'en_curso' : 'disponible',
           leFalta: true,
+          evidencia: undefined,
           pendienteDesde: undefined,
           actualizadaEn: ahoraIso(),
         })),
@@ -820,6 +826,13 @@ export function FamiliaProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     guardar(estado);
   }, [estado]);
+
+  // Borra las fotos de evidencia que ya ninguna misión necesita (por ejemplo, al aprobarse o devolverse).
+  useEffect(() => {
+    const enUso = new Set<string>();
+    for (const m of estado.misiones) if (m.evidencia?.tipo === 'foto') enUso.add(m.evidencia.archivo);
+    limpiarEvidencias(enUso);
+  }, [estado.misiones]);
 
   // Al volver a la app (por ejemplo, al día siguiente), las misiones se ponen al día.
   useEffect(() => {

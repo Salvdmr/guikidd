@@ -12,6 +12,12 @@ export type Categoria = 'Cognitiva' | 'Física' | 'Hogar' | 'Creativa' | 'Social
 
 export type Paso = { id: string; texto: string; hecho: boolean };
 
+/**
+ * Evidencia que el niño entrega al terminar una misión, para que el tutor la revise antes de aprobar:
+ * una foto (guardada solo en este teléfono, ver evidencia.ts) o el aviso de que se la mostrará en persona.
+ */
+export type Evidencia = { tipo: 'foto'; archivo: string } | { tipo: 'enPersona' };
+
 /** Cada cuánto se repite una misión. */
 export type Frecuencia = 'Una vez' | 'Diaria' | 'Fin de semana';
 
@@ -42,6 +48,8 @@ export type Mision = {
   frecuencia: Frecuencia;
   /** El tutor la aprobó y el niño todavía no abre su premio (lo verá en Misiones y en Mis premios). */
   premioPorVer?: boolean;
+  /** Lo que el niño entregó al enviarla (foto o "en persona"). Se quita al deshacer, al devolverla o al renovarse. */
+  evidencia?: Evidencia;
   /** El tutor la devolvió con "Le falta": el niño ve un aviso amable con lo que falta. */
   leFalta?: boolean;
   /** Días en que toca (L, M, Mi, J, V, S, D). Vacío si es "Una vez". */
