@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { LayoutAnimation, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Screen } from '@/components/ui/Screen';
 import { Icono } from '@/components/ui/Icono';
-import { IndicadorModoTutor } from '@/components/tutor/Comunes';
+import { CifraResumen, IndicadorModoTutor } from '@/components/tutor/Comunes';
 import { PerfilTutor } from '@/components/tutor/PerfilTutor';
 import { DesplegableNino } from '@/components/tutor/DesplegableNino';
 import { FormularioHijo } from '@/components/tutor/FormularioHijo';
@@ -20,7 +21,7 @@ import { palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens
 /** Pantalla 7 — Inicio del tutor: resumen del día y aprobación con un toque. */
 export default function InicioTutor() {
   const router = useRouter();
-  const { ninos, misionesDe, misionesDeHoy, eventos } = useFamilia();
+  const { ninos, misiones, misionesDe, misionesDeHoy, eventos } = useFamilia();
   const reducido = useReducedMotion();
   // Solo un niño desplegado a la vez, para no sobrecargar la pantalla. Empiezan todos cerrados.
   const [abierto, setAbierto] = useState<string | null>(null);
@@ -54,11 +55,19 @@ export default function InicioTutor() {
   };
 
   const listaNinos = Object.values(ninos);
+  const pendientes = misiones.filter((m) => m.estado === 'enviada').length;
+  // "Cumplidas" sale de las misiones de hoy; "esperan tu visto bueno" es el mismo número de la franja
+  // "por aprobar" (todas las enviadas, aunque sean de otro día), para que nunca se contradigan.
   const deHoy = listaNinos.flatMap((n) => misionesDeHoy(n.id));
   const cumplidasHoy = deHoy.filter((m) => m.estado === 'aprobada').length;
   const minutosFamilia = listaNinos.reduce((t, n) => t + n.minutos, 0);
   const xpFamilia = listaNinos.reduce((t, n) => t + n.xp, 0);
-  const avance = deHoy.length > 0 ? cumplidasHoy / deHoy.length : 0;
+  const mensajeHoy =
+    deHoy.length === 0
+      ? 'Todavía no hay misiones para hoy. Crea una con «Nueva misión».'
+      : `Hoy tus hijos cumplieron ${cumplidasHoy} de ${deHoy.length} ${deHoy.length === 1 ? 'misión' : 'misiones'}.` +
+        (pendientes > 0 ? ` ${pendientes} ${pendientes === 1 ? 'espera' : 'esperan'} tu visto bueno.` : '');
+
   const alternarCajon = () => {
     animarAlto();
     setCajon((c) => !c);
@@ -74,41 +83,42 @@ export default function InicioTutor() {
       {/* Campana: misiones por aprobar, pedidos de ayuda y canjes de apps, todo en un cajón */}
       {cajon && <CajonAvisos avisos={avisos} onCerrar={alternarCajon} />}
 
-      {/* Resumen de hoy: avance del día y tres cifras, en una sola tarjeta */}
-      <View
-        style={styles.resumen}
-        accessible
-        accessibilityLabel={
-          (deHoy.length === 0
-            ? 'Hoy todavía no hay misiones. '
-            : `Hoy: ${cumplidasHoy} de ${deHoy.length} misiones cumplidas. `) +
-          `${ganadoHoy(eventos)} minutos ganados hoy, ${xpFamilia} XP familiar, ${minutosFamilia} minutos libres de la familia.`
-        }
-      >
-        <Text style={[textTutor.mini, styles.rotulo]}>HOY</Text>
-        {deHoy.length === 0 ? (
-          <Text style={[textTutor.cuerpo, { color: palette.tintaSuave }]}>
-            Todavía no hay misiones para hoy. Crea una con «Nueva misión».
-          </Text>
-        ) : (
-          <>
-            <Text style={[textTutor.cuerpoMedio, { color: palette.tintaSuave }]}>
-              <Text style={styles.grande}>{cumplidasHoy}</Text> de {deHoy.length}{' '}
-              {deHoy.length === 1 ? 'misión cumplida' : 'misiones cumplidas'}
-            </Text>
-            <View style={styles.barra}>
-              <View style={[styles.relleno, { width: `${Math.max(avance * 100, cumplidasHoy > 0 ? 4 : 0)}%` }]} />
-            </View>
-          </>
-        )}
-        <View style={styles.cifras}>
-          <Cifra valor={ganadoHoy(eventos)} etiqueta="min ganados" />
-          <View style={styles.divisor} />
-          <Cifra valor={xpFamilia} etiqueta="XP familiar" />
-          <View style={styles.divisor} />
-          <Cifra valor={minutosFamilia} etiqueta="min libres" />
-        </View>
+      {/* Mensaje positivo */}
+      <View style={styles.mensaje}>
+        <Icono nombre="checkCirculo" color={palette.verdeOscuro} tamano={16} />
+        <Text style={[textTutor.mini, { color: palette.verdeOscuro, flex: 1 }]}>
+          {mensajeHoy}
+        </Text>
       </View>
+
+      {/* Resumen de hoy */}
+      <LinearGradient
+        colors={[palette.verdeOscuro, palette.verdeHeroFin]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.resumen}
+      >
+        <View style={styles.filaEntre}>
+          <Text style={[textTutor.h3, { color: palette.blanco }]}>Resumen de hoy</Text>
+        </View>
+        <View style={styles.cifras}>
+          {/* Mismo formato en las tres: número solo arriba y etiqueta de dos líneas abajo. */}
+          <CifraResumen valor={cumplidasHoy} linea1="Misiones" linea2="cumplidas" />
+          <CifraResumen valor={ganadoHoy(eventos)} linea1="Minutos" linea2="ganados hoy" />
+          <CifraResumen valor={xpFamilia} linea1="XP" linea2="familiar" />
+        </View>
+        <View
+          style={styles.disponible}
+          accessible
+          accessibilityLabel={`Tiempo libre disponible de la familia: ${minutosFamilia} minutos`}
+        >
+          <View style={styles.disponibleTexto}>
+            <Icono nombre="espera" color={palette.blanco} tamano={13} />
+            <Text style={[textTutor.mini, { color: palette.blanco, flexShrink: 1 }]}>Tiempo libre de la familia</Text>
+          </View>
+          <NumeroAnimado valor={minutosFamilia} sufijo=" min" style={[textTutor.etiqueta, { color: palette.blanco }]} />
+        </View>
+      </LinearGradient>
 
       {/* Actividades hechas en la web: el código de la tarjeta naranja da XP a los niños */}
       <Pressable
@@ -193,35 +203,7 @@ export default function InicioTutor() {
   );
 }
 
-function Cifra({ valor, etiqueta }: { valor: number; etiqueta: string }) {
-  return (
-    <View style={styles.cifra}>
-      <NumeroAnimado valor={valor} style={[textTutor.h3, { color: palette.tinta }]} />
-      <Text style={[textTutor.mini, { color: palette.gris, textAlign: 'center' }]}>{etiqueta}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  contenido: { gap: space.lg, paddingTop: space.md, paddingBottom: space.xl, maxWidth: 560 },
-  filaEntre: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
-  resumen: {
-    backgroundColor: palette.blanco,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: palette.borde,
-    padding: space.lg,
-    gap: space.sm,
-    ...sombra,
-    shadowOpacity: 0.06,
-  },
-  rotulo: { color: palette.gris, letterSpacing: 1, fontFamily: 'DMSans_700Bold' },
-  grande: { fontFamily: 'DMSans_700Bold', fontSize: 30, lineHeight: 36, color: palette.tinta },
-  barra: { height: 10, borderRadius: 5, backgroundColor: palette.verdeClaro, overflow: 'hidden' },
-  relleno: { height: '100%', borderRadius: 5, backgroundColor: palette.verdeOscuro },
-  cifras: { flexDirection: 'row', alignItems: 'stretch', borderTopWidth: 1, borderTopColor: palette.borde, paddingTop: space.md, marginTop: space.xs },
-  cifra: { flex: 1, alignItems: 'center', gap: 2 },
-  divisor: { width: 1, backgroundColor: palette.borde },
   codigo: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -232,6 +214,31 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: palette.borde,
     backgroundColor: palette.blanco,
+  },
+  contenido: { gap: space.lg, paddingTop: space.md, paddingBottom: space.xl, maxWidth: 560 },
+  filaEntre: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  mensaje: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm + 2,
+    backgroundColor: palette.verdeClaro,
+    borderWidth: 1,
+    borderColor: palette.verdeSuave,
+    borderRadius: radius.lg,
+    padding: space.md,
+  },
+  disponibleTexto: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, flexShrink: 1 },
+  resumen: { borderRadius: radius.lg, padding: space.lg + 4, gap: space.md, ...sombra, shadowOpacity: 0.15 },
+  cifras: { flexDirection: 'row', gap: space.sm + 2 },
+  disponible: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.sm,
+    backgroundColor: palette.sombraClara,
+    borderRadius: radius.sm,
+    paddingHorizontal: space.md + 2,
+    paddingVertical: space.sm,
   },
   tip: {
     flexDirection: 'row',

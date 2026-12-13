@@ -226,9 +226,17 @@ function EditarFotoTutor({ visible, onCerrar }: { visible: boolean; onCerrar: ()
 }
 
 const styles = StyleSheet.create({
-  tarjeta: {},
+  tarjeta: {
+    backgroundColor: palette.blanco,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: palette.borde,
+    overflow: 'hidden',
+    ...sombra,
+    shadowOpacity: 0.08,
+  },
   // Con letra grande, Modo Niño baja a su propia línea en vez de apretar el saludo.
-  fila: { flexDirection: 'row', alignItems: 'center', gap: space.sm + 2 },
+  fila: { flexDirection: 'row', alignItems: 'center', gap: space.sm + 2, padding: space.md + 2 },
   avatar: {
     width: TAMANO + 6,
     height: TAMANO + 6,
