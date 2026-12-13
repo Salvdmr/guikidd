@@ -13,14 +13,15 @@ import { useReducedMotion } from '@/lib/useReducedMotion';
 import { palette, radius, sombra, space, textTutor, touch } from '@/theme/tokens';
 import { Boton } from '@/components/ui/Boton';
 
-const TAMANO = 64;
+const TAMANO = 56;
 
 /**
  * Perfil del tutor, arriba en su Inicio: la idea del estandarte del niño en versión sobria.
- * Foto opcional (o su inicial), saludo, Modo Niño y, solo si hay, las misiones por aprobar.
+ * Foto opcional (o su inicial), saludo y "Modo Niño"; a la derecha, la campana de avisos
+ * (con el número de pendientes) y Ajustes. La campana abre el cajón de pendientes debajo.
  * Sin paisaje, nivel ni XP: el adulto no juega, viene a revisar.
  */
-export function PerfilTutor({ pendientes }: { pendientes: number }) {
+export function PerfilTutor({ avisos, cajonAbierto, onCampana }: { avisos: number; cajonAbierto: boolean; onCampana: () => void }) {
   const router = useRouter();
   const irAModoNino = useIrAModoNino();
   const { tutor } = useFamilia();
@@ -65,50 +66,47 @@ export function PerfilTutor({ pendientes }: { pendientes: number }) {
         </Pressable>
 
         <View style={styles.textos}>
-          <Text style={[textTutor.h1, { color: palette.tinta }]} accessibilityRole="header">
+          <Text style={[textTutor.h2, { color: palette.tinta }]} accessibilityRole="header">
             Hola, {tutor.nombre}
           </Text>
-          <Text style={[textTutor.cuerpoMedio, { color: palette.gris }]}>¿Qué hábitos gestionamos hoy?</Text>
+          <Text style={[textTutor.mini, { color: palette.gris }]}>¿Qué hábitos gestionamos hoy?</Text>
+          <Pressable
+            onPress={irAModoNino}
+            style={({ pressed }) => [styles.modoNino, pressed && { opacity: 0.6 }]}
+            accessibilityRole="button"
+            accessibilityLabel="Cambiar al modo niño"
+          >
+            <Icono nombre="cambiar" color={palette.verdeOscuro} tamano={13} />
+            <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Modo Niño</Text>
+          </Pressable>
         </View>
 
-        <View style={styles.botonesPerfil}>
         <Pressable
-          onPress={irAModoNino}
-          style={({ pressed }) => [styles.modoNino, pressed && { opacity: 0.6 }]}
+          onPress={onCampana}
+          style={({ pressed }) => [styles.redondo, cajonAbierto && styles.redondoActivo, pressed && { opacity: 0.7 }]}
           accessibilityRole="button"
-          accessibilityLabel="Cambiar al modo niño"
+          accessibilityState={{ expanded: cajonAbierto }}
+          accessibilityLabel={avisos > 0 ? `Avisos: ${avisos} ${avisos === 1 ? 'pendiente' : 'pendientes'}` : 'Avisos: todo al día'}
+          accessibilityHint={cajonAbierto ? 'Cierra la lista de pendientes' : 'Muestra la lista de pendientes'}
         >
-          <Icono nombre="cambiar" color={palette.verdeOscuro} tamano={14} />
-          <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Modo Niño</Text>
+          <Icono nombre="campana" color={palette.verdeOscuro} tamano={19} />
+          {avisos > 0 && (
+            <View style={styles.numero} pointerEvents="none">
+              <Text style={styles.numeroTexto} allowFontScaling={false}>{avisos > 9 ? '9+' : avisos}</Text>
+            </View>
+          )}
         </Pressable>
 
         <Pressable
           onPress={() => router.push('/ajustes')}
-          style={({ pressed }) => [styles.modoNino, pressed && { opacity: 0.6 }]}
+          style={({ pressed }) => [styles.redondo, pressed && { opacity: 0.7 }]}
           accessibilityRole="button"
           accessibilityLabel="Ajustes"
-          accessibilityHint="Tu nombre, tu PIN, el premio de las misiones nuevas y salir del Modo Tutor"
+          accessibilityHint="Tu nombre, tu PIN, la voz de la audioguía y salir del Modo Tutor"
         >
-          <Icono nombre="ajustes" color={palette.verdeOscuro} tamano={14} />
-          <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Ajustes</Text>
+          <Icono nombre="ajustes" color={palette.verdeOscuro} tamano={19} />
         </Pressable>
-        </View>
       </View>
-
-      {pendientes > 0 && (
-        <Pressable
-          onPress={() => router.navigate('/tutor/validar')}
-          style={({ pressed }) => [styles.pendientes, pressed && { opacity: 0.85 }]}
-          accessibilityRole="button"
-          accessibilityLabel={`${pendientes} ${pendientes === 1 ? 'misión' : 'misiones'} por aprobar. Revisar`}
-        >
-          <View style={styles.punto} />
-          <Text style={[textTutor.etiqueta, { color: palette.ambarTexto, flex: 1 }]}>
-            {pendientes} {pendientes === 1 ? 'misión' : 'misiones'} por aprobar
-          </Text>
-          <Icono nombre="adelante" color={palette.ambarTexto} tamano={13} />
-        </Pressable>
-      )}
 
       <EditarFotoTutor visible={editando} onCerrar={() => setEditando(false)} />
     </Animated.View>
@@ -228,17 +226,9 @@ function EditarFotoTutor({ visible, onCerrar }: { visible: boolean; onCerrar: ()
 }
 
 const styles = StyleSheet.create({
-  tarjeta: {
-    backgroundColor: palette.blanco,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: palette.borde,
-    overflow: 'hidden',
-    ...sombra,
-    shadowOpacity: 0.08,
-  },
+  tarjeta: {},
   // Con letra grande, Modo Niño baja a su propia línea en vez de apretar el saludo.
-  fila: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md, padding: space.md + 2 },
+  fila: { flexDirection: 'row', alignItems: 'center', gap: space.sm + 2 },
   avatar: {
     width: TAMANO + 6,
     height: TAMANO + 6,
@@ -263,18 +253,34 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   textos: { flexGrow: 1, flexShrink: 1, flexBasis: 112, gap: 2 },
-  // Modo Niño y Ajustes, uno sobre otro: así el saludo conserva su ancho.
-  botonesPerfil: { alignItems: 'flex-start' },
-  modoNino: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, minHeight: touch.min, paddingHorizontal: space.xs },
-  pendientes: {
-    flexDirection: 'row',
+  modoNino: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, minHeight: touch.min - 8, alignSelf: 'flex-start' },
+  // Campana y Ajustes: botones redondos de 48 pt.
+  redondo: {
+    width: touch.min,
+    height: touch.min,
+    borderRadius: touch.min / 2,
+    borderWidth: 1,
+    borderColor: palette.borde,
+    backgroundColor: palette.blanco,
     alignItems: 'center',
-    gap: space.sm,
-    minHeight: touch.min + 4,
-    paddingHorizontal: space.md + 2,
-    backgroundColor: palette.ambarClaro,
+    justifyContent: 'center',
   },
-  punto: { width: 8, height: 8, borderRadius: 4, backgroundColor: palette.ambar },
+  redondoActivo: { borderColor: palette.verdeOscuro, backgroundColor: palette.verdeClaro },
+  numero: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    paddingHorizontal: 5,
+    borderWidth: 2,
+    borderColor: palette.fondo,
+    backgroundColor: palette.ambarOscuro,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  numeroTexto: { color: palette.blanco, fontFamily: 'DMSans_700Bold', fontSize: 12, lineHeight: 15 },
   seccion: { gap: space.md },
   centrado: { alignItems: 'center' },
   vista: { width: 112, height: 112, borderRadius: 56, overflow: 'hidden' },

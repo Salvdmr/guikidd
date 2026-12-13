@@ -47,6 +47,7 @@ const ICONOS = {
   mano: { ios: 'hand.wave.fill', android: 'waving_hand', web: 'waving_hand' },
   mochila: { ios: 'backpack.fill', android: 'backpack', web: 'backpack' },
   idea: { ios: 'lightbulb.fill', android: 'lightbulb', web: 'lightbulb' },
+  campana: { ios: 'bell.fill', android: 'notifications', web: 'notifications' },
 } as const satisfies Record<string, Extract<SymbolViewProps['name'], object>>;
 
 export type NombreIcono = keyof typeof ICONOS;
