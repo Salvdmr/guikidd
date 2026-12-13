@@ -71,7 +71,7 @@ export default function CanjearCodigo() {
     setTimeout(() => refCampo.current?.focus(), 100);
   };
 
-  const volver = () => (router.canGoBack() ? router.back() : router.replace('/tutor'));
+  const volver = () => (router.canGoBack() ? router.back() : router.replace('/tutor/biblioteca'));
 
   // 3. Premio entregado: la misma tarjeta naranja de "Actividad realizada" de la web.
   if (canjeado) {
@@ -113,7 +113,7 @@ export default function CanjearCodigo() {
       <EncabezadoTutor
         titulo="Canjear código de la web"
         bajada="Cuando terminan una actividad en la web de Guikidd, aparece un código en la tarjeta naranja. Escríbelo aquí y tu hijo recibe su XP."
-        volver={{ texto: 'Misiones', onPress: volver }}
+        volver={{ texto: 'Biblioteca', onPress: volver }}
       />
 
       {/* 1. El código */}

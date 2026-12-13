@@ -170,20 +170,6 @@ export default function InicioTutor() {
         )}
       </View>
 
-      {/* Actividades de la web: el código de la tarjeta naranja da XP a los niños */}
-      <Pressable
-        onPress={() => router.push('/canjear-codigo')}
-        style={({ pressed }) => [styles.codigo, pressed && { backgroundColor: palette.verdeClaro }]}
-        accessibilityRole="button"
-        accessibilityLabel="Canjear código de la web"
-        accessibilityHint="Para dar el premio de una actividad que terminaron en la web de Guikidd"
-      >
-        <Icono nombre="ticket" color={palette.verdeOscuro} tamano={17} />
-        <Text style={[textTutor.mini, { color: palette.tintaSuave, flex: 1 }]}>¿Terminaron algo en la web?</Text>
-        <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Canjear código</Text>
-        <Icono nombre="adelante" color={palette.verdeOscuro} tamano={12} />
-      </Pressable>
-
       {/* Tip */}
       <View style={styles.tip}>
         <Icono nombre="idea" color={palette.verdeOscuro} tamano={18} />
@@ -223,17 +209,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md + 2,
     paddingVertical: space.sm,
   },
-  codigo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    minHeight: touch.min + 4,
-    paddingHorizontal: space.md + 2,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: palette.borde,
-    backgroundColor: palette.blanco,
-  },
+
   tip: {
     flexDirection: 'row',
     gap: space.md,

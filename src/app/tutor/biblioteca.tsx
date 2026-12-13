@@ -45,6 +45,26 @@ export default function Biblioteca() {
 
       <EncabezadoTutor titulo="Biblioteca de misiones" bajada="Elige una sugerida o crea una a medida." />
 
+      {/* Actividades hechas en la web: el código de la tarjeta naranja les da el premio */}
+      <Pressable
+        onPress={() => router.push('/canjear-codigo')}
+        style={({ pressed }) => [styles.codigo, pressed && { backgroundColor: palette.verdeClaro }]}
+        accessibilityRole="button"
+        accessibilityLabel="¿Terminaron algo en la web? Canjear código"
+        accessibilityHint="Para dar el premio de una actividad que terminaron en la web de Guikidd"
+      >
+        <View style={styles.codigoIcono}>
+          <Icono nombre="ticket" color={palette.verdeOscuro} tamano={19} />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={[textTutor.etiqueta, { color: palette.tinta }]}>¿Terminaron algo en la web?</Text>
+          <Text style={[textTutor.mini, { color: palette.gris }]}>Canjea el código de la tarjeta</Text>
+        </View>
+        <View style={styles.codigoBoton}>
+          <Text style={[textTutor.etiqueta, { color: palette.blanco }]}>Canjear</Text>
+        </View>
+      </Pressable>
+
       <View style={styles.grilla}>
         {filas.map((fila, f) => (
           <View key={f} style={styles.fila}>
@@ -132,6 +152,20 @@ function TarjetaPlantilla({ p, onPress }: { p: Plantilla; onPress: () => void })
 }
 
 const styles = StyleSheet.create({
+  codigo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: palette.borde,
+    backgroundColor: palette.blanco,
+    ...sombra,
+    shadowOpacity: 0.06,
+  },
+  codigoIcono: { width: 44, height: 44, borderRadius: 14, backgroundColor: palette.verdeClaro, alignItems: 'center', justifyContent: 'center' },
+  codigoBoton: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: palette.verdeOscuro, justifyContent: 'center' },
   contenido: { gap: space.lg, paddingTop: space.md, paddingBottom: space.xl, maxWidth: 560 },
   grilla: { gap: space.md },
   // alignItems por defecto es 'stretch': las tarjetas de una fila quedan del mismo alto.
