@@ -72,6 +72,8 @@ export function PerfilTutor({ avisos, cajonAbierto, onCampana }: { avisos: numbe
           <Text style={[textTutor.mini, { color: palette.gris }]}>¿Qué hábitos gestionamos hoy?</Text>
         </View>
 
+        <View style={styles.derecha}>
+        <View style={styles.redondos}>
         <Pressable
           onPress={onCampana}
           style={({ pressed }) => [styles.redondo, cajonAbierto && styles.redondoActivo, pressed && { opacity: 0.7 }]}
@@ -97,29 +99,19 @@ export function PerfilTutor({ avisos, cajonAbierto, onCampana }: { avisos: numbe
         >
           <Icono nombre="ajustes" color={palette.verdeOscuro} tamano={19} />
         </Pressable>
-      </View>
+        </View>
 
-      {/* Debajo: Modo Niño a la izquierda; Canjear código bajo la campana y Ajustes */}
-      <View style={styles.enlaces}>
+        {/* Igual al botón "Cambiar" del niño (morado con borde blanco), en los colores del tutor */}
         <Pressable
           onPress={irAModoNino}
-          style={({ pressed }) => [styles.enlace, pressed && { opacity: 0.6 }]}
+          style={({ pressed }) => [styles.modoNino, pressed && { opacity: 0.85 }]}
           accessibilityRole="button"
           accessibilityLabel="Cambiar al modo niño"
         >
-          <Icono nombre="cambiar" color={palette.verdeOscuro} tamano={14} />
-          <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Modo Niño</Text>
+          <Icono nombre="cambiar" color={palette.blanco} tamano={13} />
+          <Text style={[textTutor.etiqueta, { color: palette.blanco }]}>Modo Niño</Text>
         </Pressable>
-        <Pressable
-          onPress={() => router.push('/canjear-codigo')}
-          style={({ pressed }) => [styles.enlace, pressed && { opacity: 0.6 }]}
-          accessibilityRole="button"
-          accessibilityLabel="Canjear código de la web"
-          accessibilityHint="Para dar el premio de una actividad que terminaron en la web de Guikidd"
-        >
-          <Icono nombre="ticket" color={palette.verdeOscuro} tamano={14} />
-          <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Canjear código</Text>
-        </Pressable>
+        </View>
       </View>
 
       <EditarFotoTutor visible={editando} onCerrar={() => setEditando(false)} />
@@ -275,16 +267,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   textos: { flex: 1, gap: 2, justifyContent: 'center' },
-  enlaces: {
+  derecha: { alignItems: 'center', gap: space.sm },
+  redondos: { flexDirection: 'row', gap: space.sm },
+  modoNino: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: space.sm,
-    borderTopWidth: 1,
-    borderTopColor: palette.borde,
-    paddingHorizontal: space.md + 2,
+    alignItems: 'center',
+    gap: space.xs,
+    minHeight: touch.min - 8,
+    paddingHorizontal: space.sm + 4,
+    borderRadius: radius.pill,
+    borderWidth: 2,
+    borderColor: palette.blanco,
+    backgroundColor: palette.verdeOscuro,
+    ...sombra,
   },
-  enlace: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, minHeight: touch.min },
   // Campana y Ajustes: botones redondos de 48 pt.
   redondo: {
     width: touch.min,

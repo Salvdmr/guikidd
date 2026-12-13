@@ -65,7 +65,7 @@ export default function InicioTutor() {
   const mensajeHoy =
     deHoy.length === 0
       ? 'Todavía no hay misiones para hoy. Crea una con «Nueva misión».'
-      : `Hoy tus hijos cumplieron ${cumplidasHoy} de ${deHoy.length} ${deHoy.length === 1 ? 'misión' : 'misiones'}.` +
+      : `Tus hijos cumplieron ${cumplidasHoy} de ${deHoy.length} ${deHoy.length === 1 ? 'misión' : 'misiones'}.` +
         (pendientes > 0 ? ` ${pendientes} ${pendientes === 1 ? 'espera' : 'esperan'} tu visto bueno.` : '');
 
   const alternarCajon = () => {
@@ -83,14 +83,6 @@ export default function InicioTutor() {
       {/* Campana: misiones por aprobar, pedidos de ayuda y canjes de apps, todo en un cajón */}
       {cajon && <CajonAvisos avisos={avisos} onCerrar={alternarCajon} />}
 
-      {/* Mensaje positivo */}
-      <View style={styles.mensaje}>
-        <Icono nombre="checkCirculo" color={palette.verdeOscuro} tamano={16} />
-        <Text style={[textTutor.mini, { color: palette.verdeOscuro, flex: 1 }]}>
-          {mensajeHoy}
-        </Text>
-      </View>
-
       {/* Resumen de hoy */}
       <LinearGradient
         colors={[palette.verdeOscuro, palette.verdeHeroFin]}
@@ -98,8 +90,15 @@ export default function InicioTutor() {
         end={{ x: 1, y: 1 }}
         style={styles.resumen}
       >
-        <View style={styles.filaEntre}>
-          <Text style={[textTutor.h3, { color: palette.blanco }]}>Resumen de hoy</Text>
+        {/* Título, el mensaje del día como bajada y el avance */}
+        <View style={{ gap: space.xs }}>
+          <Text style={[textTutor.h3, { color: palette.blanco }]} accessibilityRole="header">Resumen de hoy</Text>
+          <Text style={[textTutor.mini, { color: palette.blanco }]}>{mensajeHoy}</Text>
+          {deHoy.length > 0 && (
+            <View style={styles.barra} accessible={false}>
+              <View style={[styles.relleno, { width: `${Math.max((cumplidasHoy / deHoy.length) * 100, cumplidasHoy > 0 ? 4 : 0)}%` }]} />
+            </View>
+          )}
         </View>
         <View style={styles.cifras}>
           {/* Mismo formato en las tres: número solo arriba y etiqueta de dos líneas abajo. */}
@@ -171,6 +170,20 @@ export default function InicioTutor() {
         )}
       </View>
 
+      {/* Actividades de la web: el código de la tarjeta naranja da XP a los niños */}
+      <Pressable
+        onPress={() => router.push('/canjear-codigo')}
+        style={({ pressed }) => [styles.codigo, pressed && { backgroundColor: palette.verdeClaro }]}
+        accessibilityRole="button"
+        accessibilityLabel="Canjear código de la web"
+        accessibilityHint="Para dar el premio de una actividad que terminaron en la web de Guikidd"
+      >
+        <Icono nombre="ticket" color={palette.verdeOscuro} tamano={17} />
+        <Text style={[textTutor.mini, { color: palette.tintaSuave, flex: 1 }]}>¿Terminaron algo en la web?</Text>
+        <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>Canjear código</Text>
+        <Icono nombre="adelante" color={palette.verdeOscuro} tamano={12} />
+      </Pressable>
+
       {/* Tip */}
       <View style={styles.tip}>
         <Icono nombre="idea" color={palette.verdeOscuro} tamano={18} />
@@ -194,16 +207,9 @@ const styles = StyleSheet.create({
 
   contenido: { gap: space.lg, paddingTop: space.md, paddingBottom: space.xl, maxWidth: 560 },
   filaEntre: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
-  mensaje: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm + 2,
-    backgroundColor: palette.verdeClaro,
-    borderWidth: 1,
-    borderColor: palette.verdeSuave,
-    borderRadius: radius.lg,
-    padding: space.md,
-  },
+
+  barra: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255, 255, 255, 0.22)', overflow: 'hidden', marginTop: space.xs },
+  relleno: { height: '100%', borderRadius: 4, backgroundColor: palette.blanco },
   disponibleTexto: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, flexShrink: 1 },
   resumen: { borderRadius: radius.lg, padding: space.lg + 4, gap: space.md, ...sombra, shadowOpacity: 0.15 },
   cifras: { flexDirection: 'row', gap: space.sm + 2 },
@@ -216,6 +222,17 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     paddingHorizontal: space.md + 2,
     paddingVertical: space.sm,
+  },
+  codigo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    minHeight: touch.min + 4,
+    paddingHorizontal: space.md + 2,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: palette.borde,
+    backgroundColor: palette.blanco,
   },
   tip: {
     flexDirection: 'row',
