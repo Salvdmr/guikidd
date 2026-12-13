@@ -208,11 +208,11 @@ export default function Ajustes() {
       </Seccion>
 
       <Seccion
-        icono="candado"
-        titulo="Apps con candado"
+        icono="juego"
+        titulo="Apps por ganar"
         bajada="Las apps que más usan tus hijos se abren con los minutos que ganan."
       >
-        <Boton texto="Elegir apps y ver cómo bloquearlas" onPress={() => router.push('/apps-candado')} modo="tutor" variante="secundario" icono="candado" />
+        <Boton texto="Elegir apps y ver cómo bloquearlas" onPress={() => router.push('/apps-por-ganar')} modo="tutor" variante="secundario" icono="juego" />
       </Seccion>
 
       <Seccion

@@ -150,9 +150,9 @@ export type Nino = {
   /** Foto de la galería (aprobada con el PIN del tutor). Si no hay, se muestra su personaje. */
   foto?: FotoNino;
   /**
-   * Apps que más usa y que el tutor dejó "con candado": se abren con minutos ganados.
+   * Apps que más usa y que el tutor dejó "por ganar": se abren con minutos ganados.
    * El bloqueo real lo hace el tutor en Tiempo en pantalla (iPhone) o Family Link (Android);
-   * Guikidd lo guía (ver apps-candado.tsx). Si falta, se usan las apps de ejemplo (APPS_OCIO).
+   * Guikidd lo guía (ver apps-por-ganar.tsx). Si falta, se usan las apps de ejemplo (APPS_OCIO).
    */
   appsCandado?: AppOcio[];
 };
@@ -203,23 +203,23 @@ export const GUSTOS = [
 export const AVATARES = ['👦🏻', '👧🏻', '🧒🏼', '👦🏽', '👧🏽', '🧑🏾', '👦🏿', '👧🏿'] as const;
 
 /**
- * Bloque de minutos que cuesta abrir una app con candado: 15, porque es lo mínimo que se puede
+ * Bloque de minutos que cuesta abrir una app por ganar: 15, porque es lo mínimo que se puede
  * aprobar en "Pedir más tiempo" de Tiempo en pantalla. Así lo que el niño canjea calza con lo que el tutor da.
  */
-export const BLOQUE_CANDADO = 15;
+export const BLOQUE_POR_GANAR = 15;
 
-/** Apps que suelen usar más los niños: el tutor elige de aquí cuáles quedan con candado (o escribe otra). */
+/** Apps que suelen usar más los niños: el tutor elige de aquí cuáles quedan por ganar (o escribe otra). */
 export const APPS_CONOCIDAS: AppOcio[] = [
-  { id: 'youtube', nombre: 'YouTube', icono: '▶️', categoria: 'Videos', costo: BLOQUE_CANDADO },
-  { id: 'youtube-kids', nombre: 'YouTube Kids', icono: '📺', categoria: 'Videos', costo: BLOQUE_CANDADO },
-  { id: 'tiktok', nombre: 'TikTok', icono: '🎵', categoria: 'Videos cortos', costo: BLOQUE_CANDADO },
-  { id: 'roblox', nombre: 'Roblox', icono: '🧱', categoria: 'Juego', costo: BLOQUE_CANDADO },
-  { id: 'minecraft', nombre: 'Minecraft', icono: '⛏️', categoria: 'Juego', costo: BLOQUE_CANDADO },
-  { id: 'free-fire', nombre: 'Free Fire', icono: '🔥', categoria: 'Juego', costo: BLOQUE_CANDADO },
-  { id: 'brawl-stars', nombre: 'Brawl Stars', icono: '⭐', categoria: 'Juego', costo: BLOQUE_CANDADO },
-  { id: 'netflix', nombre: 'Netflix', icono: '🎬', categoria: 'Series', costo: BLOQUE_CANDADO },
-  { id: 'whatsapp', nombre: 'WhatsApp', icono: '💬', categoria: 'Mensajes', costo: BLOQUE_CANDADO },
-  { id: 'instagram', nombre: 'Instagram', icono: '📷', categoria: 'Red social', costo: BLOQUE_CANDADO },
+  { id: 'youtube', nombre: 'YouTube', icono: '▶️', categoria: 'Videos', costo: BLOQUE_POR_GANAR },
+  { id: 'youtube-kids', nombre: 'YouTube Kids', icono: '📺', categoria: 'Videos', costo: BLOQUE_POR_GANAR },
+  { id: 'tiktok', nombre: 'TikTok', icono: '🎵', categoria: 'Videos cortos', costo: BLOQUE_POR_GANAR },
+  { id: 'roblox', nombre: 'Roblox', icono: '🧱', categoria: 'Juego', costo: BLOQUE_POR_GANAR },
+  { id: 'minecraft', nombre: 'Minecraft', icono: '⛏️', categoria: 'Juego', costo: BLOQUE_POR_GANAR },
+  { id: 'free-fire', nombre: 'Free Fire', icono: '🔥', categoria: 'Juego', costo: BLOQUE_POR_GANAR },
+  { id: 'brawl-stars', nombre: 'Brawl Stars', icono: '⭐', categoria: 'Juego', costo: BLOQUE_POR_GANAR },
+  { id: 'netflix', nombre: 'Netflix', icono: '🎬', categoria: 'Series', costo: BLOQUE_POR_GANAR },
+  { id: 'whatsapp', nombre: 'WhatsApp', icono: '💬', categoria: 'Mensajes', costo: BLOQUE_POR_GANAR },
+  { id: 'instagram', nombre: 'Instagram', icono: '📷', categoria: 'Red social', costo: BLOQUE_POR_GANAR },
 ];
 
 function appsDeEjemplo(...ids: string[]): AppOcio[] {

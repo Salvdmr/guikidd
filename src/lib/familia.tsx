@@ -201,7 +201,7 @@ function esEstadoValido(datos: unknown): datos is Estado {
   );
 }
 
-/** Los niños de ejemplo guardados antes de existir las apps con candado reciben las suyas. */
+/** Los niños de ejemplo guardados antes de existir las apps por ganar reciben las suyas. */
 function conAppsDeEjemplo(ninos: Estado['ninos']): Estado['ninos'] {
   const salida = { ...ninos };
   for (const n of Object.values(ninos)) {

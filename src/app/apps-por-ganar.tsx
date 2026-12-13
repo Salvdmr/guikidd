@@ -8,7 +8,7 @@ import { EncabezadoTutor, ElegirNinoTutor, IndicadorModoTutor, SeccionTutor, Seg
 import { useFamilia } from '@/lib/familia';
 import { useSesionTutor } from '@/lib/sesionTutor';
 import { anunciar } from '@/lib/anunciar';
-import { APPS_CONOCIDAS, AppOcio, BLOQUE_CANDADO } from '@/lib/datos';
+import { APPS_CONOCIDAS, AppOcio, BLOQUE_POR_GANAR } from '@/lib/datos';
 import { colors, palette, radius, space, textTutor, touch } from '@/theme/tokens';
 
 type Telefono = 'iphone' | 'android';
@@ -20,12 +20,12 @@ function enLista(nombres: string[]) {
 }
 
 /**
- * Apps con candado: el tutor elige las apps que más usa cada niño. En el Modo Niño se ven con
- * candado y se abren con minutos ganados (bloques de 15 min).
+ * Apps por ganar: el tutor elige las apps que más usa cada niño. En el Modo Niño se ven como
+ * "por ganar" y se abren con minutos ganados (bloques de 15 min).
  * Guikidd no puede bloquear otras apps por sí sola: el bloqueo real lo hace el teléfono,
  * con Tiempo en pantalla (iPhone) o Google Family Link (Android). Esta pantalla guía esos pasos.
  */
-export default function AppsCandado() {
+export default function AppsPorGanar() {
   const router = useRouter();
   const params = useLocalSearchParams<{ nino?: string }>();
   const { desbloqueado } = useSesionTutor();
@@ -51,7 +51,7 @@ export default function AppsCandado() {
   const alternar = (app: AppOcio) => {
     const tiene = elegidas.some((a) => a.id === app.id);
     guardar(tiene ? elegidas.filter((a) => a.id !== app.id) : [...elegidas, app]);
-    anunciar(tiene ? `${app.nombre} sin candado` : `${app.nombre} con candado`);
+    anunciar(tiene ? `${app.nombre} queda libre` : `${app.nombre} queda por ganar`);
   };
 
   const agregarOtra = () => {
@@ -59,10 +59,10 @@ export default function AppsCandado() {
     if (!nombre) return;
     const id = `propia-${nombre.toLowerCase().replace(/\s+/g, '-')}`;
     if (!elegidas.some((a) => a.id === id)) {
-      guardar([...elegidas, { id, nombre, icono: '📱', categoria: 'Otra app', costo: BLOQUE_CANDADO }]);
+      guardar([...elegidas, { id, nombre, icono: '📱', categoria: 'Otra app', costo: BLOQUE_POR_GANAR }]);
     }
     setOtra('');
-    anunciar(`${nombre} con candado`);
+    anunciar(`${nombre} queda por ganar`);
   };
 
   const volver = () => (router.canGoBack() ? router.back() : router.replace('/tutor'));
@@ -102,7 +102,7 @@ export default function AppsCandado() {
     <Screen scroll contenidoStyle={styles.contenido}>
       <IndicadorModoTutor />
       <EncabezadoTutor
-        titulo="Apps con candado"
+        titulo="Apps por ganar"
         bajada="Las apps que más usa se abren con los minutos que gana en sus misiones."
         volver={{ texto: 'Volver', onPress: volver }}
         mostrarModoNino={false}
@@ -117,7 +117,7 @@ export default function AppsCandado() {
       <SeccionTutor
         numero={n0 + 1}
         titulo="¿Qué apps usa más?"
-        bajada={`Puedes verlo en Tiempo en pantalla o Family Link. Cada app se abre con ${BLOQUE_CANDADO} min ganados.`}
+        bajada={`Puedes verlo en Tiempo en pantalla o Family Link. Cada app se abre con ${BLOQUE_POR_GANAR} min ganados.`}
         completa={elegidas.length > 0}
       >
         <View style={{ gap: space.xs }}>
@@ -140,8 +140,8 @@ export default function AppsCandado() {
                   <Text style={[textTutor.mini, { color: palette.gris }]}>{app.categoria}</Text>
                 </View>
                 <View style={[styles.estado, con && styles.estadoCon]}>
-                  <Icono nombre={con ? 'candado' : 'mas'} color={con ? palette.blanco : palette.verdeOscuro} tamano={12} />
-                  <Text style={[textTutor.mini, { color: con ? palette.blanco : palette.verdeOscuro }]}>{con ? 'Con candado' : 'Libre'}</Text>
+                  <Icono nombre={con ? 'trofeo' : 'mas'} color={con ? palette.blanco : palette.verdeOscuro} tamano={12} />
+                  <Text style={[textTutor.mini, { color: con ? palette.blanco : palette.verdeOscuro }]}>{con ? 'Por ganar' : 'Libre'}</Text>
                 </View>
               </Pressable>
             );
@@ -154,7 +154,7 @@ export default function AppsCandado() {
             placeholder="Otra app"
             placeholderTextColor={palette.gris}
             style={[styles.campo, { flex: 1 }]}
-            accessibilityLabel="Otra app para poner con candado"
+            accessibilityLabel="Otra app por ganar"
             maxLength={24}
             returnKeyType="done"
             onSubmitEditing={agregarOtra}
@@ -163,7 +163,7 @@ export default function AppsCandado() {
         </View>
       </SeccionTutor>
 
-      <SeccionTutor numero={n0 + 2} titulo="Ponles el candado en su teléfono" bajada="Guikidd no puede bloquear otras apps por sí sola: el teléfono lo hace con estos pasos.">
+      <SeccionTutor numero={n0 + 2} titulo="Ponles un límite en su teléfono" bajada="Guikidd no puede bloquear otras apps por sí sola: el teléfono lo hace con estos pasos.">
         <SegmentosTutor<Telefono>
           opciones={[
             { id: 'iphone', texto: 'iPhone' },

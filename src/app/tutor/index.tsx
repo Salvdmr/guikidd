@@ -84,25 +84,25 @@ export default function InicioTutor() {
         accessibilityHint="Para dar el premio de una actividad que terminaron en la web de Guikidd"
       />
 
-      {/* Apps con candado: elegir cuáles y la guía para bloquearlas en su teléfono */}
+      {/* Apps por ganar: elegir cuáles y la guía para bloquearlas en su teléfono */}
       <Boton
-        texto="Apps con candado"
-        onPress={() => router.push('/apps-candado')}
+        texto="Apps por ganar"
+        onPress={() => router.push('/apps-por-ganar')}
         modo="tutor"
         variante="secundario"
-        icono="candado"
+        icono="juego"
         ancho
-        accessibilityHint="Elige las apps que más usan tus hijos y cómo ponerles candado en su teléfono"
+        accessibilityHint="Elige las apps que más usan tus hijos y cómo ponerles un límite en su teléfono"
       />
 
-      {/* Si un niño canjeó minutos en una app con candado, el tutor se la abre en su teléfono */}
+      {/* Si un niño canjeó minutos en una app por ganar, el tutor se la abre en su teléfono */}
       {listaNinos.map((n) => {
         const t = tiempos[n.id];
         if (!t || restanteMs(t) <= 0 || !n.appsCandado?.some((a) => a.nombre === t.app.nombre)) return null;
         return (
           <Pressable
             key={n.id}
-            onPress={() => router.push({ pathname: '/apps-candado', params: { nino: n.id } })}
+            onPress={() => router.push({ pathname: '/apps-por-ganar', params: { nino: n.id } })}
             style={({ pressed }) => [styles.canje, pressed && { opacity: 0.85 }]}
             accessibilityRole="button"
             accessibilityLabel={`${n.nombre} canjeó ${t.minutos} minutos de ${t.app.nombre}. Dale el tiempo en su teléfono. Toca para ver cómo`}

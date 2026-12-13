@@ -46,7 +46,7 @@ export default function Premios() {
     .sort((a, b) => b.fecha.localeCompare(a.fecha))
     .slice(0, 30);
 
-  // Las apps con candado que eligió el tutor (o las de ejemplo si todavía no elige).
+  // Las apps por ganar que eligió el tutor (o las de ejemplo si todavía no elige).
   const conCandado = !!nino.appsCandado?.length;
   const apps = conCandado ? nino.appsCandado! : APPS_OCIO;
 
@@ -190,7 +190,7 @@ export default function Premios() {
         </Text>
         <Text style={[textNino.cuerpo, { color: palette.gris, marginBottom: space.lg }]}>
           {conCandado
-            ? `Tus apps tienen candado. Ábrelas con tus minutos y ${tutor.nombre} te da el tiempo en el teléfono.`
+            ? `Abre tus apps favoritas con tus minutos y ${tutor.nombre} te da el tiempo en el teléfono.`
             : 'Los minutos se descuentan de tu banco.'}
         </Text>
         <View style={{ gap: space.sm + 2, marginBottom: space.lg }}>
@@ -203,8 +203,8 @@ export default function Premios() {
                 <Text style={[textNino.cuerpoBold, { color: palette.tinta }]}>{app.nombre}</Text>
                 {conCandado ? (
                   <View style={styles.candado}>
-                    <Icono nombre="candado" color={palette.lilaOscuro} tamano={12} />
-                    <Text style={[textNino.mini, { color: palette.lilaOscuro }]}>Con candado</Text>
+                    <Icono nombre="trofeo" color={palette.lilaOscuro} tamano={12} />
+                    <Text style={[textNino.mini, { color: palette.lilaOscuro }]}>Por ganar</Text>
                   </View>
                 ) : (
                   <Text style={[textNino.cuerpo, { color: palette.gris }]}>{app.categoria}</Text>
