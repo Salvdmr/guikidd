@@ -390,6 +390,13 @@ function AntesDeEmpezar({ cosas, listos, onMarcar }: { cosas: string[]; listos: 
         </View>
         {todo && <Icono nombre="checkCirculo" color={palette.esmeraldaOscuro} tamano={22} />}
       </View>
+      {/* Qué hacer, en palabras: un niño de 6 o 7 años no siempre sabe que la casilla se toca */}
+      {!todo && (
+        <View style={styles.prepararInstruccion}>
+          <Icono nombre="mano" color={palette.ambarTexto} tamano={15} />
+          <Text style={[textNino.mini, { color: palette.ambarTexto, flex: 1 }]}>Busca cada cosa y tócala cuando la tengas</Text>
+        </View>
+      )}
       {cosas.map((cosa, i) => {
         const listo = listos.includes(i);
         return (
@@ -399,12 +406,20 @@ function AntesDeEmpezar({ cosas, listos, onMarcar }: { cosas: string[]; listos: 
             style={({ pressed }) => [styles.prepararItem, pressed && { opacity: 0.7 }]}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: listo }}
-            accessibilityLabel={cosa}
+            accessibilityLabel={`${cosa}. ${listo ? 'Listo' : '¿Lo tienes?'}`}
+            accessibilityHint={listo ? 'Toca para desmarcar' : 'Toca cuando lo tengas'}
           >
             <View style={[styles.casilla, listo && styles.casillaLista]}>
               {listo && <Icono nombre="check" color={palette.blanco} tamano={13} />}
             </View>
             <Text style={[textNino.cuerpo, { color: palette.tinta, flex: 1 }, listo && { color: palette.tintaSuave }]}>{cosa}</Text>
+            {/* Estado en palabras al lado de cada cosa */}
+            <View style={[styles.estadoCosa, listo ? styles.estadoListo : styles.estadoFalta]}>
+              {listo && <Icono nombre="check" color={palette.esmeraldaOscuro} tamano={11} />}
+              <Text style={[textNino.mini, { color: listo ? palette.esmeraldaOscuro : palette.ambarTexto }]}>
+                {listo ? '¡Listo!' : '¿Lo tienes?'}
+              </Text>
+            </View>
           </Pressable>
         );
       })}
@@ -958,7 +973,20 @@ const styles = StyleSheet.create({
   },
   prepararCabecera: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.xs },
   prepararIcono: { width: 36, height: 36, borderRadius: 18, backgroundColor: palette.blanco, alignItems: 'center', justifyContent: 'center' },
-  prepararItem: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: touch.min },
+  prepararItem: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: touch.min + 4 },
+  prepararInstruccion: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    backgroundColor: palette.ambarClaro,
+    borderRadius: radius.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    marginBottom: space.xs,
+  },
+  estadoCosa: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radius.pill, paddingHorizontal: space.sm + 2, paddingVertical: 3 },
+  estadoFalta: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: palette.ambarOscuro },
+  estadoListo: { backgroundColor: palette.esmeraldaClaro },
   casilla: {
     width: 26,
     height: 26,
