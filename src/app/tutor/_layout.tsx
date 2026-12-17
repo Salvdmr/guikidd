@@ -55,7 +55,7 @@ export default function LayoutTutor() {
           tabBarBadge: pendientes > 0 ? pendientes : undefined,
           // El número va en la esquina, sin tapar el ícono.
           tabBarBadgeStyle: { backgroundColor: palette.ambarMedio, color: palette.blanco, fontFamily: fonts.cuerpoBold, transform: [{ translateX: 8 }, { translateY: -6 }] },
-          tabBarAccessibilityLabel: pendientes > 0 ? `Validar, ${pendientes} pendientes` : 'Validar',
+          tabBarAccessibilityLabel: pendientes > 0 ? `Validar, ${pendientes} ${pendientes === 1 ? 'pendiente' : 'pendientes'}` : 'Validar',
         }}
       />
       <Tabs.Screen

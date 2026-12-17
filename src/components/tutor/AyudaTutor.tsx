@@ -108,45 +108,50 @@ export function ConversacionTutor({ mision: m }: { mision: Mision }) {
         );
       })}
 
-      {/* Respuestas de un toque */}
-      <View style={styles.rapidas}>
-        {RESPUESTAS.map((r) => (
-          <Pressable
-            key={r}
-            onPress={() => responder(r)}
-            style={({ pressed }) => [styles.rapida, pressed && { backgroundColor: palette.verdeSuave }]}
-            accessibilityRole="button"
-            accessibilityLabel={`Responder: ${r}`}
-          >
-            <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>{r}</Text>
-          </Pressable>
-        ))}
-      </View>
+      {/* Ya aprobada: el niño no vería una respuesta nueva, así que solo queda la conversación */}
+      {m.estado !== 'aprobada' && (
+        <>
+          {/* Respuestas de un toque */}
+          <View style={styles.rapidas}>
+            {RESPUESTAS.map((r) => (
+              <Pressable
+                key={r}
+                onPress={() => responder(r)}
+                style={({ pressed }) => [styles.rapida, pressed && { backgroundColor: palette.verdeSuave }]}
+                accessibilityRole="button"
+                accessibilityLabel={`Responder: ${r}`}
+              >
+                <Text style={[textTutor.etiqueta, { color: palette.verdeOscuro }]}>{r}</Text>
+              </Pressable>
+            ))}
+          </View>
 
-      {/* O un consejo corto */}
-      <View style={styles.escribir}>
-        <TextInput
-          value={texto}
-          onChangeText={setTexto}
-          placeholder={`Escribe un consejo para ${nino.nombre}`}
-          placeholderTextColor={palette.gris}
-          style={styles.campo}
-          accessibilityLabel={`Consejo para ${nino.nombre}`}
-          maxLength={140}
-          returnKeyType="send"
-          onSubmitEditing={() => responder(texto)}
-        />
-        <Pressable
-          onPress={() => responder(texto)}
-          disabled={!texto.trim()}
-          style={[styles.enviar, !texto.trim() && { opacity: 0.5 }]}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !texto.trim() }}
-          accessibilityLabel="Enviar consejo"
-        >
-          <Icono nombre="adelante" color={palette.blanco} tamano={16} />
-        </Pressable>
-      </View>
+          {/* O un consejo corto */}
+          <View style={styles.escribir}>
+            <TextInput
+              value={texto}
+              onChangeText={setTexto}
+              placeholder={`Escribe un consejo para ${nino.nombre}`}
+              placeholderTextColor={palette.gris}
+              style={styles.campo}
+              accessibilityLabel={`Consejo para ${nino.nombre}`}
+              maxLength={140}
+              returnKeyType="send"
+              onSubmitEditing={() => responder(texto)}
+            />
+            <Pressable
+              onPress={() => responder(texto)}
+              disabled={!texto.trim()}
+              style={[styles.enviar, !texto.trim() && { opacity: 0.5 }]}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !texto.trim() }}
+              accessibilityLabel="Enviar consejo"
+            >
+              <Icono nombre="adelante" color={palette.blanco} tamano={16} />
+            </Pressable>
+          </View>
+        </>
+      )}
     </View>
   );
 }

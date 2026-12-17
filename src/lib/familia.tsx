@@ -349,8 +349,15 @@ function reducir(estado: Estado, accion: Accion): Estado {
             ninoId: b.asignadaA,
             // Si pasa a otro niño, empieza de cero para él.
             ...(cambiaDeNino
-              ? { estado: 'disponible' as const, pasos: m.pasos.map((p) => ({ ...p, hecho: false, contados: undefined })),
-          preparados: undefined, pendienteDesde: undefined }
+              ? {
+                  estado: 'disponible' as const,
+                  // Sobre los pasos ya editados (si se editaron), todos sin hacer.
+                  pasos: (b.pasos ? pasosEditados(m.pasos, b.pasos) : m.pasos).map((p) => ({ ...p, hecho: false, contados: undefined })),
+                  preparados: undefined,
+                  pendienteDesde: undefined,
+                  evidencia: undefined,
+                  leFalta: undefined,
+                }
               : {}),
             actualizadaEn: ahoraIso(),
           };
@@ -547,6 +554,10 @@ function reducir(estado: Estado, accion: Accion): Estado {
         misiones: cambiarMision(estado.misiones, accion.misionId, (m) => ({
           ...m,
           estado: 'disponible',
+          // Se hará en otro momento: los pasos parten sin marcar (igual que "Pendiente de ayer").
+          pasos: m.pasos.map((p) => ({ ...p, hecho: false, contados: undefined })),
+          preparados: undefined,
+          leFalta: undefined,
           pendienteDesde: undefined,
           evidencia: undefined,
           actualizadaEn: ahoraIso(),
@@ -798,7 +809,12 @@ function reducir(estado: Estado, accion: Accion): Estado {
       return {
         ...estado,
         misiones: estado.misiones.filter((m) => m.id !== accion.misionId),
-        eventos: estado.eventos.filter((e) => !(e.tipo === 'asignada' && e.misionId === accion.misionId)),
+        eventos: estado.eventos.filter(
+          (e) =>
+            !(e.tipo === 'asignada' && e.misionId === accion.misionId) &&
+            // La idea deja de contar como aceptada (insignia "Creador de misiones").
+            !(accion.propuestaId && e.tipo === 'idea' && e.id.startsWith(`idea-${accion.propuestaId}-`)),
+        ),
         propuestas: accion.propuestaId
           ? estado.propuestas.map((x) => (x.id === accion.propuestaId ? { ...x, estado: 'esperando' as const, vista: false } : x))
           : estado.propuestas,

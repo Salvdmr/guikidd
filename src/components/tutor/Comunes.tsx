@@ -73,7 +73,7 @@ export function EncabezadoTutor({
           onPress={volver.onPress}
           style={styles.volverEnlace}
           accessibilityRole="button"
-          accessibilityLabel={`Volver a ${volver.texto}`}
+          accessibilityLabel={volver.texto === 'Volver' ? 'Volver' : `Volver a ${volver.texto}`}
           hitSlop={8}
         >
           <Icono nombre="atras" color={palette.verdeOscuro} tamano={13} />

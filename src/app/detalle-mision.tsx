@@ -278,14 +278,17 @@ export default function DetalleMision() {
             <Icono nombre="basura" color={palette.coralOscuro} tamano={14} />
             <Text style={[textTutor.etiqueta, { color: palette.coralOscuro }]}>Eliminar</Text>
           </Pressable>
-          <Boton
-            texto="Editar misión"
-            onPress={abrirEditor}
-            modo="tutor"
-            icono="lapiz"
-            accessibilityLabel={`Editar ${m.titulo}`}
-            style={styles.botonFlex}
-          />
+          {/* Una misión de una sola vez ya aprobada no se edita (igual que en su tarjeta) */}
+          {(m.estado !== 'aprobada' || m.frecuencia !== 'Una vez') && (
+            <Boton
+              texto="Editar misión"
+              onPress={abrirEditor}
+              modo="tutor"
+              icono="lapiz"
+              accessibilityLabel={`Editar ${m.titulo}`}
+              style={styles.botonFlex}
+            />
+          )}
         </View>
       )}
 
@@ -355,7 +358,7 @@ export default function DetalleMision() {
               onPress={devolver}
               modo="tutor"
               icono="acuerdo"
-              accessibilityLabel={`Devolver a ${nino.nombre} con ${faltan} pasos por hacer`}
+              accessibilityLabel={`Devolver a ${nino.nombre} con ${faltan} ${faltan === 1 ? 'paso' : 'pasos'} por hacer`}
               style={styles.botonFlex}
             />
           </View>

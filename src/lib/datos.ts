@@ -426,6 +426,12 @@ const DIAS_ACTIVOS_EJEMPLO: Record<string, number[]> = {
   sofia: [1, 2, 3, 4, 5, 6],
 };
 
+/**
+ * XP de cada misión del historial. Va por debajo del XP total de cada niño (NINOS),
+ * para que "XP ganados" de la semana nunca sea mayor que lo que el niño tiene en total.
+ */
+const XP_HISTORIAL_EJEMPLO: Record<string, number> = { mateo: 25, rafael: 45, sofia: 15 };
+
 const CANJES_EJEMPLO = [
   { titulo: 'Videos Animados', icono: '🎬' },
   { titulo: 'Aventura Blocks', icono: '🎮' },
@@ -448,7 +454,7 @@ export function historialDeEjemplo(ahora: Date): Evento[] {
     for (const d of DIAS_ACTIVOS_EJEMPLO[ninoId]) {
       // Dos misiones por día: enviada en la tarde y aprobada un rato después.
       [0, 1].forEach((k) => {
-        const a = actividades[(d + k + n) % actividades.length];
+        const a = { ...actividades[(d + k + n) % actividades.length], xp: XP_HISTORIAL_EJEMPLO[ninoId] };
         const h = 16 + k * 2;
         eventos.push({ id: `ej-${ninoId}-${d}-${k}-e`, tipo: 'enviada', ninoId, fecha: hora(d, h), ...a });
         eventos.push({ id: `ej-${ninoId}-${d}-${k}-a`, tipo: 'aprobada', ninoId, fecha: hora(d, h, 30), ...a });

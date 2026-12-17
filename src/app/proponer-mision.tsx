@@ -94,8 +94,8 @@ export default function ProponerMision() {
             {tutor.nombre}. Cuando te responda, lo verás en tu perfil.
           </Text>
           <Pressable onPress={cerrar} style={({ pressed }) => [styles.principal, pressed && { opacity: 0.85 }]} accessibilityRole="button">
-            <Icono nombre="perfil" color={palette.blanco} tamano={16} />
-            <Text style={[textNino.boton, { color: palette.blanco }]}>Volver a mi perfil</Text>
+            <Icono nombre="check" color={palette.blanco} tamano={16} />
+            <Text style={[textNino.boton, { color: palette.blanco }]}>¡Listo!</Text>
           </Pressable>
         </Animated.View>
       </Screen>
@@ -109,7 +109,7 @@ export default function ProponerMision() {
     <Screen scroll decoracion={<FondoMotivos />} contenidoStyle={styles.contenido}>
       {/* Volver y avance: tres puntos, con texto para VoiceOver */}
       <View style={styles.barra}>
-        <Pressable onPress={atras} style={styles.volver} accessibilityRole="button" accessibilityLabel={paso === 1 ? 'Volver a mi perfil' : 'Volver al paso anterior'} hitSlop={8}>
+        <Pressable onPress={atras} style={styles.volver} accessibilityRole="button" accessibilityLabel={paso === 1 ? 'Volver' : 'Volver al paso anterior'} hitSlop={8}>
           <Icono nombre="atras" color={palette.lilaOscuro} tamano={13} />
           <Text style={[textNino.etiqueta, { color: palette.lilaOscuro }]}>Volver</Text>
         </Pressable>
