@@ -245,7 +245,8 @@ const styles = StyleSheet.create({
   },
   centro: { textAlign: 'center' },
   tarjeta: { borderRadius: radius.lg, borderWidth: 2, padding: space.lg + 4, gap: space.lg, ...sombra },
-  filaTitulo: { flexDirection: 'row', alignItems: 'center', gap: space.md + 2 },
+  // El ícono parte a la misma altura que la insignia ("3 perfiles", "Familia").
+  filaTitulo: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md + 2 },
   icono: {
     width: 56,
     height: 56,
